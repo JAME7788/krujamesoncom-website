@@ -123,6 +123,19 @@
 }
 
 .lms-unit-tabs li {
+  position: relative;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.lms-unit-tabs li > button {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
   padding: 0.75rem 1.5rem 0.75rem 3.5rem;
   cursor: pointer;
   display: flex;
@@ -130,8 +143,15 @@
   gap: 0.75rem;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--text-muted);
-  transition: all 0.2s;
+}
+
+.lms-unit-tabs li > button:focus-visible {
+  outline: 2px solid var(--primary-ring);
+  outline-offset: -2px;
+}
+
+.lms-unit-tabs li.active > button {
+  font-weight: 800;
 }
 
 .lms-unit-tabs li:hover {

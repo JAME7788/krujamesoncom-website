@@ -1798,15 +1798,17 @@ const UnitDetail: React.FC = () => {
                 {isActive && (
                   <ul className="lms-unit-tabs">
                     {tabList.map(tab => (
-                      <li
-                        key={tab.id}
-                        className={activeTab === tab.id ? 'active' : ''}
-                        onClick={() => {
-                          setActiveTab(tab.id);
-                          if (window.innerWidth <= 768) setSidebarOpen(false);
-                        }}
-                      >
-                        {tab.icon} {tab.label}
+                      <li key={tab.id} className={activeTab === tab.id ? 'active' : ''}>
+                        <button
+                          type="button"
+                          aria-current={activeTab === tab.id ? 'page' : undefined}
+                          onClick={() => {
+                            setActiveTab(tab.id);
+                            if (window.innerWidth <= 768) setSidebarOpen(false);
+                          }}
+                        >
+                          {tab.icon} {tab.label}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -1827,7 +1829,7 @@ const UnitDetail: React.FC = () => {
       )}
 
       {/* MAIN CONTENT AREA */}
-      <main className="lms-main">
+      <div className="lms-main">
         <div className="lms-topbar">
           {/* ปุ่มมีป้ายคำ: บนมือถือเดิมเป็นไอคอน ☰ ซ้ำกับเมนูหลักของเว็บ เด็กกดสลับกัน */}
           <button
@@ -2805,7 +2807,7 @@ const UnitDetail: React.FC = () => {
             );
           })()}
         </div>
-      </main>
+      </div>
 
       {showExitTicketModal && user && (
         <ExitTicketModal
