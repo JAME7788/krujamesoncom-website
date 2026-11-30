@@ -38,25 +38,28 @@ export const CLASSROOMS = [
   cls(M, 3),
 ];
 
+/** คอร์สที่เปิดให้นักเรียนทุกห้องเสมอ ไม่ขึ้นกับการตั้งค่าที่บันทึกไว้ */
+export const ALWAYS_OPEN_COURSE_IDS = ['ai-vibe-coding'];
+
 const classroomCourseIds: Record<string, string[]> = {
-  [cls(P, 1)]: ['p1', 'ai-p1-3'],
-  [cls(P, 2)]: ['p2', 'ai-p1-3'],
-  [cls(P, 3)]: ['p3', 'ai-p1-3'],
-  [cls(P, 4)]: ['p4', 'ai-p4-6'],
-  [cls(P, 5)]: ['p5', 'ai-p4-6'],
-  [cls(P, 6)]: ['p6', 'ai-p4-6'],
+  [cls(P, 1)]: ['p1', 'ai-p1-3', 'ai-vibe-coding'],
+  [cls(P, 2)]: ['p2', 'ai-p1-3', 'ai-vibe-coding'],
+  [cls(P, 3)]: ['p3', 'ai-p1-3', 'ai-vibe-coding'],
+  [cls(P, 4)]: ['p4', 'ai-p4-6', 'ai-vibe-coding'],
+  [cls(P, 5)]: ['p5', 'ai-p4-6', 'ai-vibe-coding'],
+  [cls(P, 6)]: ['p6', 'ai-p4-6', 'ai-vibe-coding'],
   [cls(M, 1)]: ['m1-cs', 'm1-design', 'ai-m1-3', 'arduino-basic', 'electronics-basic', 'python-basic', 'iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'],
   [cls(M, 2)]: ['m2-cs', 'm2-design', 'ai-m1-3', 'arduino-basic', 'electronics-basic', 'python-basic', 'iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'],
   [cls(M, 3)]: ['m3-cs', 'm3-design', 'ai-m1-3', 'arduino-basic', 'electronics-basic', 'python-basic', 'iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'],
 };
 
 const defaultOpenCourseIdsByClassroom: Record<string, string[]> = {
-  [cls(P, 1)]: ['p1', 'ai-p1-3'],
-  [cls(P, 2)]: ['p2', 'ai-p1-3'],
-  [cls(P, 3)]: ['p3', 'ai-p1-3'],
-  [cls(P, 4)]: ['p4', 'ai-p4-6'],
-  [cls(P, 5)]: ['p5', 'ai-p4-6'],
-  [cls(P, 6)]: ['p6', 'ai-p4-6'],
+  [cls(P, 1)]: ['p1', 'ai-p1-3', 'ai-vibe-coding'],
+  [cls(P, 2)]: ['p2', 'ai-p1-3', 'ai-vibe-coding'],
+  [cls(P, 3)]: ['p3', 'ai-p1-3', 'ai-vibe-coding'],
+  [cls(P, 4)]: ['p4', 'ai-p4-6', 'ai-vibe-coding'],
+  [cls(P, 5)]: ['p5', 'ai-p4-6', 'ai-vibe-coding'],
+  [cls(P, 6)]: ['p6', 'ai-p4-6', 'ai-vibe-coding'],
   [cls(M, 1)]: ['m1-cs', 'ai-m1-3', 'arduino-basic', 'electronics-basic', 'python-basic', 'iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'],
   [cls(M, 2)]: ['m2-cs', 'ai-m1-3', 'arduino-basic', 'electronics-basic', 'python-basic', 'iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'],
   [cls(M, 3)]: ['m3-cs', 'ai-m1-3', 'arduino-basic', 'electronics-basic', 'python-basic', 'iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'],
@@ -117,7 +120,7 @@ export const normalizeCourseAccessSettings = (raw: unknown): CourseAccessSetting
           .filter((subject): subject is 'cs' | 'dt' => subject === 'cs' || subject === 'dt')
           .map((subject) => subject === 'dt' ? mCourse(classroom, 'dt') : mCourse(classroom, 'cs'))
       : [];
-    openCourseIdsByClassroom[classroom] = Array.from(new Set([...withCore, ...coreIds]));
+    openCourseIdsByClassroom[classroom] = Array.from(new Set([...withCore, ...coreIds, ...ALWAYS_OPEN_COURSE_IDS]));
   });
 
   return {
