@@ -14,8 +14,12 @@ import {
 } from '../src/utils/interactiveWorksheetEngine';
 import {
   INTERACTIVE_WORKSHEET_TEMPLATES,
+  getCourseIdForWorksheetTemplate,
+  getUnitNumbersForWorksheetTemplate,
   getWorksheetTemplatesForClassroom,
+  getWorksheetTemplatesForUnit,
 } from '../src/data/interactiveWorksheetTemplates';
+import { findGrade } from '../src/data/curriculum';
 import { allClassrooms2569 } from '../src/data/students2569';
 import {
   cacheGradesLocally,
@@ -360,5 +364,33 @@ describe('HomeworkService Interactive Worksheet Integration & Auto-Grading', () 
     const indScore = studentGrade!.indicators[tpl.indicatorId];
     expect(indScore.k).toBeGreaterThan(0);
     expect(indScore.pScore || 0).toBeGreaterThan(0);
+  });
+});
+
+describe('ใบงานโต้ตอบผูกกับหน่วยในหน้าบทเรียน', () => {
+  it('ปุ่มใบงานของแต่ละหน่วยพาไปใบของหน่วยนั้น ไม่ใช่ใบแรกของชั้น', () => {
+    expect(getWorksheetTemplatesForUnit('p1', 2).map((t) => t.id)).toEqual(['ws-p1-algo-daily']);
+    expect(getWorksheetTemplatesForUnit('p1', 4)).toEqual([]);
+    expect(getWorksheetTemplatesForUnit('p4', 3).map((t) => t.id)).toEqual(['ws-p4-credibility-rights']);
+    expect(getWorksheetTemplatesForUnit('p2', 2).map((t) => t.id)).toEqual(['ws-p2-block-robot']);
+    // วิชาออกแบบ ม.1 ต้องได้ใบงานออกแบบ ไม่ใช่ใบงานวิทยาการคำนวณ
+    expect(getWorksheetTemplatesForUnit('m1-design', 1).map((t) => t.id)).toEqual(['ws-m1-dt-tech-system']);
+  });
+
+  it('ใบงานทุกใบที่มีคอร์สคู่กัน ชี้ไปหน่วยที่มีอยู่จริง', () => {
+    for (const tpl of INTERACTIVE_WORKSHEET_TEMPLATES) {
+      const courseId = getCourseIdForWorksheetTemplate(tpl);
+      if (tpl.subject === 'is') {
+        expect(courseId).toBeNull();
+        continue;
+      }
+      const grade = findGrade(courseId || '');
+      expect(grade, tpl.id).toBeDefined();
+      const units = getUnitNumbersForWorksheetTemplate(tpl);
+      expect(units.length, tpl.id).toBeGreaterThan(0);
+      for (const unitNo of units) {
+        expect(grade!.units?.some((u) => u.no === unitNo), `${tpl.id} หน่วย ${unitNo}`).toBe(true);
+      }
+    }
   });
 });

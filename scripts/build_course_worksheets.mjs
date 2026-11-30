@@ -1,4 +1,4 @@
-// สร้างใบงาน HTML (พิมพ์ได้) ของวิชาเลือก IoT, ฐานข้อมูล และเล่าเรื่องดิจิทัล
+// สร้างใบงาน HTML (พิมพ์ได้) ของวิชาเลือก IoT, ฐานข้อมูล, เล่าเรื่องดิจิทัล และ AI Vibe Coding
 // จากข้อมูล worksheet ใน src/data/courses/*Expansion.ts — แก้เนื้อหาที่นั่นแล้วรันใหม่
 //   node scripts/build_course_worksheets.mjs
 // ผลลัพธ์: public/worksheets/<courseId>/<slug>.html
@@ -6,11 +6,13 @@ import { mkdirSync, writeFileSync, readdirSync } from 'node:fs';
 import { iotExpansion } from '../src/data/courses/iotExpansion.ts';
 import { databaseExpansion } from '../src/data/courses/databaseExpansion.ts';
 import { storytellingExpansion } from '../src/data/courses/storytellingExpansion.ts';
+import { aiVibeCodingExpansion } from '../src/data/courses/aiVibeCodingExpansion.ts';
 
 const COURSES = [
   { id: 'iot-smart', name: 'IoT และโรงเรียนอัจฉริยะ', accent: '#0f766e', tint: '#ecfeff', data: iotExpansion },
   { id: 'database-basic', name: 'ฐานข้อมูลเบื้องต้น', accent: '#4338ca', tint: '#eef2ff', data: databaseExpansion },
   { id: 'digital-story', name: 'เล่าเรื่องด้วยสื่อดิจิทัล', accent: '#b91c1c', tint: '#fef2f2', data: storytellingExpansion },
+  { id: 'ai-vibe-coding', name: 'AI Vibe Coding: สร้างเกมด้วยภาษาธรรมชาติ', accent: '#7c3aed', tint: '#f5f3ff', data: aiVibeCodingExpansion },
 ];
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

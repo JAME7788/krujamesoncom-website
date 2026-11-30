@@ -24,6 +24,7 @@ const ResearchPage = React.lazy(() => import('./pages/ResearchPage'));
 const PaPortfolioPage = React.lazy(() => import('./pages/PaPortfolioPage'));
 const IsKnowledgeBlog = React.lazy(() => import('./pages/IsKnowledgeBlog'));
 const Resources = React.lazy(() => import('./pages/Resources'));
+const CodingPrinciples = React.lazy(() => import('./pages/CodingPrinciples'));
 const NotFound = React.lazy(() => import('./pages/NotFound'));
 const ReportCard = React.lazy(() => import('./pages/ReportCard'));
 const Games = React.lazy(() => import('./pages/games/Games'));
@@ -68,6 +69,9 @@ const StroopColorGame = React.lazy(() => import('./pages/games/StroopColorGame')
 const SpaceTreasureGame = React.lazy(() => import('./pages/games/SpaceTreasureGame'));
 const CyberCopGame = React.lazy(() => import('./pages/games/CyberCopGame'));
 const FlowchartBingoGame = React.lazy(() => import('./pages/games/FlowchartBingoGame'));
+const PixelLogicGame = React.lazy(() => import('./pages/games/PixelLogicGame'));
+const PourSortGame = React.lazy(() => import('./pages/games/PourSortGame'));
+const SpotDiffGame = React.lazy(() => import('./pages/games/SpotDiffGame'));
 const CyberRacerGame = React.lazy(() => import('./pages/games/CyberRacerGame'));
 const ClawPlatformerGame = React.lazy(() => import('./pages/games/ClawPlatformerGame'));
 const Electronics101Game = React.lazy(() => import('./pages/games/Electronics101Game'));
@@ -122,6 +126,7 @@ function App() {
                   <Route path="/is-blog" element={<IsKnowledgeBlog />} />
                   <Route path="/pa" element={<Navigate to="/portfolio" replace />} />
                   <Route path="/resources" element={<LoginPromptOverlay><Resources /></LoginPromptOverlay>} />
+                  <Route path="/coding-principles" element={<CodingPrinciples />} />
                   <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                   <Route path="/report-card" element={<ProtectedRoute><ReportCard /></ProtectedRoute>} />
                   <Route path="/quiz/:id" element={<ProtectedRoute><Quiz /></ProtectedRoute>} />
@@ -163,6 +168,9 @@ function App() {
                   <Route path="/games/space-treasure" element={<LearningGameRoute gameId="space-treasure"><SpaceTreasureGame /></LearningGameRoute>} />
                   <Route path="/games/cyber-cop" element={<LearningGameRoute gameId="cyber-cop"><CyberCopGame /></LearningGameRoute>} />
                   <Route path="/games/flowchart-bingo" element={<LearningGameRoute gameId="flowchart-bingo"><FlowchartBingoGame /></LearningGameRoute>} />
+                  <Route path="/games/pixel-logic" element={<LearningGameRoute gameId="pixel-logic"><PixelLogicGame /></LearningGameRoute>} />
+                  <Route path="/games/pour-sort" element={<LearningGameRoute gameId="pour-sort"><PourSortGame /></LearningGameRoute>} />
+                  <Route path="/games/spot-diff" element={<LearningGameRoute gameId="spot-diff"><SpotDiffGame /></LearningGameRoute>} />
                   <Route path="/games/cyber-racer" element={<LearningGameRoute gameId="cyber-racer"><CyberRacerGame /></LearningGameRoute>} />
                   <Route path="/games/claw-platformer" element={<LearningGameRoute gameId="claw-platformer"><ClawPlatformerGame /></LearningGameRoute>} />
                   <Route path="/games/electronics-101" element={<LearningGameRoute gameId="electronics-101"><Electronics101Game /></LearningGameRoute>} />

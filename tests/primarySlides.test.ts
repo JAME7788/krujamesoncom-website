@@ -20,7 +20,7 @@ const PRIMARY = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] as const;
 const SECONDARY = ['m1-cs', 'm1-design', 'm2-cs', 'm2-design', 'm3-cs', 'm3-design'] as const;
 const ELECTIVE = ['arduino-basic', 'electronics-basic'] as const;
 const PYTHON = ['python-basic'] as const;
-const EXTRA = ['iot-smart', 'database-basic', 'digital-story'] as const;
+const EXTRA = ['iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'] as const;
 
 const keysOf = (ids: readonly string[]) => ids.flatMap((gid) => {
   const g = grades.find((x) => x.id === gid);
@@ -70,8 +70,8 @@ describe('ความครอบคลุมของสไลด์ ป.1-ป
     expect(missing, `หน่วยที่ยังไม่มีสไลด์: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('วิชาเลือก IoT ฐานข้อมูล และเล่าเรื่องดิจิทัล มีสไลด์เขียนเองครบ 16 หน่วย', () => {
-    expect(extraUnitKeys.length).toBe(16);
+  it('วิชาเลือก IoT ฐานข้อมูล เล่าเรื่องดิจิทัล และ AI Vibe Coding มีสไลด์เขียนเองครบ 20 หน่วย', () => {
+    expect(extraUnitKeys.length).toBe(20);
     const missing = extraUnitKeys.filter((key) => !richSlides[key]);
     expect(missing, `หน่วยที่ยังไม่มีสไลด์: ${missing.join(', ')}`).toEqual([]);
   });
@@ -85,7 +85,7 @@ describe('ความครอบคลุมของสไลด์ ป.1-ป
       missing,
       `ยังขาดสไลด์ ${missing.length} หน่วย: ${missing.join(', ')}`,
     ).toEqual([]);
-    expect(everyUnitKey.length, 'จำนวนหน่วยรวมทั้งเว็บเปลี่ยนไป').toBe(97);
+    expect(everyUnitKey.length, 'จำนวนหน่วยรวมทั้งเว็บเปลี่ยนไป').toBe(101);
   });
 
   it('สไลด์ที่เพิ่มใหม่ต้องไม่ทับ key ที่มีอยู่เดิม', () => {

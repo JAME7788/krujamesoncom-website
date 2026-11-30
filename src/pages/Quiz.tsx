@@ -18,7 +18,12 @@ import './Quiz.css';
 import { useAuth } from '../context/AuthContext';
 import { saveQuizAttempt } from '../services/progressService';
 import { syncStudentGradesFromProgress } from '../services/gameProgressService';
-import { getDefaultProgressGradeIdForClassroom } from '../services/courseAccessService';
+import {
+  fetchCourseAccessSettings,
+  getCourseAccessSettings,
+  getDefaultProgressGradeIdForClassroom,
+  isCourseOpenForClassroom,
+} from '../services/courseAccessService';
 import { recordLearningEvidence } from '../services/learningEvidenceService';
 import { getLinkedUnitsForSubject } from '../services/gradeService';
 import { isInClassTime, loadSchedule } from '../data/schedule';
@@ -196,8 +201,14 @@ const Quiz: React.FC = () => {
     const gradeId = getDefaultProgressGradeIdForClassroom(user.classroom);
     if (!gradeId) return;
     savedRef.current = true;
-    void saveQuizAttempt(user.id, gradeId, 1, score, defaultPracticeQuestions.length, {})
+    // วิชาที่ครูยังไม่เปิดให้ห้องนี้: ฝึกทำได้ แต่ไม่บันทึกเป็นคะแนน K หรือหลักฐาน
+    void fetchCourseAccessSettings()
+      .catch(() => getCourseAccessSettings())
+      .then((settings) => (isCourseOpenForClassroom(user.classroom, gradeId, settings)
+        ? saveQuizAttempt(user.id, gradeId, 1, score, defaultPracticeQuestions.length, {})
+        : null))
       .then(async (attempt) => {
+        if (!attempt) return;
         if (!attempt.saved) {
           savedRef.current = false;
           return;

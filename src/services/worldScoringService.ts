@@ -6,6 +6,7 @@ import { recordLearningEvidence } from './learningEvidenceService';
 import { trackWorldMissionEvidence, type MissionEvidenceKind, type TrackMissionEvidenceResult } from './progressService';
 import { loadRoster } from './rosterService';
 import { isScoreEligibleUser, type PortalAccountType } from './userAccessService';
+import { filterUnlockedTargetUnits, loadUnlockedUnitsForScoring } from './unitLockService';
 import { recordWorldActivityEvent } from './virtualClassroomService';
 
 export type WorldCurriculumPillar = 'algo' | 'coding' | 'data_tech' | 'safety';
@@ -146,7 +147,8 @@ export interface RecordWorldScoreInput {
 export interface RecordWorldScoreResult {
   saved: boolean;
   awarded: boolean;
-  reason?: TrackMissionEvidenceResult['reason'] | 'ineligible';
+  /** locked = หน่วยที่ครูยังไม่ปลดล็อก จึงไม่นับคะแนน */
+  reason?: TrackMissionEvidenceResult['reason'] | 'ineligible' | 'locked';
   inClass: boolean;
   targetUnit: WorldTargetUnit | null;
   indicatorCode?: string;
@@ -183,6 +185,12 @@ export const recordWorldScoreActivity = async (
   const settings = getCourseAccessSettings();
   if (!isCourseOpenForClassroom(user.classroom, targetUnit.gradeId, settings)) {
     return { saved: false, awarded: false, reason: 'invalid', inClass, targetUnit, rewardText };
+  }
+
+  // หน่วยที่ครูยังไม่ปลดล็อก: เล่นในห้อง 3D ได้ แต่ไม่นับเป็นคะแนนของหน่วยนั้น
+  const unlockedUnits = await loadUnlockedUnitsForScoring();
+  if (filterUnlockedTargetUnits([targetUnit], unlockedUnits).length === 0) {
+    return { saved: false, awarded: false, reason: 'locked', inClass, targetUnit, rewardText };
   }
 
   const result = await trackWorldMissionEvidence({

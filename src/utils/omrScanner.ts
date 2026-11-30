@@ -198,14 +198,33 @@ export const applyHomography = (h: Homography, p: Point): Point => {
 
 const MARKER_SQUARENESS: [number, number] = [1.55, 2.55];
 
-/** แปลงจุด 4 จุดเป็นลำดับตามเข็มนาฬิกา ซ้ายบน ขวาบน ขวาล่าง ซ้ายล่าง */
+/**
+ * เรียงจุด 4 จุดตามเข็มนาฬิกาด้วยมุมรอบจุดศูนย์กลาง (ใช้ได้ทุกองศาที่ถ่ายเอียง)
+ * เริ่มจากจุดซ้ายบนสุด ส่วนทิศจริงของแผ่นตัดสินภายหลังด้วยการถอดรหัสชุดข้อสอบทั้ง 4 ทิศ
+ * (เดิมใช้ x+y / x−y ซึ่งพังเมื่อเอียงเกิน ~30° เพราะมุมสองมุมถูกเลือกซ้ำกัน)
+ */
 const clockwiseCorners = (points: Point[]): Point[] | null => {
-  const tl = points.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a));
-  const br = points.reduce((a, b) => (b.x + b.y > a.x + a.y ? b : a));
-  const tr = points.reduce((a, b) => (b.x - b.y > a.x - a.y ? b : a));
-  const bl = points.reduce((a, b) => (b.x - b.y < a.x - a.y ? b : a));
-  if (new Set([tl, tr, br, bl]).size !== 4) return null;
-  return [tl, tr, br, bl];
+  if (points.length !== 4) return null;
+  const cx = points.reduce((sum, p) => sum + p.x, 0) / 4;
+  const cy = points.reduce((sum, p) => sum + p.y, 0) / 4;
+  const ordered = points.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+  const start = ordered.reduce((best, p, i) => (p.x + p.y < ordered[best].x + ordered[best].y ? i : best), 0);
+  const corners = [0, 1, 2, 3].map((k) => ordered[(start + k) % 4]);
+  // ต้องเป็นสี่เหลี่ยมนูน (ผลคูณไขว้ทุกมุมเครื่องหมายเดียวกัน)
+  const signs = corners.map((p, i) => {
+    const a = corners[(i + 1) % 4];
+    const b = corners[(i + 2) % 4];
+    return Math.sign((a.x - p.x) * (b.y - a.y) - (a.y - p.y) * (b.x - a.x));
+  });
+  if (!signs.every((sign) => sign === signs[0] && sign !== 0)) return null;
+  // รูปร่างต้องใกล้สัดส่วนแผ่นจริง (184×124 มม. ≈ 1.48:1) กันจับตัวหนังสือหรือวัตถุอื่นมาเป็นมุม
+  const side = (i: number) => Math.hypot(corners[(i + 1) % 4].x - corners[i].x, corners[(i + 1) % 4].y - corners[i].y);
+  const a = (side(0) + side(2)) / 2;
+  const b = (side(1) + side(3)) / 2;
+  const ratio = Math.max(a, b) / Math.max(1e-6, Math.min(a, b));
+  if (ratio < 1.15 || ratio > 2.3) return null;
+  if (Math.min(a, b) < 40) return null;
+  return corners;
 };
 
 /** หากลุ่มสี่เหลี่ยมมุมของกระดาษ 1 หรือ 2 แผ่นในภาพเดียว (เช่น ถ่าย A4 ที่ยังไม่ตัด) */
@@ -265,14 +284,42 @@ export interface MarkDecision {
 const FILLED = 0.42;
 const UNCLEAR = 0.24;
 
+export interface MarkThresholds {
+  filled: number;
+  unclear: number;
+}
+
+export const DEFAULT_MARK_THRESHOLDS: MarkThresholds = { filled: FILLED, unclear: UNCLEAR };
+
 /** ตัดสินจากความเข้ม (0 = ขาว, 1 = ดำเท่าสี่เหลี่ยมมุม) ของตัวเลือกทั้งหมดในข้อเดียว */
-export const decideMark = (darkness: number[]): MarkDecision => {
+export const decideMark = (darkness: number[], t: MarkThresholds = DEFAULT_MARK_THRESHOLDS): MarkDecision => {
   const order = darkness.map((d, i) => ({ d, i })).sort((a, b) => b.d - a.d);
   const [first, second] = order;
-  if (!first || first.d < UNCLEAR) return { choice: null, status: 'blank' };
-  if (first.d < FILLED) return { choice: null, status: 'unclear' };
-  if (second && second.d >= FILLED && first.d - second.d < 0.25) return { choice: null, status: 'multi' };
+  if (!first || first.d < t.unclear) return { choice: null, status: 'blank' };
+  if (first.d < t.filled) return { choice: null, status: 'unclear' };
+  // ฝนเกิน: ตัวที่สองเข้มพอ ๆ กัน (ห่างไม่ถึง 25% ของความเข้มปกติ หรือ 40% ของตัวแรก)
+  const gap = Math.min(0.25, first.d * 0.4);
+  if (second && second.d >= t.filled && first.d - second.d < gap) return { choice: null, status: 'multi' };
+  // เกณฑ์ผ่อน (ดินสออ่อน/ฝนเป็นจุด): ต้องเข้มนำตัวอื่นชัดเจน
+  if (t.filled < FILLED && second && first.d - second.d < Math.max(0.12, first.d * 0.45)) return { choice: null, status: 'unclear' };
   return { choice: first.i, status: 'ok' };
+};
+
+/**
+ * เกณฑ์ประจำแผ่น: ถ้าทั้งแผ่นฝนอ่อน (ดินสอ HB อ่อน ปากกาสีจาง หรือฝนเป็นจุดเล็ก)
+ * ลดเกณฑ์ลงตามความเข้มทั่วไปของข้อที่ฝนชัดในแผ่นนั้น แผ่นที่ฝนเข้มปกติใช้เกณฑ์เดิม
+ */
+export const sheetMarkThresholds = (darkness: number[][]): MarkThresholds => {
+  const leaders = darkness
+    .map((row) => row.slice().sort((a, b) => b - a))
+    .filter(([first = 0, second = 0]) => first >= 0.14 && first - second >= 0.1)
+    .map(([first]) => first)
+    .sort((a, b) => a - b);
+  if (leaders.length < Math.max(3, darkness.length * 0.3)) return DEFAULT_MARK_THRESHOLDS;
+  const typical = leaders[Math.floor(leaders.length / 2)];
+  if (typical >= FILLED / 0.6) return DEFAULT_MARK_THRESHOLDS;
+  const filled = Math.max(0.13, Math.min(FILLED, typical * 0.6));
+  return { filled, unclear: filled * 0.55 };
 };
 
 export interface BubbleOverlay {
@@ -355,7 +402,8 @@ const readWithCorners = (img: GrayImage, imageCorners: Point[], rotation: number
   const examCode = decodeExamCode(codeBits);
 
   const darkness = answerMeans.map((row, q) => row.map((mean, c) => darkAt(mean, answerBubble(q, c))));
-  const decisions = darkness.map(decideMark);
+  const thresholds = sheetMarkThresholds(darkness);
+  const decisions = darkness.map((row) => decideMark(row, thresholds));
   const studentDecisions = studentMeans.map((col, colIdx) =>
     decideMark(col.map((mean, d) => darkAt(mean, studentNoBubble(colIdx as 0 | 1, d)))),
   );

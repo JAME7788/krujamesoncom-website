@@ -1,5 +1,5 @@
 // สร้างชุดเนื้อหา + prompt สำหรับทำภาพสไลด์ (ChatGPT / DALL-E 3) ของวิชาเลือกใหม่
-//   IoT และโรงเรียนอัจฉริยะ, ฐานข้อมูลเบื้องต้น, เล่าเรื่องด้วยสื่อดิจิทัล
+//   IoT และโรงเรียนอัจฉริยะ, ฐานข้อมูลเบื้องต้น, เล่าเรื่องด้วยสื่อดิจิทัล, AI Vibe Coding
 // อ่านเนื้อหาจากไฟล์หลักสูตรโดยตรง จึงตรงกับเว็บเสมอ: แก้เนื้อหาในเว็บแล้วรันใหม่ได้เลย
 //
 // รัน (Node 22.18+ อ่านไฟล์ .ts ได้เอง):
@@ -12,6 +12,8 @@ import { storytellingCourse, storytellingSlides } from '../src/data/courses/stor
 import { iotExpansion } from '../src/data/courses/iotExpansion.ts';
 import { databaseExpansion } from '../src/data/courses/databaseExpansion.ts';
 import { storytellingExpansion } from '../src/data/courses/storytellingExpansion.ts';
+import { aiVibeCodingCourse, aiVibeCodingSlides } from '../src/data/courses/aiVibeCodingCourse.ts';
+import { aiVibeCodingExpansion } from '../src/data/courses/aiVibeCodingExpansion.ts';
 
 // แทรกสไลด์ส่วนขยายก่อนแผ่นตรวจความเข้าใจ ให้ตรงกับ mergeDeck ใน src/data/extraCourses.ts
 const withExpansion = (decks, expansion) =>
@@ -20,7 +22,7 @@ const withExpansion = (decks, expansion) =>
     return extra.length ? [...deck.slice(0, -1), ...extra, deck[deck.length - 1]] : deck;
   });
 
-const DRIVE_ROOT = 'G:\\My Drive\\สไลด์สอน';
+const DRIVE_ROOT = 'G:\\My Drive\\02_สื่อการสอนและนวัตกรรมการเรียนรู้\\สไลด์สอน';
 const OUT_DIR = 'docs/slide-prompts';
 
 const COURSES = [
@@ -47,6 +49,14 @@ const COURSES = [
     badge: '🎬 เล่าเรื่องด้วยสื่อดิจิทัล ม.1–ม.3',
     world: 'กองถ่ายทำเล็ก ๆ ในโรงเรียน มีมือถือบนขาตั้ง ไมโครโฟน ไฟริงไลต์ สเลท (clapperboard) แผ่นสตอรี่บอร์ดติดผนัง และไทม์ไลน์ตัดต่อบนจอแท็บเล็ต',
     palette: 'แดงอิฐ ส้มอบอุ่น และครีม ตัดด้วยน้ำเงินเข้ม',
+  },
+  {
+    course: aiVibeCodingCourse,
+    slides: withExpansion(aiVibeCodingSlides, aiVibeCodingExpansion),
+    driveFolder: 'วิชา AI Vibe Coding สร้างเกมด้วยภาษาธรรมชาติ ม.1-ม.3',
+    badge: '🎮 AI Vibe Coding ม.1–ม.3',
+    world: 'ห้องคอมพิวเตอร์ของโรงเรียนที่กลายเป็นสตูดิโอสร้างเกม มีจอแล็ปท็อปแสดงเกมแมวเก็บปลา (แมวการ์ตูนสีส้มรับปลาสีฟ้าที่ตกลงมา) ฟองคำพูดภาษาไทยลอยจากนักเรียนไปหาผู้ช่วย AI รูปหุ่นยนต์ใจดี กระดาษใบวางแผนเกมและผังงานบนโต๊ะ',
+    palette: 'ม่วงสด ส้มอบอุ่น และฟ้า ตัดด้วยเหลืองทอง',
   },
 ];
 
@@ -83,6 +93,12 @@ const COVER_TAGLINE = {
     3: 'วาดหนังของเราก่อนถ่ายจริง',
     4: 'แสงดี เสียงชัด ตัดต่อกระชับ',
     5: 'เคารพลิขสิทธิ์และความเป็นส่วนตัวก่อนกดโพสต์',
+  },
+  'ai-vibe-coding': {
+    1: 'เล่นแบบนักออกแบบ แล้วแยกเกมเป็นส่วน ๆ',
+    2: 'วางแผนเกม เขียนขั้นตอน และวาดผังงาน',
+    3: 'บอก AI ด้วยภาษาไทย สร้างเกมทีละส่วน',
+    4: 'ทดสอบทีละเงื่อนไข แก้จนผ่าน แล้วนำเสนอ',
   },
 };
 
@@ -237,7 +253,7 @@ const readme = [
   '2. คัดลอก prompt ทีละแผ่นจากไฟล์ .md ไปวางใน ChatGPT หรือให้ AI สั่งผ่านสกิล `/สร้างภาพ` ด้วย `slide-prompts.json` (มี prompt, โฟลเดอร์, ชื่อไฟล์ ครบทุกแผ่น)',
   `3. บันทึกภาพลง Google Drive ตาม \`driveFolder\` และ \`fileName\` ของแต่ละแผ่น (ใต้ \`${DRIVE_ROOT}\` แยกโฟลเดอร์ตามหน่วย ห้ามวางไฟล์หลวมนอกโฟลเดอร์หน่วย)`,
   '4. ตรวจตัวสะกดภาษาไทยในภาพทุกแผ่น',
-  '5. แชร์ไฟล์ใน Drive แล้วเพิ่มลิงก์ลง `src/data/slideImages.ts` ตามคีย์ `iot-smart`, `database-basic`, `digital-story` (เรียงตามแผ่น หน่วยละ 9 ลิงก์)',
+  '5. แชร์ไฟล์ใน Drive แล้วเพิ่มลิงก์ลง `src/data/slideImages.ts` ตามคีย์ `iot-smart`, `database-basic`, `digital-story`, `ai-vibe-coding` (เรียงตามแผ่น หน่วยละ 9 ลิงก์)',
   '',
   'แก้เนื้อหาสไลด์ใน `src/data/courses/*.ts` แล้วรัน `node scripts/build_slide_prompts.mjs` ใหม่ ไฟล์ในโฟลเดอร์นี้จะอัปเดตตาม',
   '',

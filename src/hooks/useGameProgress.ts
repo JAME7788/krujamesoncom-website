@@ -55,7 +55,7 @@ export const useGameProgress = (
           );
         } else {
           recordedRef.current.delete(completionKey);
-          showToast('กิจกรรมนี้ยังไม่ผูกกับวิชาที่เปิดให้ชั้นเรียน จึงยังไม่บันทึกคะแนน', 'info');
+          showToast('ครูยังไม่เปิดวิชาหรือหน่วยที่เกมนี้นับคะแนน จึงยังไม่บันทึกคะแนน (เล่นฝึกได้ตามปกติ)', 'info');
         }
       } catch (e) {
         if (recordOnce) recordedRef.current.delete(completionKey);

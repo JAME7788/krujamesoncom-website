@@ -12,6 +12,8 @@ import { databaseCourse, databaseExtras, databaseSlides } from './courses/databa
 import { databaseExpansion } from './courses/databaseExpansion';
 import { storytellingCourse, storytellingExtras, storytellingSlides } from './courses/storytellingCourse';
 import { storytellingExpansion } from './courses/storytellingExpansion';
+import { aiVibeCodingCourse, aiVibeCodingExtras, aiVibeCodingSlides } from './courses/aiVibeCodingCourse';
+import { aiVibeCodingExpansion } from './courses/aiVibeCodingExpansion';
 
 type CourseBundle = {
   course: Grade;
@@ -24,6 +26,7 @@ const bundles: CourseBundle[] = [
   { course: iotCourse, extras: iotExtras, slides: iotSlides, expansion: iotExpansion },
   { course: databaseCourse, extras: databaseExtras, slides: databaseSlides, expansion: databaseExpansion },
   { course: storytellingCourse, extras: storytellingExtras, slides: storytellingSlides, expansion: storytellingExpansion },
+  { course: aiVibeCodingCourse, extras: aiVibeCodingExtras, slides: aiVibeCodingSlides, expansion: aiVibeCodingExpansion },
 ];
 
 const withExpandedUnits = ({ course, expansion }: CourseBundle): Grade => ({

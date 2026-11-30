@@ -1819,3 +1819,29 @@ export const getWorksheetTemplatesForClassroom = (
 
 export const getWorksheetTemplateById = (id?: string): InteractiveWorksheetTemplate | undefined =>
   id ? INTERACTIVE_WORKSHEET_TEMPLATES.find((t) => t.id === id) : undefined;
+
+/** รหัสคอร์สในหน้าบทเรียน (p4, m2-cs, m1-design) ของใบงาน — ใบงาน IS ไม่มีคอร์สบทเรียนคู่กัน */
+export const getCourseIdForWorksheetTemplate = (tpl: InteractiveWorksheetTemplate): string | null => {
+  const level = tpl.classroom.match(/^(ป|ม)\.(\d)$/);
+  if (!level) return null;
+  if (level[1] === 'ป') return tpl.subject === 'main' ? `p${level[2]}` : null;
+  if (tpl.subject === 'cs') return `m${level[2]}-cs`;
+  if (tpl.subject === 'dt') return `m${level[2]}-design`;
+  return null;
+};
+
+/** หน่วยที่ใบงานครอบคลุม อ่านจาก unitLabel เช่น "หน่วยที่ 1–2 ..." → [1, 2] */
+export const getUnitNumbersForWorksheetTemplate = (tpl: InteractiveWorksheetTemplate): number[] => {
+  const match = tpl.unitLabel.match(/หน่วยที่\s*(\d+)(?:\s*[–-]\s*(\d+))?/);
+  if (!match) return [];
+  const from = Number(match[1]);
+  const to = match[2] ? Number(match[2]) : from;
+  return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+};
+
+/** ใบงานของหน่วยนั้นจริง ๆ (ใช้กับปุ่ม "ใบงานโต้ตอบ" ในหน้าบทเรียน แทนใบแรกของชั้น) */
+export const getWorksheetTemplatesForUnit = (courseId: string, unitNo: number): InteractiveWorksheetTemplate[] =>
+  INTERACTIVE_WORKSHEET_TEMPLATES.filter((tpl) => (
+    getCourseIdForWorksheetTemplate(tpl) === courseId
+    && getUnitNumbersForWorksheetTemplate(tpl).includes(unitNo)
+  ));

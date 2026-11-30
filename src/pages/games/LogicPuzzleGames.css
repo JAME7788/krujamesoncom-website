@@ -1,0 +1,435 @@
+/* เกมฝึกคิด 3 เกม: ไขภาพลับพิกเซล / วางแผนเทสี / นักสืบจับผิด */
+.lp-game {
+  --lp-ink: #0f172a;
+  --lp-muted: #475569;
+  --lp-card: #ffffff;
+  --lp-soft: #f1f5f9;
+  --lp-line: #cbd5e1;
+  --lp-accent: #2563eb;
+  --lp-accent-soft: #dbeafe;
+  --lp-good: #15803d;
+  --lp-good-soft: #dcfce7;
+  --lp-bad: #b91c1c;
+  --lp-bad-soft: #fee2e2;
+  --lp-fill: #1e293b;
+  color: var(--lp-ink);
+}
+
+html[data-theme="dark"] .lp-game {
+  --lp-ink: #e2e8f0;
+  --lp-muted: #94a3b8;
+  --lp-card: #1e293b;
+  --lp-soft: #0f172a;
+  --lp-line: rgba(255, 255, 255, 0.16);
+  --lp-accent: #60a5fa;
+  --lp-accent-soft: rgba(96, 165, 250, 0.16);
+  --lp-good: #4ade80;
+  --lp-good-soft: rgba(74, 222, 128, 0.14);
+  --lp-bad: #f87171;
+  --lp-bad-soft: rgba(248, 113, 113, 0.14);
+  --lp-fill: #e2e8f0;
+}
+
+/* แถบเครื่องมืออยู่บนการ์ด เพราะพื้นหลังหน้าเกมเป็นภาพสีเข้ม ตัวหนังสือเทาวางบนภาพตรง ๆ อ่านไม่ออก */
+.lp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+/* สีตัวอักษรมาจากธีมแถบหัวเกม (.game-topbar p) */
+.lp-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.lp-tiers {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--lp-soft);
+  border: 1px solid var(--lp-line);
+}
+
+.lp-tier {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lp-muted);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lp-tier.active {
+  background: var(--lp-card);
+  color: var(--lp-ink);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.lp-progress {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 800;
+  color: var(--lp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--lp-line);
+}
+
+.lp-dot.done { background: var(--lp-good); }
+.lp-dot.current { background: var(--lp-accent); }
+
+.lp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+
+.lp-panel {
+  background: var(--lp-card);
+  border: 1px solid var(--lp-line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.lp-panel h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.lp-panel p {
+  margin: 0 0 8px;
+  color: var(--lp-muted);
+  line-height: 1.6;
+}
+
+.lp-goal {
+  margin: 0 0 12px;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 2px solid var(--lp-line);
+  background: var(--lp-card);
+  color: var(--lp-ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lp-btn:hover:not(:disabled) { border-color: var(--lp-accent); }
+.lp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.lp-btn.primary {
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .lp-btn.primary { color: #0f172a; }
+
+.lp-btn.active {
+  background: var(--lp-accent-soft);
+  border-color: var(--lp-accent);
+}
+
+.lp-btn:focus-visible,
+.lp-tier:focus-visible,
+.lp-cell:focus-visible,
+.lp-tube:focus-visible,
+.lp-code-line:focus-visible {
+  outline: 3px solid var(--lp-accent);
+  outline-offset: 2px;
+}
+
+.lp-feedback {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.lp-feedback.good { background: var(--lp-good-soft); color: var(--lp-good); }
+.lp-feedback.bad { background: var(--lp-bad-soft); color: var(--lp-bad); }
+.lp-feedback.info { background: var(--lp-accent-soft); color: var(--lp-ink); }
+
+.lp-stars {
+  font-size: 1.6rem;
+  letter-spacing: 2px;
+  color: #f59e0b;
+}
+
+.lp-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--lp-muted);
+  line-height: 1.7;
+}
+
+/* ---------- ไขภาพลับพิกเซล ---------- */
+.lp-nonogram {
+  display: grid;
+  gap: 2px;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.lp-clue-col,
+.lp-clue-row {
+  display: flex;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--lp-ink);
+  font-size: 0.82rem;
+}
+
+.lp-clue-col {
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1px;
+  padding-bottom: 4px;
+}
+
+.lp-clue-row {
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding-right: 6px;
+}
+
+.lp-clue-col.ok,
+.lp-clue-row.ok { color: var(--lp-good); opacity: 0.75; }
+
+.lp-cell {
+  width: var(--lp-cell, 40px);
+  height: var(--lp-cell, 40px);
+  border: 1px solid var(--lp-line);
+  border-radius: 4px;
+  background: var(--lp-card);
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--lp-muted);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.lp-cell.filled { background: var(--lp-fill); border-color: var(--lp-fill); }
+.lp-cell.solved.filled { background: var(--lp-accent); border-color: var(--lp-accent); }
+.lp-cell.edge-r { margin-right: 3px; }
+.lp-cell.edge-b { margin-bottom: 3px; }
+
+.lp-binary {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-binary span { color: var(--lp-muted); }
+
+/* ---------- วางแผนเทสี ---------- */
+.lp-tubes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 0 4px;
+}
+
+.lp-tube {
+  position: relative;
+  width: 62px;
+  height: calc(var(--lp-cap) * 44px + 18px);
+  padding: 6px 6px 8px;
+  border: 3px solid var(--lp-line);
+  border-top-width: 0;
+  border-radius: 0 0 26px 26px;
+  background: var(--lp-soft);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  font: inherit;
+}
+
+.lp-tube.selected {
+  transform: translateY(-12px);
+  border-color: var(--lp-accent);
+}
+
+.lp-tube.done { border-color: var(--lp-good); }
+.lp-tube.shake { animation: lp-shake 0.3s ease; }
+
+.lp-tube-label {
+  position: absolute;
+  bottom: -26px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-weight: 900;
+  color: var(--lp-muted);
+}
+
+.lp-seg {
+  height: 42px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: rgba(15, 23, 42, 0.55);
+  font-size: 1.05rem;
+}
+
+.lp-seg:first-child { border-radius: 10px 10px 20px 20px; }
+
+.lp-steps {
+  max-height: 220px;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes lp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* ---------- นักสืบจับผิด ---------- */
+.lp-pictures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.lp-picture {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--lp-line);
+  cursor: crosshair;
+  line-height: 0;
+}
+
+.lp-picture svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.lp-picture-label {
+  margin: 0 0 6px;
+  font-weight: 800;
+  color: var(--lp-muted);
+}
+
+.lp-code-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.lp-code {
+  border: 2px solid var(--lp-line);
+  border-radius: 14px;
+  padding: 10px;
+  background: var(--lp-soft);
+  display: grid;
+  gap: 4px;
+}
+
+.lp-code-line {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 8px 10px;
+  padding-left: calc(10px + var(--indent, 0) * 22px);
+  font: inherit;
+  font-weight: 700;
+  color: var(--lp-ink);
+  background: var(--lp-card);
+  cursor: default;
+}
+
+.lp-code.python .lp-code-line {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.lp-code.blocks .lp-code-line {
+  background: #fde68a;
+  color: #78350f;
+  border-color: #f59e0b;
+}
+
+.lp-code.blocks .lp-code-line.control { background: #fed7aa; border-color: #fb923c; color: #7c2d12; }
+.lp-code.blocks .lp-code-line.event { background: #fef08a; border-color: #eab308; color: #713f12; }
+.lp-code.blocks .lp-code-line.motion { background: #bfdbfe; border-color: #3b82f6; color: #1e3a8a; }
+
+.lp-code.clickable .lp-code-line { cursor: pointer; }
+.lp-code.clickable .lp-code-line:hover { outline: 2px dashed var(--lp-accent); }
+.lp-code-line.found { outline: 3px solid var(--lp-good) !important; }
+.lp-code-line.miss { outline: 3px solid var(--lp-bad) !important; }
+
+.lp-hearts {
+  font-size: 1.2rem;
+  letter-spacing: 2px;
+}
+
+@media (max-width: 900px) {
+  .lp-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .lp-pictures,
+  .lp-code-pair { grid-template-columns: 1fr; }
+  .lp-tube { width: 50px; }
+  .lp-tubes { gap: 10px; }
+}

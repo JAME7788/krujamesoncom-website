@@ -116,6 +116,30 @@ export const isUnitLocked = (
   return !list.includes(unitNo);
 };
 
+/**
+ * สถานะปลดล็อกล่าสุดแบบอ่านอย่างเดียว ใช้ตัดสินว่าจะนับคะแนนให้หน่วยไหน
+ * (fetchUnlockedUnits อาจพยายามเขียนเอกสารกลางเมื่อยังไม่มี ซึ่งเครื่องนักเรียนไม่ควรทำ)
+ */
+export const loadUnlockedUnitsForScoring = async (): Promise<UnitUnlockMap> => {
+  try {
+    const snap = await getDoc(LOCK_DOC);
+    if (snap.exists()) {
+      const remote = normalizeUnlockedUnits(snap.data().unlockedUnits);
+      saveLocalUnlockedUnits(remote);
+      return remote;
+    }
+  } catch (e) {
+    console.warn('read unit locks for scoring failed, using local cache', e);
+  }
+  return loadLocalUnlockedUnits();
+};
+
+/** ตัดหน่วยที่ครูยังไม่ปลดล็อกออก: งานในหน่วยที่ยังไม่เปิดต้องไม่ได้คะแนน (เกม ห้อง 3D แบบทดสอบฝึก) */
+export const filterUnlockedTargetUnits = <T extends { gradeId: string; unitNo: number }>(
+  targets: T[],
+  unlockedUnits: UnitUnlockMap,
+): T[] => targets.filter((target) => !isUnitLocked(target.gradeId, target.unitNo, unlockedUnits));
+
 export const toggleUnitLock = async (
   gradeId: string,
   unitNo: number,

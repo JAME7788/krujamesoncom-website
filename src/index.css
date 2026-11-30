@@ -601,12 +601,6 @@ dialog[data-modal-fallback] {
   color: var(--text-muted);
   font-weight: 700;
 }
-.hw-iw-best {
-  font-size: 0.76rem;
-  color: #15803d;
-  font-weight: 700;
-}
-
 /* Dark Mode for Homework Center */
 html[data-theme="dark"] .hw-summary-panel {
   background: linear-gradient(135deg, #1e293b 0%, #172033 100%) !important;
@@ -666,7 +660,4 @@ html[data-theme="dark"] .hw-iw-tpl-subj {
 html[data-theme="dark"] .hw-iw-tag {
   background: rgba(255, 255, 255, 0.08);
   color: #cbd5e1;
-}
-html[data-theme="dark"] .hw-iw-best {
-  color: #86efac;
 }

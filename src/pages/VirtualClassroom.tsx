@@ -1121,7 +1121,7 @@ const VirtualClassroom: React.FC = () => {
       qaMode,
     });
     setMissionVersion((value) => value + 1);
-    if (!result.saved && result.reason !== 'ineligible' && result.reason !== 'duplicate' && result.reason !== 'limit') {
+    if (!result.saved && result.reason !== 'ineligible' && result.reason !== 'duplicate' && result.reason !== 'limit' && result.reason !== 'locked') {
       setStatus('บันทึกผลการเรียนไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ต');
     }
     return result;

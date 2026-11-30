@@ -69,7 +69,7 @@ vi.mock('../src/services/courseAccessService', () => ({
   getCourseIdsForClassroom: () => ['p1', 'm1-cs', 'm1-design'],
 }));
 
-import { recordGameProgress } from '../src/services/gameProgressService';
+import { getGameTargetUnits, recordGameProgress } from '../src/services/gameProgressService';
 import { clearProgressCache, getProgress, trackMediaClick } from '../src/services/progressService';
 import { loadLearningEvidence, makeEvidenceId, recordLearningEvidence } from '../src/services/learningEvidenceService';
 import { cacheGradesLocally, loadGrades, upsertStudentGradeToFirebase } from '../src/services/gradeService';
@@ -91,6 +91,8 @@ beforeEach(() => {
   });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   backend.docs.clear();
+  // ครูปลดล็อกหน่วยของคอร์สที่เกมนี้นับคะแนนไว้แล้ว (เคสล็อกทดสอบแยกด้านล่าง)
+  backend.docs.set('schedule/unitLocks', { unlockedUnits: { p1: [1, 2, 3, 4], 'm1-cs': [1, 2], 'm1-design': [1, 2, 3] } });
   backend.writes = [];
   backend.failCollection = '';
   backend.failures = 0;
@@ -244,5 +246,18 @@ describe('game -> progress -> evidence -> teacher grades', () => {
     await recordLearningEvidence({ ...input, maxScore: 10 });
     await recordLearningEvidence(input);
     expect(backend.docs.get(`learningEvidence/${makeEvidenceId(input)}`)).not.toHaveProperty('maxScore');
+  });
+
+  it('a game cannot score into units the teacher has not unlocked', async () => {
+    backend.docs.set('schedule/unitLocks', { unlockedUnits: {} });
+    const targets = getGameTargetUnits('stroop-color', student.classroom);
+    expect(targets.some((target) => target.unitNo !== 1)).toBe(true);
+    const result = await save(20, 40);
+    // หน่วยที่ 1 เปิดเสมอ นอกนั้นต้องไม่มีความคืบหน้าหรือหลักฐานใด ๆ
+    expect(result.saved).toBe(targets.filter((target) => target.unitNo === 1).length);
+    const lockedEvidence = documents('learningEvidence').filter((item) => (
+      String(item.detail || '').match(/หน่วย (\d+)/)?.[1] !== '1'
+    ));
+    expect(lockedEvidence).toHaveLength(0);
   });
 });

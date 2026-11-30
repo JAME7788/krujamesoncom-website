@@ -37,6 +37,8 @@ beforeEach(() => {
     get length() { return storage.size; },
   });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  // ครูปลดล็อกหน่วยของ ป.5 ไว้แล้ว (Firebase ปิดในเทสต์ จึงอ่านจากแคชในเครื่อง)
+  localStorage.setItem('krujames_unlocked_units_v1', JSON.stringify({ p5: [1, 2, 3, 4] }));
   clearProgressCache();
 });
 
@@ -135,5 +137,23 @@ describe('worldScoringService — เชื่อมกิจกรรมห้�
     expect(adminRes.reason).toBe('ineligible');
     expect(loadLearningEvidence().every((item) => item.studentId !== 'admin_teacher_account')).toBe(true);
     expect(Array.isArray(loadGrades('ป.5'))).toBe(true);
+  });
+
+  it('ภารกิจในห้อง 3D ไม่นับคะแนนให้หน่วยที่ครูยังไม่ปลดล็อก', async () => {
+    localStorage.setItem('krujames_unlocked_units_v1', JSON.stringify({ p5: [] }));
+    const student = { id: 'ป.5_8_เด็กหญิงทดสอบ', name: 'เด็กหญิงทดสอบ', classroom: 'ป.5', studentNumber: '8' };
+    const res = await recordWorldScoreActivity({
+      user: student,
+      roomId: 'class-ป5',
+      kind: 'artifact',
+      eventId: 'locked-unit-mission',
+      detail: 'ภารกิจในหน่วยที่ยังไม่เปิด',
+      pillar: 'coding',
+      score: 1,
+      maxScore: 1,
+    });
+    expect(res).toMatchObject({ saved: false, awarded: false, reason: 'locked', targetUnit: { gradeId: 'p5', unitNo: 2 } });
+    expect(getUnitProgress(student.id, 'p5', 2).practiceCompleted).toHaveLength(0);
+    expect(loadLearningEvidence().filter((item) => item.studentId === student.id)).toHaveLength(0);
   });
 });

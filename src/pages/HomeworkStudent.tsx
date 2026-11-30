@@ -35,10 +35,7 @@ import {
 } from '../services/homeworkService';
 import { isScoreEligibleUser } from '../services/userAccessService';
 import InteractiveWorksheetPlayer from '../components/InteractiveWorksheetPlayer';
-import {
-  getWorksheetTemplatesForClassroom,
-  type InteractiveWorksheetTemplate,
-} from '../data/interactiveWorksheetTemplates';
+import { getWorksheetTemplatesForClassroom } from '../data/interactiveWorksheetTemplates';
 import {
   gradeInteractiveWorksheet,
   parseWorksheetSubmission,
@@ -110,45 +107,17 @@ const HomeworkStudent: React.FC = () => {
   const [dtTestFeedback, setDtTestFeedback] = useState('');
 
   const [packChoices, setPackChoices] = useState<Record<string, string>>({});
-  const [practiceTemplate, setPracticeTemplate] = useState<InteractiveWorksheetTemplate | null>(null);
-  const [practiceScores, setPracticeScores] = useState<
-    Record<string, { score: number; max: number; percent: number }>
-  >(() => {
-    try {
-      const raw = localStorage.getItem(`krujames_ws_practice_${user?.id || 'guest'}`);
-      return raw ? (JSON.parse(raw) as Record<string, { score: number; max: number; percent: number }>) : {};
-    } catch {
-      return {};
-    }
-  });
-
   const userClassroom = user?.classroom;
-  const userId = user?.id;
 
-  const gradeTemplates = useMemo(
-    () => (userClassroom ? getWorksheetTemplatesForClassroom(userClassroom) : []),
-    [userClassroom],
-  );
-
-  const savePracticeScore = useCallback(
-    (templateId: string, result: WorksheetGradingResult) => {
-      setPracticeScores((prev) => {
-        const existing = prev[templateId];
-        const nextEntry =
-          !existing || result.totalScore >= existing.score
-            ? { score: result.totalScore, max: result.totalMax, percent: result.percent }
-            : existing;
-        const next = { ...prev, [templateId]: nextEntry };
-        try {
-          localStorage.setItem(`krujames_ws_practice_${userId || 'guest'}`, JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
-    },
-    [userId],
-  );
+  // ใบงานโต้ตอบเปิดให้ทำเฉพาะใบที่ครูมอบหมายแล้ว (เผยแพร่และตรงกลุ่มเป้าหมาย)
+  // เดิมคลังใบงานทั้งชั้นเปิดฝึกได้ทุกใบ เด็กเห็นเฉลยและทำซ้ำก่อนครูสั่งงานจริง
+  const assignedWorksheetTemplates = useMemo(() => {
+    if (!userClassroom) return [];
+    const assignedTemplateIds = new Set(
+      assignments.map((a) => a.interactiveWorksheet?.templateId).filter(Boolean),
+    );
+    return getWorksheetTemplatesForClassroom(userClassroom).filter((tpl) => assignedTemplateIds.has(tpl.id));
+  }, [assignments, userClassroom]);
 
   const initDrawingCanvas = useCallback(() => {
     const canvas = drawCanvasRef.current;
@@ -280,7 +249,7 @@ const HomeworkStudent: React.FC = () => {
         return () => window.clearTimeout(timer);
       }
     }
-    if (targetTemplateId && gradeTemplates.length > 0) {
+    if (targetTemplateId) {
       const assignedMatch = assignments.find(
         (a) => a.interactiveWorksheet?.templateId === targetTemplateId,
       );
@@ -291,17 +260,14 @@ const HomeworkStudent: React.FC = () => {
         }, 0);
         return () => window.clearTimeout(timer);
       }
-      const tpl = gradeTemplates.find((t) => t.id === targetTemplateId);
-      if (tpl) {
-        const timer = window.setTimeout(() => {
-          openedFromUrlRef.current = true;
-          setPracticeTemplate(tpl);
-        }, 0);
-        return () => window.clearTimeout(timer);
+      // ครูยังไม่ได้มอบหมายใบงานนี้: ไม่เปิดให้ทำ (รอโหลดรายการงานจริงก่อน จะได้ไม่แจ้งผิด)
+      if (!loadingAssignments) {
+        openedFromUrlRef.current = true;
+        appAlert('ใบงานนี้ครูยังไม่ได้มอบหมาย จึงยังเปิดทำไม่ได้ ดูงานที่ครูสั่งได้ในหน้านี้', 'info');
       }
     }
     return undefined;
-  }, [location.search, assignments, gradeTemplates, openSubmission]);
+  }, [location.search, assignments, loadingAssignments, openSubmission]);
 
   const workOverview = useMemo(() => {
     void dataVersion;
@@ -1130,34 +1096,29 @@ const HomeworkStudent: React.FC = () => {
         </div>
       )}
 
-      {/* 🧩 คลังใบงานโต้ตอบประจำชั้นเรียน (ตอบผ่านเว็บ ตรวจคะแนนทันที ไม่ต้องเข้าแอปอื่น) */}
-      {gradeTemplates.length > 0 && (
+      {/* 🧩 ใบงานโต้ตอบที่ครูมอบหมาย (ตอบผ่านเว็บ ตรวจคะแนนทันที) — แสดงเฉพาะใบที่สั่งแล้ว */}
+      {assignedWorksheetTemplates.length > 0 && (
         <div className="card hw-iw-library">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             <div>
               <h2 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--text-main)' }}>
-                🧩 ใบงานโต้ตอบออนไลน์ประจำชั้น {user.classroom} (ทำผ่านเว็บ • ตรวจคะแนนทันที)
+                🧩 ใบงานโต้ตอบที่ครูมอบหมาย (ทำผ่านเว็บ • ตรวจคะแนนทันที)
               </h2>
               <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                ฝึกทำแบบฝึกหัด ถามต่อ ลากบล็อกต่อบล็อก และจัดหมวดหมู่ตามตัวชี้วัดของชั้น {user.classroom} ได้เลยในเว็บเดียว
+                ทำแบบฝึกหัด ถามต่อ ลากบล็อกต่อบล็อก และจัดหมวดหมู่ แล้วกดส่ง คะแนนเข้าสมุดคะแนนของครู
               </p>
             </div>
             <span className="hw-iw-count-pill">
-              พร้อมเล่น {gradeTemplates.length} ใบงาน
+              ครูสั่ง {assignedWorksheetTemplates.length} ใบงาน
             </span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
-            {gradeTemplates.map((tpl) => {
-              const assignedMatch = overview.tasks.find(
-                (t) => t.assignment.interactiveWorksheet?.templateId === tpl.id,
-              );
-              const bestPractice = practiceScores[tpl.id];
+            {assignedWorksheetTemplates.map((tpl) => {
+              const assignment = assignments.find((a) => a.interactiveWorksheet?.templateId === tpl.id);
+              if (!assignment) return null;
               return (
-                <div
-                  key={tpl.id}
-                  className={`hw-iw-tpl-card ${assignedMatch ? 'assigned' : ''}`}
-                >
+                <div key={tpl.id} className="hw-iw-tpl-card assigned">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <span className="hw-iw-tpl-subj">
                       {tpl.subjectLabel} · {tpl.indicatorCode}
@@ -1175,30 +1136,14 @@ const HomeworkStudent: React.FC = () => {
                       </span>
                     ))}
                   </div>
-                  {bestPractice && !assignedMatch && (
-                    <div className="hw-iw-best">
-                      🏆 สถิติฝึกทำดีสุด: {bestPractice.score}/{bestPractice.max} คะแนน ({bestPractice.percent}%)
-                    </div>
-                  )}
-                  {assignedMatch ? (
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => openSubmission(assignedMatch.assignment)}
-                      style={{ width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #059669, #10b981)', color: '#ffffff' }}
-                    >
-                      ✅ ทำใบงานส่งครูเข้า ปพ.5
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => setPracticeTemplate(tpl)}
-                      style={{ width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #2563eb, #0ea5e9)', color: '#ffffff' }}
-                    >
-                      🧩 เปิดทำใบงานเลย (ตรวจทันที)
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => openSubmission(assignment)}
+                    style={{ width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #059669, #10b981)', color: '#ffffff' }}
+                  >
+                    ✅ ทำใบงานส่งครูเข้า ปพ.5
+                  </button>
                 </div>
               );
             })}
@@ -1288,66 +1233,6 @@ const HomeworkStudent: React.FC = () => {
           </div>
         );
       })()}
-
-      {/* Practice Mode Interactive Worksheet Modal */}
-      {practiceTemplate && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.65)',
-            zIndex: 1000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-            overflowY: 'auto',
-          }}
-          onClick={() => setPracticeTemplate(null)}
-        >
-          <div
-            className="card"
-            style={{
-              width: '100%',
-              maxWidth: 880,
-              maxHeight: '94vh',
-              overflowY: 'auto',
-              background: 'white',
-              padding: '1.35rem',
-              borderRadius: 18,
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 12 }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '1.22rem' }}>{practiceTemplate.title}</h2>
-                <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 2 }}>
-                  {practiceTemplate.classroom} • {practiceTemplate.subjectLabel} ({practiceTemplate.indicatorCode}) • {practiceTemplate.unitLabel}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setPracticeTemplate(null)}
-                style={{ padding: '4px 10px', fontSize: '0.8rem' }}
-              >
-                ✕ ปิด
-              </button>
-            </div>
-            <InteractiveWorksheetPlayer
-              title={practiceTemplate.title}
-              description={practiceTemplate.description}
-              spec={practiceTemplate.spec}
-              draftStorageKey={`krujames_ws_practice_draft_${user.id}_${practiceTemplate.id}`}
-              practiceMode
-              onSubmit={(_encoded, _comment, result) => {
-                savePracticeScore(practiceTemplate.id, result);
-              }}
-              onClose={() => setPracticeTemplate(null)}
-            />
-          </div>
-        </div>
-      )}
 
       {/* Submit modal (5-in-1 No-Gmail / No-Phone Direct Classroom Submission System) */}
       {selected && !selected.interactiveWorksheet && (

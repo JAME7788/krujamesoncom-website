@@ -10,6 +10,7 @@ export const COURSE_COVERS: Record<string, string> = {
   'python-basic': '/images/courses/python-basic-cover.png',
   'arduino-basic': '/images/courses/arduino-basic-cover.png',
   'electronics-basic': '/images/courses/electronics-basic-cover.png',
+  'ai-vibe-coding': 'https://lh3.googleusercontent.com/d/1Da-25XUH3CJvVQjgeSDoGTqJNcPqZ0Nx',
 };
 
 export function getCourseCover(courseId: string): string | null {

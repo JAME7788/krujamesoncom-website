@@ -7,10 +7,10 @@ import { extraCourses } from '../src/data/extraCourses';
 import { computerLawQuestionTexts, computerLawUnitKeys } from '../src/data/computerLawContent';
 import { defaultCourseAccessSettings } from '../src/services/courseAccessService';
 
-const EXTRA_IDS = ['iot-smart', 'database-basic', 'digital-story'];
+const EXTRA_IDS = ['iot-smart', 'database-basic', 'digital-story', 'ai-vibe-coding'];
 
 describe('วิชาเลือกจากเอกสารคลังโรงเรียน', () => {
-  it('ลงทะเบียนครบทั้ง 3 วิชาและไม่ซ้ำ', () => {
+  it('ลงทะเบียนครบทั้ง 4 วิชาและไม่ซ้ำ', () => {
     expect(extraCourses.map((c) => c.id)).toEqual(EXTRA_IDS);
     for (const id of EXTRA_IDS) {
       expect(grades.filter((g) => g.id === id)).toHaveLength(1);

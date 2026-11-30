@@ -1,8 +1,22 @@
 /* ผลสอบ + ระบบสแกนตรวจข้อสอบ ZipGrade OMR (หน้าครู — รองรับ Light & Dark Mode ครบ) */
 .exam-tools {
   display: grid;
+  /* คอลัมน์หดได้: ไม่ให้ select ที่ตัวเลือกยาว (เช่นชื่อชุดในคลังข้อสอบ) ดันทั้งหน้ากว้างเกินจอมือถือ */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   color: var(--text-main);
+}
+
+.exam-tools > *,
+.exam-card,
+.exam-field {
+  min-width: 0;
+}
+
+.exam-field select,
+.exam-field input {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .exam-tools h2 { margin: 0; font-size: 1.35rem; font-weight: 800; }

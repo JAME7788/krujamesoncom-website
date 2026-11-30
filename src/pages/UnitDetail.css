@@ -185,14 +185,18 @@
 .lms-toggle-sidebar {
   background: transparent;
   border: 1px solid var(--border);
-  color: var(--text-muted);
+  color: var(--text-main);
   cursor: pointer;
-  padding: 0.5rem;
-  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  min-height: 40px;
+  border-radius: 10px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 0.9rem;
   transition: all 0.2s;
 }
 
@@ -322,9 +326,9 @@
   color: var(--primary-ink);
 }
 
-/* Footer Navigation — เว้นระยะขวา 6rem เพื่อไม่ให้ปุ่ม AI Tutor ลอยทับปุ่ม "ต่อไป" */
+/* Footer Navigation — ปุ่ม AI Tutor ถูกยกขึ้นเหนือแถบนี้ (ดู "ปุ่มนำทางบทเรียน" ท้ายไฟล์) จึงเว้นขอบเท่ากันได้ */
 .lms-footer-nav {
-  padding: 1.1rem 6rem 1.1rem 2.5rem;
+  padding: 1rem 2.5rem;
   background: var(--card, #ffffff);
   border-top: 1px solid var(--border);
   display: flex;
@@ -536,20 +540,6 @@
   font-size: 0.85rem;
 }
 
-.slide-viewer:fullscreen .dot-modern,
-.slide-viewer:-webkit-full-screen .dot-modern,
-.slide-viewer.is-fullscreen .dot-modern {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.15);
-}
-
-.slide-viewer:fullscreen .dot-modern.active,
-.slide-viewer:-webkit-full-screen .dot-modern.active,
-.slide-viewer.is-fullscreen .dot-modern.active {
-  background: #38bdf8;
-  transform: scale(1.25);
-}
-
 .slide-viewer:fullscreen .control-icon-btn,
 .slide-viewer:-webkit-full-screen .control-icon-btn,
 .slide-viewer.is-fullscreen .control-icon-btn {
@@ -613,13 +603,6 @@
   padding: 0.5rem 1.5rem;
   flex-shrink: 0;
   z-index: 30;
-}
-
-.slide-viewer:fullscreen .slide-nav-hint,
-.slide-viewer:-webkit-full-screen .slide-nav-hint,
-.slide-viewer.is-fullscreen .slide-nav-hint {
-  color: #cbd5e1;
-  font-size: 0.85rem;
 }
 
 .fullscreen-btn {
@@ -836,13 +819,6 @@
   gap: 1rem;
 }
 
-.slide-nav-hint {
-  font-size: 0.88rem;
-  color: var(--text-muted, #64748b);
-  font-weight: 600;
-  text-align: center;
-}
-
 .control-icon-btn {
   width: 40px;
   height: 40px;
@@ -864,23 +840,6 @@
 .control-icon-btn:disabled {
   opacity: 0.3;
   cursor: not-allowed;
-}
-
-.dots-container { display: flex; align-items: center; gap: 4px; }
-.dot-modern {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--border);
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  margin: 0 4px;
-}
-
-.dot-modern.active {
-  background: var(--primary);
-  transform: scale(1.5);
 }
 
 .attempts-badge {
@@ -1517,7 +1476,6 @@
   transform: none !important;
 }
 
-
 /* === ChatGPT 16:9 Presentation Slide Viewer (Google Drive Cloud) === */
 .slide-presentation-card {
   width: 100%;
@@ -1536,7 +1494,6 @@
   justify-content: center;
   background: radial-gradient(circle at center, #1e293b 0%, #0b1329 100%);
   padding: 0.75rem;
-  min-height: 440px;
 }
 
 .slide-presentation-img {
@@ -1575,19 +1532,6 @@
   padding: 0.65rem 1.25rem;
   background: #0f172a;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.slide-badge-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.1);
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.25);
 }
 
 .slide-mode-toggle-btn {
@@ -1681,4 +1625,337 @@ html[data-theme="dark"] .lms-nav-btn.prev {
   background: #0f172a;
   color: #e2e8f0;
   border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* ========== ปุ่มนำทางบทเรียน (ปรับให้เด็กกดไม่ผิด) ==========
+   - แถบล่าง (lms-footer-nav) พาไปทีละขั้น: อยู่ที่สไลด์จะเลื่อนทีละแผ่น ครบแล้วค่อยไปหัวข้อถัดไป และบอกปลายทางบนปุ่ม
+   - แถบใต้สไลด์ (slide-controls) เป็นที่เดียวสำหรับเลือกหน้าสไลด์
+   - ปุ่มตั๋วบอกลาเป็นปุ่มรอง ไม่แย่งความเด่นจากปุ่มไปต่อ
+   - มือถือ: เลื่อนหน้าแบบปกติ (ไม่มีกล่องเลื่อนซ้อน) แถบล่างติดขอบจอเสมอ */
+
+.lms-nav-btn {
+  min-height: 46px;
+  min-width: 0;
+  justify-content: center;
+}
+
+.lms-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lms-nav-btn.next {
+  max-width: 22rem;
+}
+
+.lms-nav-btn.prev {
+  max-width: 18rem;
+}
+
+.lms-nav-btn.exit-ticket-btn {
+  background: #f5f3ff;
+  color: #5b21b6;
+  border: 2px solid #ddd6fe;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.lms-nav-btn.exit-ticket-btn:hover {
+  background: #ede9fe;
+  border-color: #a78bfa;
+}
+
+.lms-nav-btn:focus-visible,
+.slide-step-btn:focus-visible,
+.slide-page-chip:focus-visible,
+.lms-toggle-sidebar:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* ปุ่ม AI Tutor: จอใหญ่ให้นั่งในแถบล่างด้านขวา เว้นช่องจากปุ่ม "ไปต่อ" ชัดเจน
+   (ถ้าลอยเหนือแถบ จะทับปุ่ม "ถัดไป" ใต้สไลด์ตอนเลื่อนลง) */
+.lms-footer-nav {
+  padding-right: 7.5rem;
+}
+
+body:has(.lms-footer-nav) .ai-tutor-trigger {
+  bottom: 12px;
+}
+
+.slide-controls {
+  padding: 0.65rem 1rem;
+  background: var(--card, #ffffff);
+}
+
+.slide-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--border);
+  background: #ffffff;
+  color: var(--text-main);
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.slide-step-btn.next {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-on-primary);
+}
+
+.slide-step-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+.slide-step-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.slide-page-chips {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.slide-page-chip {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text-muted);
+  font-weight: 800;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.slide-page-chip:hover {
+  border-color: var(--primary);
+  color: var(--text-main);
+}
+
+.slide-page-chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.slide-viewer:fullscreen .slide-step-btn,
+.slide-viewer:-webkit-full-screen .slide-step-btn,
+.slide-viewer.is-fullscreen .slide-step-btn,
+.slide-viewer:fullscreen .slide-page-chip,
+.slide-viewer:-webkit-full-screen .slide-page-chip,
+.slide-viewer.is-fullscreen .slide-page-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+}
+
+.slide-viewer:fullscreen .slide-step-btn.next,
+.slide-viewer:-webkit-full-screen .slide-step-btn.next,
+.slide-viewer.is-fullscreen .slide-step-btn.next,
+.slide-viewer:fullscreen .slide-page-chip.active,
+.slide-viewer:-webkit-full-screen .slide-page-chip.active,
+.slide-viewer.is-fullscreen .slide-page-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-on-primary);
+}
+
+/* สไลด์ภาพ: กล่องสูงพอดีภาพ ไม่เหลือพื้นดำว่างใต้ภาพบนมือถือ */
+.slide-container-inner:has(> .slide-presentation-card) {
+  min-height: 0;
+}
+
+.lms-sidebar-backdrop {
+  display: none;
+}
+
+/* จอแคบ/แท็บเล็ตที่เปิดแถบหัวข้อ: พื้นที่บทเรียนเหลือ ~500px ใช้แถบล่างแบบกะทัดรัด */
+@media (max-width: 1100px) {
+  .lms-footer-nav {
+    gap: 8px;
+    padding: 0.75rem 5.5rem 0.75rem 1rem;
+  }
+
+  body:has(.lms-footer-nav) .ai-tutor-trigger {
+    right: 16px;
+  }
+
+  .lms-nav-btn {
+    padding: 0.65rem 0.9rem;
+    font-size: 0.95rem;
+  }
+
+  /* ปุ่มย้อนกลับเหลือแค่ลูกศร ให้ปุ่มไปต่อกว้างพอเห็นปลายทางเต็มคำ */
+  .lms-nav-btn.prev {
+    width: 46px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .lms-nav-btn.prev .lms-nav-label,
+  .lms-nav-extra {
+    display: none;
+  }
+
+  .lms-nav-btn.next {
+    flex: 1;
+    max-width: none;
+  }
+
+  .slide-controls {
+    padding: 0.6rem;
+    gap: 6px;
+  }
+
+  .slide-step-btn {
+    padding: 0 0.7rem;
+  }
+
+  .slide-step-btn span {
+    display: none;
+  }
+
+  .slide-page-chips {
+    gap: 4px;
+  }
+
+  .slide-page-chip {
+    min-width: 32px;
+    height: 34px;
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 768px) {
+  .lms-layout {
+    height: auto;
+    min-height: calc(100dvh - 72px);
+    margin-top: 72px;
+    overflow: visible;
+  }
+
+  .lms-main,
+  .lms-content-area {
+    overflow: visible;
+  }
+
+  /* เนื้อหาสั้นก็ยังดันแถบล่างลงไปชิดขอบจอ ไม่ลอยกลางจอให้ปุ่ม AI ทับ */
+  .lms-content-area {
+    flex: 1 0 auto;
+    overflow-x: clip;
+    padding: 1rem;
+  }
+
+  .lms-topbar {
+    position: static;
+    padding: 0.75rem 1rem;
+  }
+
+  .lms-flow-bar {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .lms-section-header {
+    margin-bottom: 1rem;
+  }
+
+  .lms-section-header h2 {
+    font-size: 1.35rem;
+  }
+
+  /* หัวข้อบทเรียนเป็นลิ้นชักทับจอ แตะพื้นที่มืดเพื่อปิด */
+  .lms-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    height: auto;
+    width: min(320px, 86vw);
+    z-index: 1100;
+  }
+
+  .lms-sidebar.closed {
+    width: 0;
+  }
+
+  .lms-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+    border: 0;
+    padding: 0;
+    background: rgba(15, 23, 42, 0.45);
+    cursor: pointer;
+  }
+
+  .lms-footer-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
+  }
+
+  body:has(.lms-footer-nav) .ai-tutor-trigger {
+    bottom: 84px;
+    right: 14px;
+    width: 50px;
+    height: 50px;
+  }
+}
+
+html[data-theme="dark"] .slide-controls {
+  background: #1e293b;
+  border-top-color: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme="dark"] .slide-step-btn,
+html[data-theme="dark"] .slide-page-chip,
+html[data-theme="dark"] .lms-toggle-sidebar {
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .slide-step-btn.next {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-on-primary);
+}
+
+html[data-theme="dark"] .slide-page-chip.active {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: var(--primary);
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .lms-nav-btn.exit-ticket-btn {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #ddd6fe;
 }

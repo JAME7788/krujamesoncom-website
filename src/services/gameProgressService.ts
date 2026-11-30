@@ -15,6 +15,7 @@ import {
   getCourseAccessSettings,
   type CourseAccessSettings,
 } from './courseAccessService';
+import { filterUnlockedTargetUnits, loadUnlockedUnitsForScoring } from './unitLockService';
 import { isScoreEligibleUser, type PortalAccountType } from './userAccessService';
 
 export type GameProgressId =
@@ -58,7 +59,10 @@ export type GameProgressId =
   | 'flowchart-bingo'
   | 'cyber-racer'
   | 'claw-platformer'
-  | 'electronics-101';
+  | 'electronics-101'
+  | 'pixel-logic'
+  | 'pour-sort'
+  | 'spot-diff';
 
 type StudentLike = {
   id: string;
@@ -244,6 +248,19 @@ export const getGameTargetUnits = (gameId: GameProgressId, classroom: string): T
   if (normalizedGameId === 'cyber-cop') {
     return [isPrimary ? primaryDigitalUnit(classroom) : middleCodingUnit(classroom)];
   }
+  // ไขภาพลับพิกเซล: ให้เหตุผลเชิงตรรกะจากตัวเลขใบ้ + ภาพคือข้อมูล 0/1 (ป.5–ป.6 หน่วย 1 เหตุผลเชิงตรรกะ)
+  if (normalizedGameId === 'pixel-logic') {
+    return [isPrimary ? primaryAlgorithmUnit(classroom) : middleAlgorithmUnit(classroom)];
+  }
+  // วางแผนเทสี: วางแผนขั้นตอนก่อนลงมือ นับจำนวนขั้น และย้อนแก้ (หน่วยการแก้ปัญหา/อัลกอริทึม)
+  if (normalizedGameId === 'pour-sort') {
+    return [isPrimary ? primaryAlgorithmUnit(classroom) : middleAlgorithmUnit(classroom)];
+  }
+  // นักสืบจับผิด: ป.1 เปรียบเทียบ (หน่วย 2) / ป.2 ขึ้นไป เทียบโปรแกรมหาบั๊ก (หน่วยเขียนโปรแกรม)
+  if (normalizedGameId === 'spot-diff') {
+    if (classroom === 'ป.1') return [primaryAlgorithmUnit(classroom)];
+    return [isPrimary ? primaryCodingUnit(classroom) : middleCodingUnit(classroom)];
+  }
   // บิงโกสัญลักษณ์ผังงาน
   if (normalizedGameId === 'flowchart-bingo') {
     return [isPrimary ? primaryAlgorithmUnit(classroom) : middleAlgorithmUnit(classroom)];
@@ -338,6 +355,7 @@ export const recordGameProgress = async (
   const seen = new Set<string>();
   const activeStudents: StudentLike[] = [];
   const courseAccessSettings = await fetchCourseAccessSettings().catch(() => getCourseAccessSettings());
+  const unlockedUnits = await loadUnlockedUnitsForScoring();
 
   students.forEach((student) => {
     if (!isScoreEligibleUser(student) || seen.has(student.id)) return;
@@ -346,10 +364,14 @@ export const recordGameProgress = async (
   });
 
   for (const student of activeStudents) {
-    const targets = filterTargetUnitsForCourseAccess(
-      student.classroom,
-      getGameTargetUnits(gameId, student.classroom),
-      courseAccessSettings,
+    // นับคะแนนเฉพาะวิชาที่เปิดให้ห้องนี้ และหน่วยที่ครูปลดล็อกแล้ว
+    const targets = filterUnlockedTargetUnits(
+      filterTargetUnitsForCourseAccess(
+        student.classroom,
+        getGameTargetUnits(gameId, student.classroom),
+        courseAccessSettings,
+      ),
+      unlockedUnits,
     );
     if (targets.length === 0) continue;
     for (const target of targets) {

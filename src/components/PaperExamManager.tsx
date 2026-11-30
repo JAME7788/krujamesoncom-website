@@ -32,6 +32,7 @@ import {
 } from '../services/examService';
 import { loadRoster } from '../services/rosterService';
 import {
+  attemptAnswers,
   attemptStudentNo,
   buildScoresCsv,
   deletePaperExam,
@@ -81,6 +82,55 @@ const TARGET_LABEL: Record<GradebookTarget, string> = {
   indicator: 'ส่งเข้าคะแนนตัวชี้วัด K (ปพ.5)',
   midterm: 'ส่งเข้าช่องสอบกลางภาค (ปพ.5)',
   final: 'ส่งเข้าช่องสอบปลายภาค (ปพ.5)',
+};
+
+/* ---------- ใบแจ้งผลรายคน (แจกนักเรียนหลังตรวจ): 6 ใบต่อ A4 ---------- */
+
+const escHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const printResultSlips = (exam: PaperExam, scored: ExamAttempt[]): boolean => {
+  const byNo = new Map(scored.map((a) => [attemptStudentNo(a), a]));
+  const slips = loadRoster(exam.classroom)
+    .filter((s) => byNo.has(s.no))
+    .map((student) => {
+      const attempt = byNo.get(student.no)!;
+      const answers = attemptAnswers(attempt, exam.questionCount);
+      const cells = answers.map((answer, i) => {
+        const mask = exam.keyMasks[i] ?? 0;
+        const right = mask > 0 && isAcceptedAnswer(mask, answer);
+        const mine = answer === null ? '–' : CHOICE_LABELS[answer];
+        const mark = mask === 0 ? '' : right ? '✓' : `✗ เฉลย ${maskLabels(mask)}`;
+        return `<span class="q ${mask && !right ? 'wrong' : ''}"><b>${i + 1}</b> ${mine} ${mark}</span>`;
+      }).join('');
+      return `<div class="slip"><div class="head"><strong>${escHtml(student.name)}</strong><span>เลขที่ ${student.no} • ${escHtml(exam.classroom)}</span></div>
+<div class="title">${escHtml(exam.title)}</div>
+<div class="score">${attempt.score}/${attempt.totalQuestions} คะแนน <small>(${attempt.percentage}%)</small></div>
+<div class="grid">${cells}</div></div>`;
+    });
+  if (!slips.length) return true;
+  const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ใบแจ้งผล ${escHtml(exam.title)} (${escHtml(exam.classroom)})</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@page { size: A4 portrait; margin: 8mm; }
+body { margin: 0; font-family: Sarabun, sans-serif; color: #111; }
+.sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.slip { border: 1px dashed #888; border-radius: 3mm; padding: 3mm 4mm; height: 88mm; box-sizing: border-box; break-inside: avoid; overflow: hidden; }
+.head { display: flex; justify-content: space-between; gap: 4mm; font-size: 11pt; }
+.title { font-size: 9pt; color: #555; margin: 1mm 0; }
+.score { font-size: 16pt; font-weight: 700; margin-bottom: 1.5mm; }
+.score small { font-size: 10pt; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6mm 2mm; font-size: 8pt; }
+.q b { display: inline-block; min-width: 5mm; text-align: right; }
+.q.wrong { color: #b91c1c; font-weight: 700; }
+</style></head><body><div class="sheet">${slips.join('')}</div>
+<script>window.addEventListener('load', function () { (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(function () { window.print(); }, 300); }); });</script>
+</body></html>`;
+  const win = window.open('', '_blank');
+  if (!win) return false;
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  return true;
 };
 
 const downloadCsv = (csv: string, filename: string) => {
@@ -1007,6 +1057,16 @@ const ClassResultsAndAnalytics: React.FC<{
             )}
           >
             <Download size={15} /> CSV วิเคราะห์ข้อสอบ (SPSS)
+          </button>
+          <button
+            type="button"
+            className="exam-btn compact"
+            disabled={scored.length === 0}
+            onClick={() => {
+              if (!printResultSlips(exam, scored)) toast.show('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาตป๊อปอัป', 'error');
+            }}
+          >
+            <Printer size={15} /> พิมพ์ใบแจ้งผลรายคน
           </button>
         </div>
       </div>

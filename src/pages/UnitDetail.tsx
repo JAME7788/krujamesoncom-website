@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, PlayCircle, CheckCircle2, XCircle, RotateCcw, Sparkles, Video, Gamepad2, FileText, Award, BookOpen, Menu, Maximize, Minimize, Download, Lock, FolderOpen, Volume2, Square } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PlayCircle, CheckCircle2, XCircle, RotateCcw, Sparkles, Video, Gamepad2, FileText, Award, BookOpen, ListOrdered, Ticket, Maximize, Minimize, Download, Lock, FolderOpen, Volume2, Square } from 'lucide-react';
 import { isTTSSupported, speak as speakTTS, stop as stopTTS } from '../services/ttsService';
 import { findGrade, type Grade, type Unit } from '../data/curriculum';
 import { unitContent } from '../data/unitContent';
@@ -45,7 +45,7 @@ import { fetchCustomSlides } from '../services/slideService';
 import { detectLessonTheme, isArduinoLessonText, type LessonTheme } from '../utils/lessonTheme';
 import BloomTaxonomyBadge from '../components/BloomTaxonomyBadge';
 import { getUnitBloomLevel } from '../services/bloomTaxonomyService';
-import { getWorksheetTemplatesForClassroom } from '../data/interactiveWorksheetTemplates';
+import { getWorksheetTemplatesForUnit } from '../data/interactiveWorksheetTemplates';
 import './UnitDetail.css';
 
 const mergeList = (...lists: Array<string[] | undefined>) => {
@@ -1749,6 +1749,10 @@ const UnitDetail: React.FC = () => {
     }
   };
 
+  // ปุ่มใบงานโต้ตอบพาไปใบของหน่วยนี้ (เดิมพาไปใบแรกของชั้นเสมอ) — หน้าการบ้านเปิดให้ทำเฉพาะเมื่อครูมอบหมายแล้ว
+  const unitWorksheet = getWorksheetTemplatesForUnit(grade.id, unit.no)[0];
+  const unitWorksheetHref = unitWorksheet ? `/homework?template=${encodeURIComponent(unitWorksheet.id)}` : '/homework';
+
   const tabList = [
     { id: 'overview', icon: <Sparkles size={16} />, label: 'ภาพรวมบทเรียน' },
   ];
@@ -1812,12 +1816,29 @@ const UnitDetail: React.FC = () => {
           })}
         </nav>
       </aside>
+      {/* มือถือ: แตะพื้นที่ว่างเพื่อปิดหัวข้อ (CSS แสดงเฉพาะจอ ≤768px) */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          className="lms-sidebar-backdrop"
+          aria-label="ปิดหัวข้อบทเรียน"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
       {/* MAIN CONTENT AREA */}
       <main className="lms-main">
         <div className="lms-topbar">
-          <button className="lms-toggle-sidebar" onClick={() => setSidebarOpen(!sidebarOpen)}>
-            <Menu size={20} />
+          {/* ปุ่มมีป้ายคำ: บนมือถือเดิมเป็นไอคอน ☰ ซ้ำกับเมนูหลักของเว็บ เด็กกดสลับกัน */}
+          <button
+            type="button"
+            className="lms-toggle-sidebar"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-expanded={sidebarOpen}
+            title={sidebarOpen ? 'ซ่อนหัวข้อบทเรียน' : 'เปิดหัวข้อบทเรียน'}
+          >
+            <ListOrdered size={18} />
+            <span>หัวข้อ</span>
           </button>
           <div className="lms-breadcrumb">
             {grade.title} <ChevronRight size={14} style={{ display: 'inline', margin: '0 5px' }} /> หน่วยที่ {unit.no} {unit.title}
@@ -1839,12 +1860,7 @@ const UnitDetail: React.FC = () => {
               2. เกมฝึก
             </button>
             <Link
-              to={(() => {
-                const m = grade.id.match(/^([pm])(\d)$/);
-                const cls = m ? `${m[1] === 'p' ? 'ป' : 'ม'}.${m[2]}` : user?.classroom || '';
-                const tpls = cls ? getWorksheetTemplatesForClassroom(cls) : [];
-                return tpls[0] ? `/homework?template=${encodeURIComponent(tpls[0].id)}` : '/homework';
-              })()}
+              to={unitWorksheetHref}
               className="lms-flow-pill worksheet"
             >
               3. 🧩 ใบงานโต้ตอบ
@@ -1924,12 +1940,7 @@ const UnitDetail: React.FC = () => {
                         </button>
                       )}
                       <Link
-                        to={(() => {
-                          const m = grade.id.match(/^([pm])(\d)$/);
-                          const cls = m ? `${m[1] === 'p' ? 'ป' : 'ม'}.${m[2]}` : user?.classroom || '';
-                          const tpls = cls ? getWorksheetTemplatesForClassroom(cls) : [];
-                          return tpls[0] ? `/homework?template=${encodeURIComponent(tpls[0].id)}` : '/homework';
-                        })()}
+                        to={unitWorksheetHref}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -2263,29 +2274,15 @@ const UnitDetail: React.FC = () => {
                         ) : null
                       )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      <div className="dots-container">
-                        {visibleSlideIndexes.map((slideNumber) => (
-                          <button
-                            key={slideNumber}
-                            type="button"
-                            className={`dot-modern ${slideNumber === slideIdx ? 'active' : ''}`}
-                            onClick={() => setSlideIdx(slideNumber)}
-                            aria-label={`ไปสไลด์ที่ ${slideNumber + 1}`}
-                            title={`สไลด์ ${slideNumber + 1}`}
-                          />
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={toggleFullScreen}
-                        className="control-icon-btn fullscreen-toggle-btn"
-                        title={isFullscreen ? 'ออกจากเต็มจอ (Esc)' : 'ขยายเต็มจอ'}
-                        aria-label={isFullscreen ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'}
-                      >
-                        {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleFullScreen}
+                      className="control-icon-btn fullscreen-toggle-btn"
+                      title={isFullscreen ? 'ออกจากเต็มจอ (Esc)' : 'ขยายเต็มจอ'}
+                      aria-label={isFullscreen ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'}
+                    >
+                      {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+                    </button>
                   </div>
                   
                   <div className="slide-container-inner">
@@ -2313,45 +2310,22 @@ const UnitDetail: React.FC = () => {
                               }}
                             />
                           </div>
-                          <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', padding: '10px 12px', background: '#0f172a', flexWrap: 'wrap', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                            {unitSlideImgs.map((_, idx) => (
-                              <button
-                                key={idx}
-                                type="button"
-                                onClick={() => setSlideIdx(idx)}
-                                style={{
-                                  padding: '5px 12px',
-                                  borderRadius: '8px',
-                                  border: idx === slideIdx ? '2px solid #38bdf8' : '1px solid #334155',
-                                  background: idx === slideIdx ? '#0284c7' : 'rgba(30, 41, 59, 0.8)',
-                                  color: '#ffffff',
-                                  fontSize: '0.8rem',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                แผ่นที่ {idx + 1}
-                              </button>
-                            ))}
-                          </div>
+                          {/* ปุ่มเลือกหน้าสไลด์รวมไว้ที่แถบควบคุมด้านล่างแห่งเดียว (เดิมมีจุด แถบเลขหน้า และลูกศรซ้ำกัน 3 ชุด) */}
                           <div className="slide-footer-info">
-                            <div className="slide-badge-tag">
-                              <Sparkles size={14} className="sparkle-icon" />
-                              <span>สไลด์สร้างด้วย ChatGPT (DALL-E 3) • 16:9 Google Drive</span>
-                            </div>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                              <button
-                                type="button"
-                                className="slide-mode-toggle-btn"
-                                onClick={() => {
-                                  setSlideIdx(0);
-                                  setShowSlideNotes(true);
-                                }}
-                                title="สลับไปดูบันทึกและคำอธิบายการสอน"
-                              >
-                                <BookOpen size={14} />
-                                <span>ดูบันทึกการสอน</span>
-                              </button>
+                            <button
+                              type="button"
+                              className="slide-mode-toggle-btn"
+                              onClick={() => {
+                                setSlideIdx(0);
+                                setShowSlideNotes(true);
+                              }}
+                              title="อ่านเนื้อหาเป็นข้อความพร้อมคำอธิบาย"
+                            >
+                              <BookOpen size={14} />
+                              <span>อ่านแบบข้อความ</span>
+                            </button>
+                            {/* โฟลเดอร์ต้นฉบับเปิดสิทธิ์แก้ไขได้ จึงแสดงลิงก์ให้ครูเท่านั้น */}
+                            {isAdmin && (
                               <a
                                 href="https://drive.google.com/drive/folders/1kGE6QpzlRkDUnoydErt5XYZK1GsX05L_?usp=sharing"
                                 target="_blank"
@@ -2362,7 +2336,7 @@ const UnitDetail: React.FC = () => {
                                 <FolderOpen size={14} />
                                 <span>Google Drive</span>
                               </a>
-                            </div>
+                            )}
                           </div>
                         </motion.div>
                       ) : useRichSlides && richSlideList[slideIdx] ? (
@@ -2427,23 +2401,38 @@ const UnitDetail: React.FC = () => {
 
                   <div className="slide-controls">
                     <button
+                      type="button"
                       disabled={slideIdx === 0}
                       onClick={() => setSlideIdx(i => Math.max(0, i - 1))}
-                      className="control-icon-btn"
-                      title="สไลด์ก่อนหน้า (⬅️)"
+                      className="slide-step-btn"
+                      title="สไลด์ก่อนหน้า (แป้น ←)"
                     >
-                      <ChevronLeft size={24} />
+                      <ChevronLeft size={20} />
+                      <span>ก่อนหน้า</span>
                     </button>
-                    <span className="slide-nav-hint">
-                      หน้า {slideIdx + 1} / {totalSlides} • กดแป้น ⬅️ ➡️ หรือคลิกเปลี่ยนสไลด์
-                    </span>
+                    <div className="slide-page-chips" role="group" aria-label="เลือกหน้าสไลด์">
+                      {visibleSlideIndexes.map((slideNumber) => (
+                        <button
+                          key={slideNumber}
+                          type="button"
+                          className={`slide-page-chip ${slideNumber === slideIdx ? 'active' : ''}`}
+                          onClick={() => setSlideIdx(slideNumber)}
+                          aria-label={`ไปสไลด์ที่ ${slideNumber + 1}`}
+                          aria-current={slideNumber === slideIdx ? 'true' : undefined}
+                        >
+                          {slideNumber + 1}
+                        </button>
+                      ))}
+                    </div>
                     <button
+                      type="button"
                       disabled={slideIdx === totalSlides - 1}
                       onClick={() => setSlideIdx(i => Math.min(totalSlides - 1, i + 1))}
-                      className="control-icon-btn"
-                      title="สไลด์ถัดไป (➡️)"
+                      className="slide-step-btn next"
+                      title="สไลด์ถัดไป (แป้น →)"
                     >
-                      <ChevronRight size={24} />
+                      <span>ถัดไป</span>
+                      <ChevronRight size={20} />
                     </button>
                   </div>
                 </div>
@@ -2748,57 +2737,69 @@ const UnitDetail: React.FC = () => {
           </AnimatePresence>
         </div>
 
+        {/* แถบล่างพาไปทีละขั้น: อยู่ที่สไลด์ → เลื่อนทีละแผ่นก่อน ครบแล้วค่อยไปหัวข้อถัดไป
+            เดิม "ต่อไป" ข้ามไปหัวข้อถัดไปทันที เด็กกดจากสไลด์แผ่นแรกแล้วหลุดไปหน้าวิดีโอ */}
         <div className="lms-footer-nav">
           {(() => {
             const currentTabIdx = tabList.findIndex((t) => t.id === activeTab);
-            const hasPrevTab = currentTabIdx > 0;
-            const hasNextTab = currentTabIdx < tabList.length - 1;
-            
+            const prevTab = currentTabIdx > 0 ? tabList[currentTabIdx - 1] : null;
+            const nextTab = currentTabIdx >= 0 && currentTabIdx < tabList.length - 1 ? tabList[currentTabIdx + 1] : null;
+            const onSlides = activeTab === 'slides' && totalSlides > 0;
+            const prevIsSlide = onSlides && slideIdx > 0;
+            const nextIsSlide = onSlides && slideIdx < totalSlides - 1;
+            const scrollLessonToTop = () => {
+              document.querySelector('.lms-content-area')?.scrollTo({ top: 0 });
+              document.querySelector('.lms-main')?.scrollTo({ top: 0 });
+              if (window.innerWidth <= 768) window.scrollTo({ top: 0 });
+            };
+            const goToTab = (tabId: string) => {
+              setActiveTab(tabId);
+              scrollLessonToTop();
+            };
+            const prevLabel = prevIsSlide ? 'สไลด์ก่อนหน้า' : prevTab?.label;
+            const nextLabel = nextIsSlide
+              ? `สไลด์ถัดไป (${slideIdx + 2}/${totalSlides})`
+              : nextTab ? `ไปต่อ: ${nextTab.label}` : undefined;
+
             return (
               <>
-                <button 
+                <button
+                  type="button"
                   className="lms-nav-btn prev"
-                  style={{ visibility: hasPrevTab ? 'visible' : 'hidden' }}
+                  style={{ visibility: prevLabel ? 'visible' : 'hidden' }}
+                  aria-label={prevLabel ? `ย้อนกลับ: ${prevLabel}` : undefined}
                   onClick={() => {
-                    if (hasPrevTab) {
-                      setActiveTab(tabList[currentTabIdx - 1].id);
-                      const mainElem = document.querySelector('.lms-main');
-                      if (mainElem) mainElem.scrollTop = 0;
-                    }
+                    if (prevIsSlide) setSlideIdx((i) => Math.max(0, i - 1));
+                    else if (prevTab) goToTab(prevTab.id);
                   }}
                 >
-                  <ChevronLeft size={18} /> ก่อนหน้า
+                  <ChevronLeft size={18} />
+                  <span className="lms-nav-label">{prevLabel}</span>
                 </button>
 
                 {user && user.id !== 'admin_teacher_account' && (
                   <button
                     type="button"
                     className="lms-nav-btn exit-ticket-btn"
-                    style={{
-                      background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontWeight: 700,
-                      boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
-                    }}
                     onClick={() => setShowExitTicketModal(true)}
+                    title="ตั๋วบอกลาคาบเรียน: ตอบสั้น ๆ ก่อนเลิกเรียน ได้คะแนน A"
                   >
-                    📝 ตั๋วบอกลาคาบเรียน (+คะแนน A)
+                    <Ticket size={18} />
+                    <span>ตั๋วบอกลา<span className="lms-nav-extra">คาบเรียน</span></span>
                   </button>
                 )}
-                
-                <button 
+
+                <button
+                  type="button"
                   className="lms-nav-btn next"
-                  style={{ visibility: hasNextTab ? 'visible' : 'hidden' }}
+                  style={{ visibility: nextLabel ? 'visible' : 'hidden' }}
                   onClick={() => {
-                    if (hasNextTab) {
-                      setActiveTab(tabList[currentTabIdx + 1].id);
-                      const mainElem = document.querySelector('.lms-main');
-                      if (mainElem) mainElem.scrollTop = 0;
-                    }
+                    if (nextIsSlide) setSlideIdx((i) => Math.min(totalSlides - 1, i + 1));
+                    else if (nextTab) goToTab(nextTab.id);
                   }}
                 >
-                  ต่อไป <ChevronRight size={18} />
+                  <span className="lms-nav-label">{nextLabel}</span>
+                  <ChevronRight size={18} />
                 </button>
               </>
             );
