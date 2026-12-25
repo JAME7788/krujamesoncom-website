@@ -114,7 +114,7 @@ const printResultSlips = (exam: PaperExam, scored: ExamAttempt[]): boolean => {
 @page { size: A4 portrait; margin: 8mm; }
 body { margin: 0; font-family: Sarabun, sans-serif; color: #111; }
 .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
-.slip { border: 1px dashed #888; border-radius: 3mm; padding: 3mm 4mm; height: 88mm; box-sizing: border-box; break-inside: avoid; overflow: hidden; }
+.slip { border: 1px dashed #888; border-radius: 3mm; padding: 3mm 4mm; min-height: 88mm; box-sizing: border-box; break-inside: avoid; overflow: visible; }
 .head { display: flex; justify-content: space-between; gap: 4mm; font-size: 11pt; }
 .title { font-size: 9pt; color: #555; margin: 1mm 0; }
 .score { font-size: 16pt; font-weight: 700; margin-bottom: 1.5mm; }
@@ -184,7 +184,7 @@ const printAnswerSheets = (
     }
   }
 
-  const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>กระดาษคำตอบ ${exam.title} (${exam.classroom})</title>
+  const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>กระดาษคำตอบ ${escHtml(exam.title)} (${escHtml(exam.classroom)})</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
 <style>
 @page { size: A4 ${isOnePerPage ? 'landscape' : 'portrait'}; margin: 0; }
@@ -956,9 +956,15 @@ const ClassResultsAndAnalytics: React.FC<{
 
   const keyItems: AnswerKeyItem[] = useMemo(
     () => exam.keyMasks
-      .map((mask, i) => ({ key: `q${i + 1}`, label: `ข้อ ${i + 1}`, mask, choiceCount: exam.choiceCount }))
+      .map((mask, i) => ({
+        key: `q${i + 1}`,
+        label: `ข้อ ${i + 1}`,
+        mask,
+        choiceCount: exam.choiceCount,
+        points: exam.points[i] ?? 1,
+      }))
       .filter((item) => item.mask > 0),
-    [exam.keyMasks, exam.choiceCount],
+    [exam.keyMasks, exam.choiceCount, exam.points],
   );
 
   const totalPossible = Math.max(1, scorePaperAnswers(exam, []).total);
@@ -1344,12 +1350,23 @@ const PaperExamManager: React.FC = () => {
     setScans((prev) => [baseItem, ...prev.slice(0, 29)]);
 
     if (autoSaveRequested && exam && reading.studentNo !== null) {
-      void savePaperResult(exam, reading.studentNo, answers).then((res) => {
-        const gb = res.gradebook === 'saved' ? ` • ลง ปพ.5 ${res.gradebookScore}/${res.gradebookMax}` : '';
-        const text = `บันทึกอัตโนมัติแล้ว (${res.attempt.score}/${res.attempt.totalQuestions})${gb}`;
-        setScans((prev) => prev.map((s) => (s.id === itemId ? { ...s, saved: { remote: res.remote, text } } : s)));
-        setVersion((v) => v + 1);
-      });
+      void savePaperResult(exam, reading.studentNo, answers)
+        .then((res) => {
+          const gb = res.gradebook === 'saved'
+            ? ` • ลง ปพ.5 ${res.gradebookScore}/${res.gradebookMax}`
+            : res.gradebook === 'closed'
+              ? ' • สมุดคะแนนปิดผลแล้ว (ยังไม่ลง ปพ.5)'
+              : res.gradebook === 'no-student'
+                ? ' • ไม่พบเลขที่ในรายชื่อห้อง'
+                : '';
+          const text = `บันทึกอัตโนมัติแล้ว (${res.attempt.score}/${res.attempt.totalQuestions})${gb}`;
+          setScans((prev) => prev.map((s) => (s.id === itemId ? { ...s, saved: { remote: res.remote, text } } : s)));
+          setVersion((v) => v + 1);
+        })
+        .catch((error) => {
+          const errMsg = error instanceof Error ? error.message : String(error);
+          setScans((prev) => prev.map((s) => (s.id === itemId ? { ...s, saved: { remote: false, text: `บันทึกอัตโนมัติไม่สำเร็จ: ${errMsg}` } } : s)));
+        });
     }
   }, []);
 
@@ -1478,19 +1495,24 @@ const PaperExamManager: React.FC = () => {
       </div>
 
       <div className="exam-row" role="tablist" aria-label="ขั้นตอนระบบตรวจข้อสอบ ZipGrade">
-        {steps.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="tab"
-            aria-selected={step === s.id}
-            className={`exam-btn ${step === s.id ? 'primary' : ''}`}
-            disabled={s.id !== 'pick' && !current}
-            onClick={() => setStep(s.id)}
-          >
-            {s.label}
-          </button>
-        ))}
+        {steps.map((s) => {
+          const isSavedExam = Boolean(current && exams.some((e) => e.id === current.id));
+          const needsSave = (s.id === 'print' || s.id === 'check') && !isSavedExam;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={step === s.id}
+              className={`exam-btn ${step === s.id ? 'primary' : ''}`}
+              disabled={(s.id !== 'pick' && !current) || needsSave}
+              title={needsSave ? 'กรุณากด “บันทึกชุดข้อสอบ” ในขั้นที่ 2 ก่อนพิมพ์หรือสแกนตรวจ' : undefined}
+              onClick={() => setStep(s.id)}
+            >
+              {s.label}
+            </button>
+          );
+        })}
       </div>
 
       {message && <div className="exam-ok" role="status">{message}</div>}
@@ -1689,6 +1711,7 @@ const PaperExamManager: React.FC = () => {
           ))}
 
           <ClassResultsAndAnalytics
+            key={current.id}
             exam={current}
             attempts={attempts}
             onExamUpdated={(updated) => {

@@ -10,14 +10,37 @@ const firebaseAvailable = (): boolean => {
   }
 };
 
+const cleanForFirestore = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+const safeSetLocalSlides = (key: string, slides: RichSlide[]) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(slides));
+  } catch (e) {
+    console.warn('Failed to cache custom slides locally', e);
+  }
+};
+
+const safeGetLocalSlides = (key: string): RichSlide[] | null => {
+  try {
+    const local = localStorage.getItem(key);
+    if (!local) return null;
+    const parsed: unknown = JSON.parse(local);
+    return Array.isArray(parsed) ? (parsed as RichSlide[]) : null;
+  } catch (e) {
+    console.warn('Failed to read local custom slides cache', e);
+    return null;
+  }
+};
+
 export const saveCustomSlides = async (gradeId: string, unitNo: number, slides: RichSlide[]) => {
   try {
     const key = `custom_slides_${gradeId}_${unitNo}`;
-    localStorage.setItem(key, JSON.stringify(slides));
+    const cleanedSlides = cleanForFirestore(slides);
+    safeSetLocalSlides(key, cleanedSlides);
 
     if (firebaseAvailable()) {
       const ref = doc(db, 'custom_slides', `${gradeId}_${unitNo}`);
-      await setDoc(ref, { gradeId, unitNo, slides, updatedAt: Date.now() });
+      await setDoc(ref, cleanForFirestore({ gradeId, unitNo, slides: cleanedSlides, updatedAt: Date.now() }));
     }
     return true;
   } catch (e) {
@@ -29,7 +52,11 @@ export const saveCustomSlides = async (gradeId: string, unitNo: number, slides: 
 export const deleteCustomSlides = async (gradeId: string, unitNo: number) => {
   try {
     const key = `custom_slides_${gradeId}_${unitNo}`;
-    localStorage.removeItem(key);
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // ignore local storage restriction
+    }
 
     if (firebaseAvailable()) {
       const ref = doc(db, 'custom_slides', `${gradeId}_${unitNo}`);
@@ -43,24 +70,24 @@ export const deleteCustomSlides = async (gradeId: string, unitNo: number) => {
 };
 
 export const fetchCustomSlides = async (gradeId: string, unitNo: number): Promise<RichSlide[] | null> => {
+  const key = `custom_slides_${gradeId}_${unitNo}`;
   try {
     if (firebaseAvailable()) {
       const ref = doc(db, 'custom_slides', `${gradeId}_${unitNo}`);
       const snap = await getDoc(ref);
       if (snap.exists()) {
         const data = snap.data();
-        if (data?.slides) {
-          localStorage.setItem(`custom_slides_${gradeId}_${unitNo}`, JSON.stringify(data.slides));
-          return data.slides;
+        if (Array.isArray(data?.slides)) {
+          safeSetLocalSlides(key, data.slides as RichSlide[]);
+          return data.slides as RichSlide[];
         }
       }
     }
   } catch (e) {
     console.warn('Failed to fetch custom slides from Firebase', e);
   }
-  // Fallback to local storage
-  const local = localStorage.getItem(`custom_slides_${gradeId}_${unitNo}`);
-  return local ? JSON.parse(local) : null;
+  // Fallback to local storage (safe in private mode / corrupt cache)
+  return safeGetLocalSlides(key);
 };
 
 const extractLeadingEmoji = (str: string): { emoji: string | null; cleanStr: string } => {
@@ -196,15 +223,15 @@ export const parseMarkdownToSlides = (md: string): RichSlide[] => {
     if (title || body || codeContent.length > 0) {
       const slide: RichSlide = {
         title: title || 'สไลด์ใหม่',
-        emoji: emoji || undefined,
-        theme: theme || undefined,
-        layout: layout || undefined,
-        image: image || undefined,
-        imageCaption: imageCaption || undefined,
-        learnerSummary: learnerSummary || undefined,
-        callout: callout || undefined,
-        body: body || undefined,
-        bullets: bullets.length ? bullets : undefined,
+        ...(emoji ? { emoji } : {}),
+        ...(theme ? { theme } : {}),
+        ...(layout ? { layout } : {}),
+        ...(image ? { image } : {}),
+        ...(imageCaption ? { imageCaption } : {}),
+        ...(learnerSummary ? { learnerSummary } : {}),
+        ...(callout ? { callout } : {}),
+        ...(body ? { body } : {}),
+        ...(bullets.length ? { bullets } : {}),
       };
 
       if (codeContent.length > 0) {

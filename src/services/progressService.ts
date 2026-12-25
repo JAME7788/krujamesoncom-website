@@ -293,6 +293,20 @@ const normalizeUnitProgress = (raw: unknown): UnitProgress => {
   };
 };
 
+const stripUndefined = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+const sanitizeActivity = (raw: ActivityLog): ActivityLog => {
+  const clean: ActivityLog = {
+    type: raw.type,
+    gradeId: raw.gradeId,
+    unitNo: raw.unitNo,
+    timestamp: raw.timestamp,
+  };
+  if (typeof raw.detail === 'string') clean.detail = raw.detail;
+  if (typeof raw.index === 'number' && Number.isFinite(raw.index)) clean.index = raw.index;
+  return clean;
+};
+
 const normalizeProgressData = (studentId: string, raw: unknown): StudentProgressData => {
   const source = raw && typeof raw === 'object' && !Array.isArray(raw)
     ? raw as Partial<StudentProgressData>
@@ -309,7 +323,7 @@ const normalizeProgressData = (studentId: string, raw: unknown): StudentProgress
     studentId,
     units,
     attempts: Array.isArray(source.attempts) ? source.attempts : [],
-    activities: Array.isArray(source.activities) ? source.activities : [],
+    activities: Array.isArray(source.activities) ? source.activities.map(sanitizeActivity) : [],
     daysActive: normalizeStringList(source.daysActive),
     inClassDays: normalizeStringList(source.inClassDays),
     bonuses: Array.isArray(source.bonuses) ? source.bonuses : [],
@@ -343,18 +357,18 @@ const setCached = (data: StudentProgressData) => {
 
 const docRef = (studentId: string) => doc(db, 'progress', studentId);
 
+const buildFirestorePayload = (data: StudentProgressData) => ({
+  ...stripUndefined({
+    ...data,
+    attempts: data.attempts.slice(0, 20),
+    activities: data.activities.slice(0, 30).map(sanitizeActivity),
+  }),
+  syncedAt: serverTimestamp(),
+});
+
 const writeToFirebase = async (data: StudentProgressData): Promise<void> => {
   if (!fbAvailable()) throw new Error('Firebase not configured');
-  await setDoc(
-    docRef(data.studentId),
-    {
-      ...data,
-      attempts: data.attempts.slice(0, 20),
-      activities: data.activities.slice(0, 30),
-      syncedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
+  await setDoc(docRef(data.studentId), buildFirestorePayload(data), { merge: true });
 };
 
 const readFromFirebase = async (studentId: string): Promise<StudentProgressData> => {
@@ -504,19 +518,67 @@ const recomputeTotals = (data: StudentProgressData) => {
   data.lastActive = Date.now();
 };
 
-/** เขียนลง Firebase + อัปเดต in-memory cache (await ให้ครบ — Firebase เป็น source of truth) */
+/** เขียนลง Firebase แล้วค่อยอัปเดต in-memory cache เพื่อไม่ให้ cache ติดพิษเมื่อเขียนล้มเหลว */
 const persist = async (data: StudentProgressData): Promise<boolean> => {
   if (isNonScoringUserId(data.studentId)) return false;
   recordGlobalInClassDayIfApplicable(data);
   recomputeTotals(data);
-  setCached(data);
-  try {
-    await writeToFirebase(data);
-    return true;
-  } catch (e) {
-    console.warn('[progress] write failed — data ยังอยู่ใน cache ของ session แต่ไม่ขึ้น cloud', e);
+  const cleanData = stripUndefined(data);
+  if (!fbAvailable()) {
+    setCached(cleanData);
     return false;
   }
+  try {
+    await writeToFirebase(cleanData);
+    setCached(cleanData);
+    return true;
+  } catch (e) {
+    console.warn('[progress] write failed — ไม่ทับ in-memory cache เพื่อกันข้อมูลค้าง/ติดพิษ', e);
+    return false;
+  }
+};
+
+/**
+ * อ่าน-แก้-เขียน progress/{studentId} แบบ atomic ด้วย Firestore runTransaction
+ * กันกรณีครูให้โบนัส/เช็กชื่อพร้อมกับนักเรียนเรียนหรือเปิดหลายแท็บแล้วข้อมูลทับกัน
+ * และจะอัปเดต in-memory cache เฉพาะเมื่อ transaction สำเร็จเท่านั้น
+ */
+const mutateProgressAtomically = async <TResult>(
+  studentId: string,
+  mutator: (data: StudentProgressData) => { shouldWrite: boolean; result: TResult },
+  fallbackOnError: (snapshot: StudentProgressData) => TResult,
+): Promise<{ saved: boolean; result: TResult }> => {
+  if (isNonScoringUserId(studentId)) {
+    return { saved: false, result: fallbackOnError(getCached(studentId)) };
+  }
+  if (fbAvailable()) {
+    try {
+      const txOutcome = await runTransaction(db, async (transaction) => {
+        const ref = docRef(studentId);
+        const snap = await transaction.get(ref);
+        const data = normalizeProgressData(studentId, snap.exists() ? snap.data() : {});
+        const mutated = mutator(data);
+        if (mutated.shouldWrite) {
+          recordGlobalInClassDayIfApplicable(data);
+          recomputeTotals(data);
+          transaction.set(ref, buildFirestorePayload(data), { merge: true });
+        }
+        return { data: stripUndefined(data), ...mutated };
+      });
+      setCached(txOutcome.data);
+      return { saved: true, result: txOutcome.result };
+    } catch (e) {
+      console.warn('[progress] atomic transaction failed — คง cache เดิมไว้', e);
+      return { saved: false, result: fallbackOnError(getCached(studentId)) };
+    }
+  }
+  const localCopy = getCached(studentId);
+  const mutated = mutator(localCopy);
+  if (!mutated.shouldWrite) {
+    return { saved: true, result: mutated.result };
+  }
+  const saved = await persist(localCopy);
+  return { saved, result: mutated.result };
 };
 
 // ---------- Public API ----------
@@ -531,45 +593,54 @@ export const getProgress = (studentId: string): StudentProgressData => getCached
  */
 export const trackLogin = async (studentId: string): Promise<void> => {
   if (!studentId) return;
-  let data = cache.get(studentId);
-  if (!data) data = await fetchStudentProgress(studentId);
-  data.activities.unshift({
-    type: 'fun',
-    gradeId: 'login',
-    unitNo: 0,
-    detail: 'เข้าสู่ระบบ',
-    timestamp: Date.now(),
-  });
-  data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
-  recordDailyActivity(data);
-  await persist(data);
+  await mutateProgressAtomically(
+    studentId,
+    (data) => {
+      data.activities.unshift({
+        type: 'fun',
+        gradeId: 'login',
+        unitNo: 0,
+        detail: 'เข้าสู่ระบบ',
+        timestamp: Date.now(),
+      });
+      data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
+      recordDailyActivity(data);
+      return { shouldWrite: true, result: undefined };
+    },
+    () => undefined,
+  );
 };
 
 /**
  * ครูแจกรางวัล/โบนัสให้นักเรียน — บันทึก XP โบนัส + ประวัติรางวัล
- * ต้อง fetchStudentProgress ก่อนเพื่อ populate cache (จะ auto-fetch ถ้า miss)
+ * ใช้ transaction เพื่อไม่ให้ทับกับความคืบหน้าที่นักเรียนกำลังทำอยู่ในเวลาเดียวกัน
  */
 export const awardBonus = async (
   studentId: string,
   bonus: { emoji: string; reason: string; xp: number },
 ): Promise<boolean> => {
   if (!studentId) return false;
-  let data = cache.get(studentId);
-  if (!data) data = await fetchStudentProgress(studentId);
   const entry: BonusEntry = {
     emoji: bonus.emoji,
     reason: bonus.reason.trim() || 'รางวัลจากครู',
     xp: Math.max(0, Math.floor(bonus.xp)),
     awardedAt: Date.now(),
   };
-  data.bonusXp = (data.bonusXp || 0) + entry.xp;
-  data.bonuses = [entry, ...(data.bonuses || [])].slice(0, 50);
-  return persist(data);
+  const { saved } = await mutateProgressAtomically(
+    studentId,
+    (data) => {
+      data.bonusXp = (data.bonusXp || 0) + entry.xp;
+      data.bonuses = [entry, ...(data.bonuses || [])].slice(0, 50);
+      return { shouldWrite: true, result: true };
+    },
+    () => false,
+  );
+  return saved;
 };
 
 /**
  * บันทึกการดูสไลด์
- * Firebase เป็น source of truth — รอ Firebase write จบก่อน return
+ * Firebase เป็น source of truth — รอ Firebase transaction จบก่อน return
  */
 export const trackSlideView = async (
   studentId: string,
@@ -580,21 +651,26 @@ export const trackSlideView = async (
 ): Promise<boolean> => {
   if (!studentId) return false;
   if (!isCourseAllowedForStudent(studentId, gradeId)) return false;
-  let data = cache.get(studentId);
-  if (!data) data = await fetchStudentProgress(studentId);
-  const k = unitKey(gradeId, unitNo);
-  const u = data.units[k] || emptyUnit();
-  u.totalSlides = Math.max(u.totalSlides, totalSlides);
-  if (!u.slidesViewed.includes(slideIdx)) u.slidesViewed.push(slideIdx);
-  recordScoreEvidence(studentId, u, 'slide', String(slideIdx));
-  recordInClassDayIfApplicable(studentId, u);
-  recordDailyActivity(data);
-  u.updatedAt = Date.now();
-  recomputeUnit(u);
-  data.units[k] = u;
-  data.activities.unshift({ type: 'slide', gradeId, unitNo, index: slideIdx, timestamp: Date.now() });
-  data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
-  return persist(data);
+  const { saved } = await mutateProgressAtomically(
+    studentId,
+    (data) => {
+      const k = unitKey(gradeId, unitNo);
+      const u = normalizeUnitProgress(data.units[k]);
+      u.totalSlides = Math.max(u.totalSlides, totalSlides);
+      if (!u.slidesViewed.includes(slideIdx)) u.slidesViewed.push(slideIdx);
+      recordScoreEvidence(studentId, u, 'slide', String(slideIdx));
+      recordInClassDayIfApplicable(studentId, u);
+      recordDailyActivity(data);
+      u.updatedAt = Date.now();
+      recomputeUnit(u);
+      data.units[k] = u;
+      data.activities.unshift({ type: 'slide', gradeId, unitNo, index: slideIdx, timestamp: Date.now() });
+      data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
+      return { shouldWrite: true, result: true };
+    },
+    () => false,
+  );
+  return saved;
 };
 
 /** บันทึกการกดสื่อ (video/fun/article) */
@@ -638,12 +714,7 @@ export const trackMediaClick = async (
           data.activities.unshift({ type, gradeId, unitNo, detail, timestamp: Date.now() });
           data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
           recomputeTotals(data);
-          transaction.set(ref, {
-            ...data,
-            attempts: data.attempts.slice(0, 20),
-            activities: data.activities.slice(0, 30),
-            syncedAt: serverTimestamp(),
-          }, { merge: true });
+          transaction.set(ref, buildFirestorePayload(data), { merge: true });
         }
         return data;
       });
@@ -654,8 +725,7 @@ export const trackMediaClick = async (
       throw error;
     }
   }
-  let data = cache.get(studentId);
-  if (!data) data = await fetchStudentProgress(studentId);
+  const data = getCached(studentId);
   const k = unitKey(gradeId, unitNo);
   const u = data.units[k] || emptyUnit();
   const list = type === 'video' ? u.videosClicked : type === 'fun' ? u.funClicked : u.articlesClicked;
@@ -714,72 +784,86 @@ export const trackWorldMissionEvidence = async (
   if (!isCourseAllowedForStudent(input.studentId, input.gradeId)) {
     return { saved: false, awarded: false, reason: 'invalid', unit: emptyUnit() };
   }
-  let data = cache.get(input.studentId);
-  if (!data) data = await fetchStudentProgress(input.studentId);
   const k = unitKey(input.gradeId, input.unitNo);
-  const u = normalizeUnitProgress(data.units[k]);
-  const existing = u.worldEvidence.find((item) => item.id === normalizedEventId);
-  if (existing) return { saved: true, awarded: false, reason: 'duplicate', unit: u };
+  const { saved, result } = await mutateProgressAtomically<Omit<TrackMissionEvidenceResult, 'saved'>>(
+    input.studentId,
+    (data) => {
+      const u = normalizeUnitProgress(data.units[k]);
+      const existing = u.worldEvidence.find((item) => item.id === normalizedEventId);
+      if (existing) {
+        return { shouldWrite: false, result: { awarded: false, reason: 'duplicate', unit: u } };
+      }
 
-  const sameKind = u.worldEvidence.filter((item) => item.kind === input.kind);
-  if (sameKind.length >= missionEvidenceLimit[input.kind]) {
-    return { saved: true, awarded: false, reason: 'limit', unit: u };
-  }
+      const sameKind = u.worldEvidence.filter((item) => item.kind === input.kind);
+      if (sameKind.length >= missionEvidenceLimit[input.kind]) {
+        return { shouldWrite: false, result: { awarded: false, reason: 'limit', unit: u } };
+      }
 
-  const evidence: MissionEvidence = {
-    id: normalizedEventId,
-    kind: input.kind,
-    detail: input.detail.replace(/\s+/g, ' ').trim().slice(0, 300),
-    timestamp: Date.now(),
+      const evidence: MissionEvidence = {
+        id: normalizedEventId,
+        kind: input.kind,
+        detail: input.detail.replace(/\s+/g, ' ').trim().slice(0, 300),
+        timestamp: Date.now(),
+      };
+      u.worldEvidence.push(evidence);
+      u.worldEvidence = u.worldEvidence.slice(-80);
+
+      if (input.kind === 'slide') {
+        const slideIndex = Math.max(0, Number(input.slideIndex) || 0);
+        if (!u.slidesViewed.includes(slideIndex)) u.slidesViewed.push(slideIndex);
+        u.totalSlides = Math.max(u.totalSlides, Number(input.totalSlides) || slideIndex + 1);
+      } else if (input.kind === 'question') {
+        u.worldKnowledgeCorrect += 1;
+        u.worldKnowledgeMax = Math.max(2, u.worldKnowledgeMax, u.worldKnowledgeCorrect);
+      } else if (input.kind === 'game') {
+        const key = `[3D Game] ${evidence.detail}`;
+        if (!u.funClicked.includes(key)) u.funClicked.push(key);
+      } else {
+        const key = `[3D Artifact] ${evidence.detail}`;
+        if (!u.practiceCompleted.includes(key)) u.practiceCompleted.push(key);
+      }
+      if (input.kind === 'slide') {
+        recordScoreEvidence(input.studentId, u, 'slide', `3d:${normalizedEventId}`);
+      } else if (input.kind === 'game') {
+        recordScoreEvidence(input.studentId, u, 'fun', `3d:${normalizedEventId}`);
+      } else if (input.kind === 'artifact') {
+        recordScoreEvidence(input.studentId, u, 'practice', `3d:${normalizedEventId}`);
+      }
+
+      recordInClassDayIfApplicable(input.studentId, u);
+      recordDailyActivity(data);
+      u.updatedAt = Date.now();
+      recomputeUnit(u);
+      data.units[k] = u;
+      const activityType: ActivityType = input.kind === 'slide'
+        ? 'slide'
+        : input.kind === 'artifact'
+          ? 'practice'
+          : input.kind === 'question'
+            ? 'quiz'
+            : 'fun';
+      const activityEntry: ActivityLog = {
+        type: activityType,
+        gradeId: input.gradeId,
+        unitNo: input.unitNo,
+        detail: `[3D ${input.kind}] ${evidence.detail}`,
+        ...(typeof input.slideIndex === 'number' && Number.isFinite(input.slideIndex)
+          ? { index: input.slideIndex }
+          : {}),
+        timestamp: evidence.timestamp,
+      };
+      data.activities.unshift(activityEntry);
+      data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
+      return { shouldWrite: true, result: { awarded: true, unit: u } };
+    },
+    (snapshot) => ({ awarded: false, unit: normalizeUnitProgress(snapshot.units[k]) }),
+  );
+  return {
+    saved,
+    awarded: result.reason ? false : saved && result.awarded,
+    ...(result.reason ? { reason: result.reason } : {}),
+    unit: result.unit,
   };
-  u.worldEvidence.push(evidence);
-  u.worldEvidence = u.worldEvidence.slice(-80);
-
-  if (input.kind === 'slide') {
-    const slideIndex = Math.max(0, Number(input.slideIndex) || 0);
-    if (!u.slidesViewed.includes(slideIndex)) u.slidesViewed.push(slideIndex);
-    u.totalSlides = Math.max(u.totalSlides, Number(input.totalSlides) || slideIndex + 1);
-  } else if (input.kind === 'question') {
-    u.worldKnowledgeCorrect += 1;
-    u.worldKnowledgeMax = Math.max(2, u.worldKnowledgeMax, u.worldKnowledgeCorrect);
-  } else if (input.kind === 'game') {
-    const key = `[3D Game] ${evidence.detail}`;
-    if (!u.funClicked.includes(key)) u.funClicked.push(key);
-  } else {
-    const key = `[3D Artifact] ${evidence.detail}`;
-    if (!u.practiceCompleted.includes(key)) u.practiceCompleted.push(key);
-  }
-  if (input.kind === 'slide') {
-    recordScoreEvidence(input.studentId, u, 'slide', `3d:${normalizedEventId}`);
-  } else if (input.kind === 'game') {
-    recordScoreEvidence(input.studentId, u, 'fun', `3d:${normalizedEventId}`);
-  } else if (input.kind === 'artifact') {
-    recordScoreEvidence(input.studentId, u, 'practice', `3d:${normalizedEventId}`);
-  }
-
-  recordInClassDayIfApplicable(input.studentId, u);
-  recordDailyActivity(data);
-  u.updatedAt = Date.now();
-  recomputeUnit(u);
-  data.units[k] = u;
-  const activityType: ActivityType = input.kind === 'slide'
-    ? 'slide'
-    : input.kind === 'artifact'
-      ? 'practice'
-      : input.kind === 'question'
-        ? 'quiz'
-        : 'fun';
-  data.activities.unshift({
-    type: activityType,
-    gradeId: input.gradeId,
-    unitNo: input.unitNo,
-    detail: `[3D ${input.kind}] ${evidence.detail}`,
-    index: input.slideIndex,
-    timestamp: evidence.timestamp,
-  });
-  data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
-  const saved = await persist(data);
-  return { saved, awarded: saved, unit: u };
 };
 
 /** บันทึกกิจกรรมลงมือปฏิบัติตามตัวชี้วัด และคืนผลว่าเขียน Firebase สำเร็จหรือไม่ */
@@ -791,32 +875,37 @@ export const trackPracticeCompletion = async (
 ): Promise<boolean> => {
   if (!studentId || !detail.trim()) return false;
   if (!isCourseAllowedForStudent(studentId, gradeId)) return false;
-  let data = cache.get(studentId);
-  if (!data) data = await fetchStudentProgress(studentId);
-  const k = unitKey(gradeId, unitNo);
-  const u = normalizeUnitProgress(data.units[k]);
   const normalizedDetail = detail.replace(/\s+/g, ' ').trim();
-  const isNewCompletion = !u.practiceCompleted.includes(normalizedDetail);
+  const { saved } = await mutateProgressAtomically(
+    studentId,
+    (data) => {
+      const k = unitKey(gradeId, unitNo);
+      const u = normalizeUnitProgress(data.units[k]);
+      const isNewCompletion = !u.practiceCompleted.includes(normalizedDetail);
 
-  if (isNewCompletion) {
-    u.practiceCompleted.push(normalizedDetail);
-    recordScoreEvidence(studentId, u, 'practice', normalizedDetail);
-    data.activities.unshift({
-      type: 'practice',
-      gradeId,
-      unitNo,
-      detail: normalizedDetail,
-      timestamp: Date.now(),
-    });
-    data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
-  }
+      if (isNewCompletion) {
+        u.practiceCompleted.push(normalizedDetail);
+        recordScoreEvidence(studentId, u, 'practice', normalizedDetail);
+        data.activities.unshift({
+          type: 'practice',
+          gradeId,
+          unitNo,
+          detail: normalizedDetail,
+          timestamp: Date.now(),
+        });
+        data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
+      }
 
-  recordInClassDayIfApplicable(studentId, u);
-  recordDailyActivity(data);
-  u.updatedAt = Date.now();
-  recomputeUnit(u);
-  data.units[k] = u;
-  return persist(data);
+      recordInClassDayIfApplicable(studentId, u);
+      recordDailyActivity(data);
+      u.updatedAt = Date.now();
+      recomputeUnit(u);
+      data.units[k] = u;
+      return { shouldWrite: true, result: true };
+    },
+    () => false,
+  );
+  return saved;
 };
 
 /** บันทึกการทำแบบทดสอบ */
@@ -839,28 +928,32 @@ export const saveQuizAttempt = async (
   if (maxScore <= 0) return attempt;
   if (!isCourseAllowedForStudent(studentId, gradeId)) return attempt;
 
-  let data = cache.get(studentId);
-  if (!data) data = await fetchStudentProgress(studentId);
-  const k = unitKey(gradeId, unitNo);
-  const u = data.units[k] || emptyUnit();
-  u.quizAttempts += 1;
-  const newPct = score / maxScore;
-  const bestPct = u.bestQuizMax > 0 ? u.bestQuizScore / u.bestQuizMax : 0;
-  if (newPct > bestPct || u.bestQuizMax === 0) {
-    u.bestQuizScore = score;
-    u.bestQuizMax = maxScore;
-  }
-  u.lastAttempt = attempt;
-  recordInClassDayIfApplicable(studentId, u);
-  recordDailyActivity(data);
-  u.updatedAt = Date.now();
-  recomputeUnit(u);
-  data.units[k] = u;
-  data.attempts.unshift(attempt);
-  data.attempts = data.attempts.slice(0, ATTEMPT_LIMIT);
-  data.activities.unshift({ type: 'quiz', gradeId, unitNo, detail: `${score}/${maxScore}`, timestamp: Date.now() });
-  data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
-  const saved = await persist(data);
+  const { saved } = await mutateProgressAtomically(
+    studentId,
+    (data) => {
+      const k = unitKey(gradeId, unitNo);
+      const u = normalizeUnitProgress(data.units[k]);
+      u.quizAttempts += 1;
+      const newPct = score / maxScore;
+      const bestPct = u.bestQuizMax > 0 ? u.bestQuizScore / u.bestQuizMax : 0;
+      if (newPct > bestPct || u.bestQuizMax === 0) {
+        u.bestQuizScore = score;
+        u.bestQuizMax = maxScore;
+      }
+      u.lastAttempt = attempt;
+      recordInClassDayIfApplicable(studentId, u);
+      recordDailyActivity(data);
+      u.updatedAt = Date.now();
+      recomputeUnit(u);
+      data.units[k] = u;
+      data.attempts.unshift(attempt);
+      data.attempts = data.attempts.slice(0, ATTEMPT_LIMIT);
+      data.activities.unshift({ type: 'quiz', gradeId, unitNo, detail: `${score}/${maxScore}`, timestamp: Date.now() });
+      data.activities = data.activities.slice(0, ACTIVITY_LIMIT);
+      return { shouldWrite: true, result: true };
+    },
+    () => false,
+  );
   return { ...attempt, saved };
 };
 

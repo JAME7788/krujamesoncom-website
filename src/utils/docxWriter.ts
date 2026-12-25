@@ -121,11 +121,28 @@ export const createZip = (files: Array<{ name: string; content: string }>): Blob
   });
 };
 
-export const escapeXml = (value: string): string => value
+export const sanitizeXmlText = (value: string): string => {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (
+      code === 0x09
+      || code === 0x0A
+      || code === 0x0D
+      || (code >= 0x20 && code !== 0xFFFE && code !== 0xFFFF)
+    ) {
+      out += value[i];
+    }
+  }
+  return out;
+};
+
+export const escapeXml = (value: string): string => sanitizeXmlText(value)
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
   .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;');
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&apos;');
 
 export interface DocxRun {
   text: string;
@@ -154,8 +171,12 @@ const runXml = (run: DocxRun, fontSize: number) => {
     run.bold ? '<w:b/><w:bCs/>' : '',
     run.underline ? '<w:u w:val="single"/>' : '',
   ].join('');
-  // xml:space="preserve" กันไม่ให้ Word ตัดช่องว่างหัวท้ายทิ้ง
-  return `<w:r><w:rPr>${props}</w:rPr><w:t xml:space="preserve">${escapeXml(run.text)}</w:t></w:r>`;
+  // xml:space="preserve" กันไม่ให้ Word ตัดช่องว่างหัวท้ายทิ้ง และแปลง \n เป็น <w:br/>
+  const lines = sanitizeXmlText(run.text).replace(/\r\n?/g, '\n').split('\n');
+  const content = lines
+    .map((line) => `<w:t xml:space="preserve">${escapeXml(line)}</w:t>`)
+    .join('<w:br/>');
+  return `<w:r><w:rPr>${props}</w:rPr>${content}</w:r>`;
 };
 
 const paragraphXml = (p: DocxParagraph) => {

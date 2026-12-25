@@ -38,6 +38,16 @@ export const loadAllMissedQuestions = (studentId?: string): MissedQuestionItem[]
     } else {
       items = [...inMemoryStore];
     }
+    // ป้องกันค่า nextReviewDue ที่เคยเก็บเป็น Infinity แล้วถูก JSON.stringify เป็น null
+    items = items.map((item) => ({
+      ...item,
+      nextReviewDue:
+        typeof item.nextReviewDue === 'number' && Number.isFinite(item.nextReviewDue)
+          ? item.nextReviewDue
+          : item.mastered
+            ? Number.MAX_SAFE_INTEGER
+            : 0,
+    }));
     if (studentId) {
       return items.filter((i) => i.studentId === studentId);
     }
@@ -127,7 +137,7 @@ export const resolveReviewAttempt = (
       target.reviewStage += 1;
       if (target.reviewStage >= 3) {
         target.mastered = true;
-        target.nextReviewDue = Infinity;
+        target.nextReviewDue = Number.MAX_SAFE_INTEGER;
       } else {
         const interval = REVIEW_INTERVALS_MS[target.reviewStage] || REVIEW_INTERVALS_MS[1];
         target.nextReviewDue = now + interval;
@@ -142,6 +152,9 @@ export const resolveReviewAttempt = (
 
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    } else {
+      inMemoryStore.length = 0;
+      inMemoryStore.push(...all);
     }
 
     return { mastered: target.mastered, nextStage: target.reviewStage };

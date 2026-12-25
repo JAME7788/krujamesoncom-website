@@ -432,7 +432,24 @@ const ObstacleDodgeGame: React.FC = () => {
     let isBoosted = false;
     let boostTimeRemaining = 0;
     let currentShield = false;
+    let lastDisplayedDist = 0;
+    let lastDisplayedScore = 0;
+    let lastDisplayedOverdrive = 0;
+    let lastHudSyncAt = performance.now();
     overdriveRef.current = false;
+
+    const flushHud = () => {
+      const nextDist = Math.floor(currentDistance);
+      const nextScore = Math.floor(currentScore);
+      if (nextDist !== lastDisplayedDist) {
+        lastDisplayedDist = nextDist;
+        setDistance(nextDist);
+      }
+      if (nextScore !== lastDisplayedScore) {
+        lastDisplayedScore = nextScore;
+        setScore(nextScore);
+      }
+    };
 
     lastTimeRef.current = performance.now();
 
@@ -445,18 +462,23 @@ const ObstacleDodgeGame: React.FC = () => {
       speedScaleRef.current = Math.min(2.4, 1 + currentDistance / 600);
       const baseSpeed = 380 * speedScaleRef.current; // px per second
 
-      // Distance increment (keep float score so 90/120/144Hz frames never truncate to 0)
+      // Distance & score increment (sync React HUD at ~8Hz / integer changes, never every rAF frame)
       const dDist = (baseSpeed * (dt / 1000)) / 10;
       currentDistance += dDist;
-      setDistance(Math.floor(currentDistance));
-
       currentScore += dDist * (isBoosted ? 4 : 2);
-      setScore(Math.floor(currentScore));
+      if (timestamp - lastHudSyncAt >= 120) {
+        lastHudSyncAt = timestamp;
+        flushHud();
+      }
 
-      // Boost timer
+      // Boost timer (update React state only when integer second changes)
       if (boostTimeRemaining > 0) {
-        boostTimeRemaining -= dt;
-        setOverdriveTime(Math.ceil(Math.max(0, boostTimeRemaining) / 1000));
+        boostTimeRemaining = Math.max(0, boostTimeRemaining - dt);
+        const nextOverdriveSec = Math.ceil(boostTimeRemaining / 1000);
+        if (nextOverdriveSec !== lastDisplayedOverdrive) {
+          lastDisplayedOverdrive = nextOverdriveSec;
+          setOverdriveTime(nextOverdriveSec);
+        }
         if (boostTimeRemaining <= 0) {
           isBoosted = false;
           overdriveRef.current = false;
@@ -556,12 +578,13 @@ const ObstacleDodgeGame: React.FC = () => {
           // Collected!
           sfxCoin();
           currentScore += orb.points;
-          setScore(Math.floor(currentScore));
+          flushHud();
 
           if (orb.isBoost) {
             isBoosted = true;
             overdriveRef.current = true;
             boostTimeRemaining = 4000;
+            lastDisplayedOverdrive = 4;
             setOverdrive(true);
             setOverdriveTime(4);
             sfxCorrect();
@@ -587,7 +610,7 @@ const ObstacleDodgeGame: React.FC = () => {
             if (isBoosted) {
               // Destroy boulder in overdrive!
               currentScore += 100;
-              setScore(Math.floor(currentScore));
+              flushHud();
               sfxCorrect();
               active = false;
             } else if (p.iframe <= 0) {
@@ -602,6 +625,7 @@ const ObstacleDodgeGame: React.FC = () => {
                 p.iframe = 1500;
                 sfxWrong();
                 if (currentLives <= 0) {
+                  flushHud();
                   setGameState('gameover');
                   return;
                 }
@@ -621,7 +645,7 @@ const ObstacleDodgeGame: React.FC = () => {
             if (!h.safeLanes.includes(p.currentLane)) {
               if (isBoosted) {
                 currentScore += 200;
-                setScore(Math.floor(currentScore));
+                flushHud();
                 sfxCorrect();
                 active = false;
               } else if (p.iframe <= 0) {
@@ -636,6 +660,7 @@ const ObstacleDodgeGame: React.FC = () => {
                   p.iframe = 1500;
                   sfxWrong();
                   if (currentLives <= 0) {
+                    flushHud();
                     setGameState('gameover');
                     return;
                   }
@@ -670,6 +695,7 @@ const ObstacleDodgeGame: React.FC = () => {
                   p.iframe = 1500;
                   sfxWrong();
                   if (currentLives <= 0) {
+                    flushHud();
                     setGameState('gameover');
                     return;
                   }

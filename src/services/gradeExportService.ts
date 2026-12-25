@@ -38,19 +38,34 @@ export const CLASSROOM_ADVISORS: Record<string, string> = {
   'ม.3': 'ครูประจำชั้นมัธยมศึกษาปีที่ 3',
 };
 
-/** คำนวณสถิติเวลาเรียนรายคน */
+/** ตรวจว่าวันที่ ISO (YYYY-MM-DD) อยู่ในปีการศึกษา พ.ศ. ที่ระบุหรือไม่ (พ.ค. ปี พ.ศ.-543 ถึง เม.ย. ปีถัดไป) */
+const isDateInAcademicYear = (dateStr: string, academicYear: string): boolean => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  const ceYear = Number(academicYear) - 543;
+  if (!match || !Number.isFinite(ceYear)) return true;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  return (year === ceYear && month >= 5) || (year === ceYear + 1 && month <= 4);
+};
+
+/** คำนวณสถิติเวลาเรียนรายคน (กรองตามปีการศึกษาปัจจุบัน เพื่อไม่ให้ปีเก่าปน) */
 export const calculateStudentAttendanceStats = (
   classroom: string,
   studentCode: string,
   totalHours = 20,
+  academicYear = getCurrentAcademicYear(),
 ) => {
   let absent = 0;
   let sick = 0;
   try {
     if (typeof localStorage !== 'undefined') {
+      const prefix = 'krujames_attendance_';
+      const suffix = `_${classroom}`;
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith('krujames_attendance_') && key.includes(`_${classroom}`)) {
+        if (key && key.startsWith(prefix) && key.endsWith(suffix)) {
+          const datePart = key.slice(prefix.length, key.length - suffix.length);
+          if (!isDateInAcademicYear(datePart, academicYear)) continue;
           const raw = localStorage.getItem(key);
           if (raw) {
             const parsed = JSON.parse(raw);

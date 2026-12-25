@@ -60,7 +60,7 @@ export interface UnifiedStudentLearningSnapshot {
 }
 
 const PLAY_HISTORY_PREFIX = 'kj_unified_play_history_';
-const CLOUD_CONFIG_COLLECTION = 'site_settings';
+const CLOUD_CONFIG_COLLECTION = 'settings';
 const CLOUD_CONFIG_DOC = 'unified_game_config';
 const memoryPlayHistory: Record<string, Record<string, UnifiedGamePlayEntry>> = {};
 

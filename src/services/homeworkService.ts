@@ -1,7 +1,8 @@
 // ระบบการบ้านกลาง: localStorage เป็น cache และ Firebase เป็นแหล่งข้อมูลจริงร่วมกันทุกเครื่อง
-import { collection, deleteDoc, doc, getDocs, setDoc, updateDoc, deleteField } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, deleteField, where } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from './firebase';
+import { getAdminSession, isVerifiedAdminAuthed, validateAdminSession } from './authAdmin';
 import {
   createManualAssessment,
   updateManualAssessmentScore,
@@ -158,6 +159,8 @@ export interface GoogleDriveBridgeConfig {
   sharedFolderUrl: string;
   /** ลบข้อมูลไบนารีออกจากฐานข้อมูลเว็บทันทีเมื่อได้ลิงก์ Google Drive แล้ว (เก็บเฉพาะลิงก์ ประหยัดความจำ 100%) */
   storeLinkOnly: boolean;
+  /** รหัสลับร่วม (optional) สำหรับยืนยันกับ Apps Script — ไม่ถูกซิงก์ขึ้นเอกสารสาธารณะบน Firestore */
+  sharedSecret?: string;
   updatedAt?: number;
 }
 
@@ -165,6 +168,46 @@ const DEFAULT_GDRIVE_CONFIG: GoogleDriveBridgeConfig = {
   scriptWebAppUrl: import.meta.env.VITE_GOOGLE_DRIVE_SCRIPT_URL || '',
   sharedFolderUrl: import.meta.env.VITE_GOOGLE_DRIVE_FOLDER_URL || '',
   storeLinkOnly: true,
+  sharedSecret: import.meta.env.VITE_GOOGLE_DRIVE_SHARED_SECRET || '',
+};
+
+const MAX_DRIVE_UPLOAD_BYTES = 35 * 1024 * 1024;
+const ALLOWED_UPLOAD_MIME_PATTERNS = [
+  /^image\/(png|jpeg|jpg|webp|gif|bmp)$/i,
+  /^application\/pdf$/i,
+  /^text\/(plain|csv)$/i,
+  /^application\/(zip|x-zip-compressed)$/i,
+  /^application\/msword$/i,
+  /^application\/vnd\.openxmlformats-officedocument\./i,
+  /^application\/vnd\.ms-/i,
+];
+const BLOCKED_UPLOAD_EXTENSIONS = /\.(html?|xhtml|svg|js|mjs|cjs|ts|exe|msi|bat|cmd|sh|ps1|vbs|scr|com|pif|jar|php|py|rb)$/i;
+
+export const validateDirectUploadFile = (
+  fileName: string,
+  mimeType: string,
+  sizeBytes: number,
+  maxBytes = MAX_DRIVE_UPLOAD_BYTES,
+): { valid: boolean; reason?: string } => {
+  const cleanName = String(fileName || '').trim();
+  if (BLOCKED_UPLOAD_EXTENSIONS.test(cleanName)) {
+    return { valid: false, reason: 'ไม่อนุญาตให้อัปโหลดไฟล์สคริปต์หรือโปรแกรมสั่งการ (เช่น .html, .svg, .js, .exe)' };
+  }
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+    return { valid: false, reason: 'ไฟล์ว่างเปล่าหรือไม่ถูกต้อง' };
+  }
+  if (sizeBytes > maxBytes) {
+    const maxMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
+    return { valid: false, reason: `ไฟล์มีขนาดใหญ่เกิน ${maxMb} MB กรุณาย่อขนาดไฟล์ก่อนส่งครับ` };
+  }
+  const normalizedMime = String(mimeType || '').split(';')[0].trim().toLowerCase();
+  const mimeAllowed = !normalizedMime
+    || normalizedMime === 'application/octet-stream'
+    || ALLOWED_UPLOAD_MIME_PATTERNS.some((pattern) => pattern.test(normalizedMime));
+  if (!mimeAllowed) {
+    return { valid: false, reason: `ชนิดไฟล์ (${normalizedMime}) ไม่รองรับ กรุณาแนบเป็นรูปภาพ, PDF หรือไฟล์เอกสารทั่วไป` };
+  }
+  return { valid: true };
 };
 
 const firebaseAvailable = () => {
@@ -206,6 +249,7 @@ export const loadGoogleDriveBridgeConfig = (): GoogleDriveBridgeConfig => {
     scriptWebAppUrl: saved.scriptWebAppUrl ?? DEFAULT_GDRIVE_CONFIG.scriptWebAppUrl,
     sharedFolderUrl: saved.sharedFolderUrl ?? DEFAULT_GDRIVE_CONFIG.sharedFolderUrl,
     storeLinkOnly: saved.storeLinkOnly ?? true,
+    sharedSecret: saved.sharedSecret ?? DEFAULT_GDRIVE_CONFIG.sharedSecret,
     updatedAt: saved.updatedAt,
   };
 };
@@ -218,17 +262,24 @@ export const saveGoogleDriveBridgeConfig = async (
     scriptWebAppUrl: normalizeHomeworkUrl(config.scriptWebAppUrl ?? current.scriptWebAppUrl),
     sharedFolderUrl: normalizeHomeworkUrl(config.sharedFolderUrl ?? current.sharedFolderUrl),
     storeLinkOnly: config.storeLinkOnly ?? current.storeLinkOnly,
+    sharedSecret: (config.sharedSecret ?? current.sharedSecret ?? '').trim() || undefined,
     updatedAt: Date.now(),
   };
   cache(GDRIVE_CONFIG_KEY, next);
 
   if (firebaseAvailable()) {
     try {
-      // บันทึกเป็นเอกสารตั้งค่าระบบใน homeworkAssignments เพื่อให้คอมพิวเตอร์นักเรียนทุกเครื่องดึงไปใช้ได้อัตโนมัติ
+      // บันทึกเฉพาะ config สาธารณะ (ไม่เก็บ sharedSecret ลงเอกสารสาธารณะบน Firestore)
+      const publicConfig = {
+        scriptWebAppUrl: next.scriptWebAppUrl,
+        sharedFolderUrl: next.sharedFolderUrl,
+        storeLinkOnly: next.storeLinkOnly,
+        updatedAt: next.updatedAt,
+      };
       await setDoc(doc(db, ASS_COLLECTION, GDRIVE_CONFIG_DOC_ID), {
         id: GDRIVE_CONFIG_DOC_ID,
         title: '__GDRIVE_BRIDGE_CONFIG__',
-        description: JSON.stringify(next),
+        description: JSON.stringify(publicConfig),
         classroom: 'all',
         dueDate: '2099-12-31',
         maxScore: 0,
@@ -297,7 +348,14 @@ export const fetchAssignmentsFromFirebase = async (): Promise<Assignment[]> => {
       return sorted;
     }
     const local = loadAssignments();
-    await Promise.all(local.map(saveAssignmentRemote));
+    if (local.length > 0) {
+      if (!isVerifiedAdminAuthed() && getAdminSession()) {
+        await validateAdminSession();
+      }
+      if (isVerifiedAdminAuthed()) {
+        await Promise.all(local.map(saveAssignmentRemote));
+      }
+    }
     return local;
   } catch (error) {
     console.warn('fetch assignments failed, using local cache', error);
@@ -305,34 +363,119 @@ export const fetchAssignmentsFromFirebase = async (): Promise<Assignment[]> => {
   }
 };
 
-/** ดึงงานที่ส่งจากทุกเครื่อง และย้ายข้อมูลเก่าเมื่อฐานข้อมูลยังว่าง */
-export const fetchSubmissionsFromFirebase = async (): Promise<Submission[]> => {
-  if (!firebaseAvailable()) return loadSubmissions();
+const getActiveSessionStudentIds = (): string[] => {
+  const ids: string[] = [];
   try {
-    const snap = await getDocs(collection(db, SUB_COLLECTION));
+    if (typeof sessionStorage === 'undefined') return ids;
+    for (const key of ['current_student', 'current_partner']) {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as { id?: string; accountType?: string };
+      if (parsed?.id && parsed.accountType === 'student') {
+        ids.push(parsed.id);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return Array.from(new Set(ids));
+};
+
+export interface FetchSubmissionsOptions {
+  studentId?: string;
+  classroom?: string;
+}
+
+/**
+ * ดึงงานที่ส่งจาก Firebase แบบจำกัดขอบเขต (scoped query)
+ * - หากส่ง studentId หรือมี session นักเรียนอยู่ (ไม่ใช่ครู) จะ query เฉพาะ where('studentId', ...)
+ *   เพื่อลดการอ่านทั้งโรงเรียนหลายหมื่นครั้งและกันข้อมูลรั่วข้ามคนบนเครื่องคอมพ์ร่วม
+ * - หากเป็นครูจะดึงตาม classroom หรือทั้งหมดตาม options
+ */
+export const fetchSubmissionsFromFirebase = async (
+  options?: FetchSubmissionsOptions,
+): Promise<Submission[]> => {
+  if (!firebaseAvailable()) {
+    const local = loadSubmissions();
+    if (options?.studentId) return local.filter((s) => s.studentId === options.studentId);
+    if (options?.classroom) return local.filter((s) => s.classroom === options.classroom);
+    return local;
+  }
+
+  // หากเพิ่งรีเฟรชหน้าและมี candidate admin session ค้างอยู่ ให้รอ Firebase ยืนยันก่อนตัดสินสิทธิ์ครู
+  if (!isVerifiedAdminAuthed() && getAdminSession()) {
+    await validateAdminSession();
+  }
+  const isTeacher = isVerifiedAdminAuthed();
+  const activeStudentIds = !isTeacher && !options?.studentId && !options?.classroom
+    ? getActiveSessionStudentIds()
+    : [];
+
+  try {
+    const subCol = collection(db, SUB_COLLECTION);
+    let q;
+    let isScopedToStudent = false;
+    if (options?.studentId) {
+      q = query(subCol, where('studentId', '==', options.studentId));
+      isScopedToStudent = true;
+    } else if (options?.classroom) {
+      q = query(subCol, where('classroom', '==', options.classroom));
+    } else if (activeStudentIds.length === 1) {
+      q = query(subCol, where('studentId', '==', activeStudentIds[0]));
+      isScopedToStudent = true;
+    } else if (activeStudentIds.length > 1) {
+      q = query(subCol, where('studentId', 'in', activeStudentIds.slice(0, 10)));
+      isScopedToStudent = true;
+    } else {
+      q = subCol;
+    }
+
+    const snap = await getDocs(q);
     const remote = snap.docs.map((item) => {
       const data = item.data() as Submission;
       if (data.contentData && !isInteractiveWorksheetPayload(data)) {
         delete data.contentData;
-        try {
-          void updateDoc(item.ref, { contentData: deleteField() }).catch(() => {});
-        } catch {
-          // ignore background cleanup error
+        // อนุญาตให้เฉพาะครูทำความสะอาดฟิลด์ไบนารีค้างบนคลาวด์ ไม่ให้นักเรียนยิง updateDoc ใส่เอกสารคนอื่น
+        if (isTeacher) {
+          void updateDoc(item.ref, { contentData: deleteField() }).catch((err) => {
+            console.warn('cleanup legacy binary submission field failed', err);
+          });
         }
       }
       return data;
     });
+
     if (remote.length > 0) {
       const sorted = remote.sort((a, b) => b.submittedAt - a.submittedAt);
-      cache(SUB_KEY, sorted);
+      if (isScopedToStudent) {
+        // เก็บเฉพาะงานของนักเรียนคนปัจจุบันลง cache เพื่อกันข้อมูลคนอื่นค้างบนเครื่องร่วม
+        cache(SUB_KEY, sorted);
+      } else if (options?.classroom) {
+        const otherClasses = loadSubmissions().filter((s) => s.classroom !== options.classroom);
+        cache(SUB_KEY, [...sorted, ...otherClasses].sort((a, b) => b.submittedAt - a.submittedAt));
+      } else {
+        cache(SUB_KEY, sorted);
+      }
       return sorted;
     }
+
     const local = loadSubmissions();
-    await Promise.all(local.map(saveSubmissionRemote));
+    if (!isScopedToStudent && isTeacher && local.length > 0 && !options?.classroom) {
+      await Promise.all(local.map(saveSubmissionRemote));
+    }
+    if (options?.studentId) return local.filter((s) => s.studentId === options.studentId);
+    if (activeStudentIds.length > 0) {
+      const idSet = new Set(activeStudentIds);
+      return local.filter((s) => idSet.has(s.studentId));
+    }
+    if (options?.classroom) return local.filter((s) => s.classroom === options.classroom);
     return local;
   } catch (error) {
     console.warn('fetch submissions failed, using local cache', error);
-    return loadSubmissions();
+    const local = loadSubmissions();
+    if (options?.studentId) return local.filter((s) => s.studentId === options.studentId);
+    if (options?.classroom) return local.filter((s) => s.classroom === options.classroom);
+    return local;
   }
 };
 
@@ -843,9 +986,17 @@ export const getGoogleDriveAppsScriptTemplate = (sharedFolderUrl = ''): string =
 // 5. กด "การทำให้ใช้งานได้ (Deploy)" -> กดอนุญาตสิทธิ์ (Authorize access) -> คัดลอก "URL ของเว็บแอป" มาวางในหน้าเว็บครูเจมส์!
 
 const ROOT_FOLDER_ID = "${defaultFolderId}"; // หากว่างไว้ ระบบจะสร้างโฟลเดอร์ชื่อ "งานนักเรียน_KruJamesOnCom" ใน Google Drive ให้อัตโนมัติ
+const SHARED_SECRET = ""; // (แนะนำ) ใส่รหัสลับร่วมให้ตรงกับตั้งค่าเว็บครู เช่น "kmd-2569-secret" เพื่อกันคนนอกอัปโหลด
+const MAX_UPLOAD_BYTES = 35 * 1024 * 1024; // จำกัดขนาดไม่เกิน 35 MB ต่อไฟล์
+const ALLOWED_MIME_RE = /^(image\\/(png|jpeg|jpg|webp|gif|bmp)|application\\/pdf|text\\/(plain|csv)|application\\/(zip|x-zip-compressed)|application\\/msword|application\\/vnd\\.openxmlformats-officedocument\\.|application\\/vnd\\.ms-)/i;
+const BLOCKED_EXT_RE = /\\.(html?|xhtml|svg|js|mjs|exe|msi|bat|cmd|sh|ps1|vbs|scr|php)$/i;
+
+function sanitizeName(name, fallback) {
+  return String(name || fallback).replace(/[\\\\/:*?"<>|]+/g, "_").trim().slice(0, 120) || fallback;
+}
 
 function getOrCreateSubFolder(parent, name) {
-  const safeName = String(name || "ทั่วไป").trim();
+  const safeName = sanitizeName(name, "ทั่วไป");
   const iter = parent.getFoldersByName(safeName);
   if (iter.hasNext()) return iter.next();
   return parent.createFolder(safeName);
@@ -854,6 +1005,31 @@ function getOrCreateSubFolder(parent, name) {
 function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents);
+    if (SHARED_SECRET && String(payload.secret || "") !== SHARED_SECRET) {
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: false,
+        error: "unauthorized"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const fileName = sanitizeName(payload.fileName, "work.png");
+    const mimeType = String(payload.mimeType || "application/octet-stream").split(";")[0].trim();
+    if (BLOCKED_EXT_RE.test(fileName) || !ALLOWED_MIME_RE.test(mimeType)) {
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: false,
+        error: "unsupported_file_type"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    const base64Data = String(payload.base64Data || "").replace(/^data:[^;]+;base64,/, "");
+    const decoded = Utilities.base64Decode(base64Data);
+    if (!decoded || decoded.length === 0 || decoded.length > MAX_UPLOAD_BYTES) {
+      return ContentService.createTextOutput(JSON.stringify({
+        ok: false,
+        error: "file_size_out_of_bounds"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     let rootFolder;
     if (ROOT_FOLDER_ID && ROOT_FOLDER_ID.length > 10) {
       rootFolder = DriveApp.getFolderById(ROOT_FOLDER_ID);
@@ -865,12 +1041,10 @@ function doPost(e) {
     const classFolder = getOrCreateSubFolder(rootFolder, payload.classroom || "รวมชั้นเรียน");
     const taskFolder = getOrCreateSubFolder(classFolder, payload.assignmentTitle || "ใบงาน");
 
-    const base64Data = String(payload.base64Data || "").replace(/^data:[^;]+;base64,/, "");
-    const decoded = Utilities.base64Decode(base64Data);
-    const blob = Utilities.newBlob(decoded, payload.mimeType || "application/octet-stream", payload.fileName || "work.png");
-
+    const blob = Utilities.newBlob(decoded, mimeType, fileName);
     const file = taskFolder.createFile(blob);
     try {
+      // เปิดสิทธิ์ดูผ่านลิงก์เฉพาะเมื่อไม่ได้ตั้งโหมด private ภายในองค์กร
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     } catch (shareErr) {
       // กรณีบัญชีองค์กรจำกัดสิทธิ์สาธารณะ ลิงก์ยังเปิดได้โดยครูเจ้าของไดรฟ์
@@ -916,6 +1090,11 @@ export const uploadFileToTeacherGoogleDrive = async (
     return null;
   }
 
+  const validation = validateDirectUploadFile(meta.fileName, meta.mimeType, file.size, MAX_DRIVE_UPLOAD_BYTES);
+  if (!validation.valid) {
+    throw new Error(validation.reason || 'ไฟล์ไม่ผ่านการตรวจสอบความปลอดภัย');
+  }
+
   const dataUrl = await readBlobAsDataUrl(file);
   const base64Data = dataUrl.replace(/^data:[^;]+;base64,/, '');
   const prefixNo = meta.studentNo ? `เลขที่${String(meta.studentNo).padStart(2, '0')}_` : '';
@@ -923,11 +1102,13 @@ export const uploadFileToTeacherGoogleDrive = async (
   const cleanFileName = `${prefixNo}${prefixName}${meta.fileName}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 90000); // รองรับไฟล์ขนาดใหญ่ถึง 35 MB เข้า Google Drive ครู
+  const timer = setTimeout(() => controller.abort(), 90000);
   try {
+    const headers: Record<string, string> = { 'Content-Type': 'text/plain;charset=utf-8' };
+    const sharedSecret = config.sharedSecret?.trim();
     const res = await fetch(scriptUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers,
       body: JSON.stringify({
         fileName: cleanFileName,
         mimeType: meta.mimeType,
@@ -935,6 +1116,7 @@ export const uploadFileToTeacherGoogleDrive = async (
         assignmentTitle: meta.assignmentTitle || 'ใบงาน',
         studentId: meta.studentId,
         base64Data,
+        ...(sharedSecret ? { secret: sharedSecret } : {}),
       }),
       signal: controller.signal,
     });
@@ -1046,14 +1228,15 @@ export const prepareDirectStudentSubmissionFile = async (
     options.fileName ||
     (file instanceof File && file.name ? file.name : `screenshot-${Date.now()}.png`);
   const mimeType = file.type || 'application/octet-stream';
+  const fileCheck = validateDirectUploadFile(originalName, mimeType, file.size, MAX_DRIVE_UPLOAD_BYTES);
+  if (!fileCheck.valid) {
+    throw new Error(fileCheck.reason || 'ไฟล์ไม่ผ่านการตรวจสอบความปลอดภัย');
+  }
   const isImage = mimeType.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(originalName);
   const gdriveConfig = loadGoogleDriveBridgeConfig();
 
   // 1. ลองอัปโหลดเข้า Google Drive กลางของคุณครูก่อนเป็นอันดับแรก (รองรับไฟล์ใหญ่ถึง 15 MB และไม่เปลืองความจำเว็บเลย!)
   if (gdriveConfig.scriptWebAppUrl) {
-    if (file.size > 35 * 1024 * 1024) {
-      throw new Error('ไฟล์มีขนาดใหญ่เกิน 35 MB กรุณาเลือกไฟล์ขนาดไม่เกิน 35 MB ครับ');
-    }
     const uploadBlob = isImage
       ? await (async () => {
           const c = await compressImageFileToDataUrl(file, 1280, 0.8);

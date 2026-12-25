@@ -4,6 +4,7 @@ import {
   fetchDailyQuestion, hasAnsweredToday, answerDailyQuestion, todayDateKey,
 } from '../services/dailyQuestionService';
 import type { DailyQuestion } from '../services/dailyQuestionService';
+import { fetchStudentProgress } from '../services/progressService';
 import { useToast } from './Toast';
 
 interface Props {
@@ -23,11 +24,19 @@ const DailyQuestionWidget: React.FC<Props> = ({ studentId }) => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
-      const data = await fetchDailyQuestion(date);
-      if (cancelled) return;
-      setQ(data);
-      setAnswered(hasAnsweredToday(studentId, date));
-      setLoading(false);
+      try {
+        const [data] = await Promise.all([
+          fetchDailyQuestion(date).catch(() => null),
+          fetchStudentProgress(studentId).catch(() => null),
+        ]);
+        if (cancelled) return;
+        setQ(data);
+        setAnswered(hasAnsweredToday(studentId, date));
+      } catch {
+        if (!cancelled) setQ(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     };
     void load();
     return () => { cancelled = true; };
@@ -43,9 +52,19 @@ const DailyQuestionWidget: React.FC<Props> = ({ studentId }) => {
       const result = await answerDailyQuestion(studentId, date, q, idx);
       setAnswered(true);
       if (result.correct) {
-        toast.show(`✅ ตอบถูก! +${result.xpAwarded} XP`, 'success');
+        toast.show(
+          result.xpAwarded > 0
+            ? `✅ ตอบถูก! +${result.xpAwarded} XP`
+            : '✅ ตอบถูก! (วันนี้รับ XP ของคำถามประจำวันไปแล้ว)',
+          'success',
+        );
       } else {
-        toast.show(`📝 ไม่ตรง แต่ +${result.xpAwarded} XP สำหรับความพยายาม! คำตอบ: ${q.options[q.correctIndex]}`, 'info');
+        toast.show(
+          result.xpAwarded > 0
+            ? `📝 ไม่ตรง แต่ +${result.xpAwarded} XP สำหรับความพยายาม! คำตอบ: ${q.options[q.correctIndex]}`
+            : `📝 คำตอบที่ถูกคือ: ${q.options[q.correctIndex]}`,
+          'info',
+        );
       }
     } catch (e) {
       toast.show(`บันทึกไม่สำเร็จ: ${e instanceof Error ? e.message : String(e)}`, 'error');

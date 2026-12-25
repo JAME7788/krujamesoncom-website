@@ -1,9 +1,18 @@
 import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
-import { isAdminAuthed } from './authAdmin';
+import { isVerifiedAdminAuthed } from './authAdmin';
 import { db } from './firebase';
 
 const KEY = 'krujames_unlocked_units_v1';
-const LOCK_DOC = doc(db, 'schedule', 'unitLocks');
+
+const firebaseAvailable = (): boolean => {
+  try {
+    return Boolean(db && import.meta.env.VITE_FIREBASE_PROJECT_ID);
+  } catch {
+    return false;
+  }
+};
+
+const getLockDoc = () => doc(db, 'schedule', 'unitLocks');
 
 export type UnitUnlockMap = Record<string, number[]>;
 
@@ -44,8 +53,9 @@ const saveLocalUnlockedUnits = (data: UnitUnlockMap) => {
 export const getUnlockedUnits = (): UnitUnlockMap => loadLocalUnlockedUnits();
 
 export const fetchUnlockedUnits = async (): Promise<UnitUnlockMap> => {
+  if (!firebaseAvailable()) return loadLocalUnlockedUnits();
   try {
-    const snap = await getDoc(LOCK_DOC);
+    const snap = await getDoc(getLockDoc());
 
     if (snap.exists()) {
       const data = snap.data();
@@ -55,7 +65,7 @@ export const fetchUnlockedUnits = async (): Promise<UnitUnlockMap> => {
     }
 
     const local = loadLocalUnlockedUnits();
-    if (Object.keys(local).length > 0) {
+    if (Object.keys(local).length > 0 && isVerifiedAdminAuthed()) {
       await saveUnlockedUnits(local);
     }
     return local;
@@ -69,14 +79,16 @@ export const saveUnlockedUnits = async (data: UnitUnlockMap): Promise<UnitUnlock
   const normalized = normalizeUnlockedUnits(data);
   saveLocalUnlockedUnits(normalized);
 
-  await setDoc(
-    LOCK_DOC,
-    {
-      unlockedUnits: normalized,
-      updatedAt: Date.now(),
-    },
-    { merge: true },
-  );
+  if (firebaseAvailable()) {
+    await setDoc(
+      getLockDoc(),
+      {
+        unlockedUnits: normalized,
+        updatedAt: Date.now(),
+      },
+      { merge: true },
+    );
+  }
 
   return normalized;
 };
@@ -85,8 +97,12 @@ export const subscribeUnlockedUnits = (
   onChange: (data: UnitUnlockMap) => void,
   onError?: (error: unknown) => void,
 ) => {
+  if (!firebaseAvailable()) {
+    onChange(loadLocalUnlockedUnits());
+    return () => undefined;
+  }
   return onSnapshot(
-    LOCK_DOC,
+    getLockDoc(),
     (snap) => {
       if (!snap.exists()) {
         onChange(loadLocalUnlockedUnits());
@@ -109,7 +125,8 @@ export const isUnitLocked = (
   unitNo: number,
   unlockedUnits: UnitUnlockMap = loadLocalUnlockedUnits(),
 ): boolean => {
-  if (isAdminAuthed()) return false;
+  // ต้องเป็นครูที่ผ่านการยืนยันตัวตนจริงเท่านั้น ป้องกันการปลอม localStorage['krujames_admin_session_v1']
+  if (isVerifiedAdminAuthed()) return false;
   if (unitNo === 1) return false;
 
   const list = unlockedUnits[gradeId] || [];
@@ -121,8 +138,9 @@ export const isUnitLocked = (
  * (fetchUnlockedUnits อาจพยายามเขียนเอกสารกลางเมื่อยังไม่มี ซึ่งเครื่องนักเรียนไม่ควรทำ)
  */
 export const loadUnlockedUnitsForScoring = async (): Promise<UnitUnlockMap> => {
+  if (!firebaseAvailable()) return loadLocalUnlockedUnits();
   try {
-    const snap = await getDoc(LOCK_DOC);
+    const snap = await getDoc(getLockDoc());
     if (snap.exists()) {
       const remote = normalizeUnlockedUnits(snap.data().unlockedUnits);
       saveLocalUnlockedUnits(remote);

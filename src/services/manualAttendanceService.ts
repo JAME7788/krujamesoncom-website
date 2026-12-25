@@ -152,12 +152,92 @@ export const setStatus = async (
   });
 };
 
-/** เซ็ตทุกคนเป็น "มาเรียน" — ปุ่ม "ทุกคนมา" ในห้อง */
+export interface MarkAllPresentResult {
+  markedCount: number;
+  skippedExisting: number;
+  alreadyPresent: number;
+}
+
+/** เซ็ตนักเรียนที่ยังไม่ติ๊กเป็น "มาเรียน" แบบ batch (1 Firestore write แทนยิงซ้ำ 30 รอบ และไม่ทับสถานะขาด/ลาโดยไม่ตั้งใจ) */
 export const markAllPresent = async (
-  date: string, classroom: string,
+  date: string,
+  classroom: string,
   students: { studentCode: string; studentId: string }[],
-): Promise<void> => {
+  options: { overwriteExisting?: boolean } = {},
+): Promise<MarkAllPresentResult> => {
+  const data = await fetchAttendance(date, classroom);
+  const nextRecords: Record<string, AttendanceStatus> = { ...data.records };
+  const toMark: { studentCode: string; studentId: string }[] = [];
+  let skippedExisting = 0;
+  let alreadyPresent = 0;
+
   for (const s of students) {
-    await setStatus(date, classroom, s.studentCode, s.studentId, 'present');
+    const prev = nextRecords[s.studentCode];
+    if (prev === 'present') {
+      alreadyPresent += 1;
+      continue;
+    }
+    if ((prev === 'absent' || prev === 'sick') && !options.overwriteExisting) {
+      skippedExisting += 1;
+      continue;
+    }
+    nextRecords[s.studentCode] = 'present';
+    toMark.push(s);
   }
+
+  if (toMark.length === 0) {
+    return { markedCount: 0, skippedExisting, alreadyPresent };
+  }
+
+  const nextData: ManualAttendance = {
+    ...data,
+    records: nextRecords,
+    updatedAt: Date.now(),
+  };
+  await syncToFirebase(nextData);
+  saveLocal(nextData);
+
+  const info = ATTENDANCE_LABEL.present;
+  const rosterByCode = new Map(loadRoster(classroom).map((student) => [student.studentCode, student]));
+  const subject = attendanceSubjectForClassroom(classroom);
+  const occurredAt = Date.now();
+
+  // กระจายงาน XP + learningEvidence เป็นชุดละ 5 คน และไม่ให้ error รายบุคคลทำทั้งห้องพัง
+  const CHUNK_SIZE = 5;
+  for (let i = 0; i < toMark.length; i += CHUNK_SIZE) {
+    const batch = toMark.slice(i, i + CHUNK_SIZE);
+    await Promise.allSettled(batch.map(async (s) => {
+      if (info.xp > 0) {
+        try {
+          await fetchStudentProgress(s.studentId);
+          await awardBonus(s.studentId, {
+            emoji: info.emoji,
+            reason: `[Attend:${date}] ${info.th}`,
+            xp: info.xp,
+          });
+        } catch (e) {
+          console.warn('attendance bonus failed', s.studentCode, e);
+        }
+      }
+      const rosterStudent = rosterByCode.get(s.studentCode);
+      await recordLearningEvidence({
+        studentId: s.studentId,
+        studentCode: s.studentCode,
+        studentName: rosterStudent?.name || s.studentCode,
+        classroom,
+        subject,
+        source: 'attendance',
+        domain: 'A',
+        title: `เช็กชื่อ ${date}`,
+        detail: info.th,
+        score: 1,
+        maxScore: 1,
+        inClass: true,
+        occurredAt,
+        dedupKey: `${date}-present`,
+      });
+    }));
+  }
+
+  return { markedCount: toMark.length, skippedExisting, alreadyPresent };
 };

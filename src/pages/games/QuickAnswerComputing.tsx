@@ -163,9 +163,10 @@ const formatTime = (seconds: number) => {
 
 const saveResult = (result: QuickResult) => {
   try {
-    const raw = localStorage.getItem(RESULT_KEY);
+    const storageKey = `${RESULT_KEY}_${result.studentId || 'guest'}`;
+    const raw = localStorage.getItem(storageKey);
     const list = raw ? JSON.parse(raw) as QuickResult[] : [];
-    localStorage.setItem(RESULT_KEY, JSON.stringify([result, ...list].slice(0, 80)));
+    localStorage.setItem(storageKey, JSON.stringify([result, ...list].slice(0, 80)));
   } catch {
     // ignore localStorage write errors
   }

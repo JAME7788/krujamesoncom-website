@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Radio, RefreshCw, BookOpen, ClipboardCheck, Ticket, Users } from 'lucide-react';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../services/firebase';
 import type { StudentInfo } from '../data/students2569';
 import type { Assignment, Submission } from '../services/homeworkService';
 import type { ExitTicket } from '../services/exitTicketService';
+import type { Subject } from '../services/gradeService';
 import {
-  fetchAllProgressFromFirebase,
   getAllCachedProgress,
   type ActivityLog,
   type StudentProgressData,
@@ -13,6 +15,7 @@ import {
 interface Props {
   classroom: string;
   gradeId: string;
+  subject?: Subject;
   unitNo?: number;
   roster: StudentInfo[];
   assignments: Assignment[];
@@ -54,9 +57,29 @@ const formatLastActivity = (act?: ActivityLog): string => {
   }
 };
 
+const fetchClassroomProgressFromFirebase = async (
+  classroom: string,
+): Promise<StudentProgressData[]> => {
+  try {
+    if (!db || !import.meta.env.VITE_FIREBASE_PROJECT_ID) {
+      return getAllCachedProgress().filter((p) => p.studentId.startsWith(`${classroom}_`));
+    }
+    const q = query(
+      collection(db, 'progress'),
+      where('studentId', '>=', `${classroom}_`),
+      where('studentId', '<=', `${classroom}_\uf8ff`),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as StudentProgressData);
+  } catch {
+    return getAllCachedProgress().filter((p) => p.studentId.startsWith(`${classroom}_`));
+  }
+};
+
 const LiveClassroomRadar: React.FC<Props> = ({
   classroom,
   gradeId,
+  subject = 'main',
   unitNo,
   roster,
   assignments,
@@ -64,7 +87,9 @@ const LiveClassroomRadar: React.FC<Props> = ({
   exitTickets,
   onOpenHomework,
 }) => {
-  const [progressList, setProgressList] = useState<StudentProgressData[]>(() => getAllCachedProgress());
+  const [progressList, setProgressList] = useState<StudentProgressData[]>(() => (
+    getAllCachedProgress().filter((p) => p.studentId.startsWith(`${classroom}_`))
+  ));
   const [refreshing, setRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [filter, setFilter] = useState<RadarFilter>('all');
@@ -74,22 +99,27 @@ const LiveClassroomRadar: React.FC<Props> = ({
   const refreshRadar = useCallback(async () => {
     setRefreshing(true);
     try {
-      const fresh = await fetchAllProgressFromFirebase();
-      setProgressList(fresh.length > 0 ? fresh : getAllCachedProgress());
+      const fresh = await fetchClassroomProgressFromFirebase(classroom);
+      const localClass = getAllCachedProgress().filter((p) => p.studentId.startsWith(`${classroom}_`));
+      setProgressList(fresh.length > 0 ? fresh : localClass);
       setNowMs(Date.now());
     } catch {
-      setProgressList(getAllCachedProgress());
+      setProgressList(getAllCachedProgress().filter((p) => p.studentId.startsWith(`${classroom}_`)));
       setNowMs(Date.now());
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [classroom]);
 
   useEffect(() => {
+    let cancelled = false;
     const t = window.setTimeout(() => {
-      void refreshRadar();
+      if (!cancelled) void refreshRadar();
     }, 0);
-    return () => window.clearTimeout(t);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
   }, [classroom, refreshRadar]);
 
   useEffect(() => {
@@ -101,11 +131,23 @@ const LiveClassroomRadar: React.FC<Props> = ({
   }, [autoRefresh, refreshRadar]);
 
   const classAssignments = useMemo(
-    () => assignments.filter((a) => a.classroom === classroom),
-    [assignments, classroom],
+    () => assignments.filter((a) => a.classroom === classroom && (!a.subject || a.subject === subject)),
+    [assignments, classroom, subject],
   );
 
-  const unitKey = unitNo ? `${gradeId}_${unitNo}` : null;
+  // รองรับทั้งรูปแบบประถม (p1_1) และมัธยม (m1-cs_1, m1-design_1)
+  const candidateUnitKeys = useMemo(() => {
+    if (!unitNo) return [] as string[];
+    const keys: string[] = [];
+    if (gradeId.startsWith('m')) {
+      const primarySubj = subject === 'dt' ? 'design' : 'cs';
+      keys.push(`${gradeId}-${primarySubj}_${unitNo}`);
+      keys.push(`${gradeId}-cs_${unitNo}`);
+      keys.push(`${gradeId}-design_${unitNo}`);
+    }
+    keys.push(`${gradeId}_${unitNo}`);
+    return Array.from(new Set(keys));
+  }, [gradeId, subject, unitNo]);
 
   const rows = useMemo(() => {
     const todayStr = new Date(nowMs).toDateString();
@@ -128,7 +170,9 @@ const LiveClassroomRadar: React.FC<Props> = ({
             ? 'today'
             : 'offline';
 
-      const unitProg = unitKey && prog?.units ? prog.units[unitKey] : undefined;
+      const unitProg = prog?.units
+        ? candidateUnitKeys.map((k) => prog.units[k]).find(Boolean)
+        : undefined;
       const slidesViewedInUnit = unitProg?.slidesViewed?.length || 0;
       const totalSlidesInUnit = unitProg?.totalSlides || 0;
 
@@ -168,7 +212,7 @@ const LiveClassroomRadar: React.FC<Props> = ({
         lastActivityText: formatLastActivity(lastAct),
       };
     });
-  }, [roster, classroom, progressList, nowMs, unitKey, submissions, classAssignments, exitTickets]);
+  }, [roster, classroom, progressList, nowMs, candidateUnitKeys, submissions, classAssignments, exitTickets]);
 
   const summary = useMemo(() => {
     const onlineCount = rows.filter((r) => r.liveState === 'online').length;

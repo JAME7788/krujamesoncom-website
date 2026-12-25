@@ -153,6 +153,8 @@ const RobotMakerGame: React.FC = () => {
   const [levelStars, setLevelStars] = useState<Record<number, number>>(
     () => readJson<Record<number, number>>(progressStorageKey, {}),
   );
+  const hydratedProgressKeyRef = useRef<string>(progressStorageKey);
+  const hydratedThemeKeyRef = useRef<string>(boardThemeStorageKey);
 
   const level = ROBOT_LEVELS[levelIndex];
   const selectedPart = items.find((item) => item.id === selectedId) || null;
@@ -163,11 +165,29 @@ const RobotMakerGame: React.FC = () => {
   const totalStars = Object.values(levelStars).reduce((sum, value) => sum + value, 0);
 
   useEffect(() => {
-    localStorage.setItem(progressStorageKey, JSON.stringify(levelStars));
+    if (hydratedProgressKeyRef.current !== progressStorageKey) {
+      hydratedProgressKeyRef.current = progressStorageKey;
+      setLevelStars(readJson<Record<number, number>>(progressStorageKey, {}));
+      return;
+    }
+    try {
+      localStorage.setItem(progressStorageKey, JSON.stringify(levelStars));
+    } catch {
+      // ignore storage errors on restricted browsers
+    }
   }, [levelStars, progressStorageKey]);
 
   useEffect(() => {
-    localStorage.setItem(boardThemeStorageKey, JSON.stringify(boardTheme));
+    if (hydratedThemeKeyRef.current !== boardThemeStorageKey) {
+      hydratedThemeKeyRef.current = boardThemeStorageKey;
+      setBoardTheme(readJson<BoardTheme>(boardThemeStorageKey, 'maker'));
+      return;
+    }
+    try {
+      localStorage.setItem(boardThemeStorageKey, JSON.stringify(boardTheme));
+    } catch {
+      // ignore storage errors on restricted browsers
+    }
   }, [boardTheme, boardThemeStorageKey]);
 
   const resetFeedback = () => {
@@ -257,8 +277,12 @@ const RobotMakerGame: React.FC = () => {
   };
 
   const saveDesign = () => {
-    localStorage.setItem(savedDesignStorageKey, JSON.stringify(items));
-    setMessage(`บันทึกผลงานแล้ว ${items.length} ชิ้น เปิดกลับมาแก้ไขต่อได้บนเครื่องนี้`);
+    try {
+      localStorage.setItem(savedDesignStorageKey, JSON.stringify(items));
+      setMessage(`บันทึกผลงานแล้ว ${items.length} ชิ้น เปิดกลับมาแก้ไขต่อได้บนเครื่องนี้`);
+    } catch {
+      setMessage('ไม่สามารถบันทึกลงเบราว์เซอร์ได้ชั่วคราว แต่ยังเล่นต่อได้ตามปกติ');
+    }
   };
 
   const loadSavedDesign = () => {

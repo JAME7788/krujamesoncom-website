@@ -83,13 +83,20 @@ export const SpaceTreasureGame: React.FC = () => {
   const [executingIdx, setExecutingIdx] = useState<number>(-1);
 
   // Game Results & Modals
-  const [score, setScore] = useState<number>(0);
+  const clearedLevelsRef = useRef<Set<number>>(new Set());
   const [winModal, setWinModal] = useState<boolean>(false);
   const [sheetModal, setSheetModal] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string>('พร้อมรับคำสั่ง นำบล็อกคำสั่งมาเรียงทางขวาได้เลย!');
 
   const recordGame = useGameProgress('space-treasure', 'ล่าสมบัติอวกาศ (Space Treasure Coder)');
   const executionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (executionTimeoutRef.current) {
+      clearTimeout(executionTimeoutRef.current);
+      executionTimeoutRef.current = null;
+    }
+  }, []);
 
   // Reset ship to level start
   const resetBoard = () => {
@@ -165,9 +172,12 @@ export const SpaceTreasureGame: React.FC = () => {
 
         if (isAtStation && allTreasuresCollected) {
           sfxCorrect();
-          const newScore = score + 10;
-          setScore(newScore);
-          void recordGame(newScore, `level-${currentLevel.levelNum}`, LEVELS.length * 10);
+          const nextCleared = new Set(clearedLevelsRef.current);
+          nextCleared.add(currentLevel.levelNum);
+          clearedLevelsRef.current = nextCleared;
+          const maxScore = LEVELS.length * 10;
+          const newScore = Math.min(maxScore, nextCleared.size * 10);
+          void recordGame(newScore, `level-${currentLevel.levelNum}`, maxScore);
           setWinModal(true);
           setStatusMessage('🎉 ยอดเยี่ยมมาก! เก็บสมบัติครบและเข้าสู่สถานีอวกาศสำเร็จ!');
         } else if (isAtStation && !allTreasuresCollected) {

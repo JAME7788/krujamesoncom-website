@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   FileSpreadsheet, Download, Printer, Users,
   BarChart3, FileText, X, Layers, Award, RefreshCw
@@ -19,7 +19,15 @@ import {
 } from '../services/pp5CompleteGeneratorService';
 import { syncAllRostersWithOfficialDmc2569 } from '../services/rosterService';
 import { allClassrooms2569 } from '../data/students2569';
-import { getSubjectsForClassroom, getGradingPolicy, type Subject } from '../services/gradeService';
+import {
+  getSubjectsForClassroom,
+  getGradingPolicy,
+  fetchClassroomFromFirebase,
+  loadGrades,
+  mergeRemoteWithLocalGrades,
+  cacheGradesLocally,
+  type Subject,
+} from '../services/gradeService';
 import { OfficialPp5PrintLayout } from './OfficialPp5PrintLayout';
 import { StudentGradeSlipPrintLayout } from './StudentGradeSlipPrintLayout';
 import { useToast } from './Toast';
@@ -42,10 +50,24 @@ export const OfficialGradeExportModal: React.FC<OfficialGradeExportModalProps> =
   const [printMode, setPrintMode] = useState<'none' | 'pp5' | 'slips'>('none');
   const [selectedStudentForSlip, setSelectedStudentForSlip] = useState<string | undefined>(undefined);
   const [rosterVersion, setRosterVersion] = useState<number>(0);
+  const [syncingCloud, setSyncingCloud] = useState<boolean>(false);
   const toast = useToast();
   const weights = getGradingPolicy(selectedClassroom);
 
   const subjects = useMemo(() => getSubjectsForClassroom(selectedClassroom), [selectedClassroom]);
+
+  // Sync props when modal opens so it reflects the active classroom/subject in GradeBook
+  const openSyncKey = `${isOpen}_${initialClassroom}_${initialSubject}`;
+  const [prevOpenSyncKey, setPrevOpenSyncKey] = useState(openSyncKey);
+  if (openSyncKey !== prevOpenSyncKey) {
+    setPrevOpenSyncKey(openSyncKey);
+    if (isOpen) {
+      setSelectedClassroom(initialClassroom);
+      setSelectedSubject(initialSubject);
+      setPrintMode('none');
+      setSelectedStudentForSlip(undefined);
+    }
+  }
 
   // Adjust subject when classroom changes
   const activeSubject: Subject = useMemo(() => {
@@ -53,6 +75,33 @@ export const OfficialGradeExportModal: React.FC<OfficialGradeExportModalProps> =
     if (!subjects.some((s) => s.id === selectedSubject)) return subjects[0]?.id || 'cs';
     return selectedSubject;
   }, [selectedClassroom, selectedSubject, subjects]);
+
+  // Fetch latest classroom grades from Cloud before exporting so another device never exports stale zeros
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      setSyncingCloud(true);
+      void fetchClassroomFromFirebase(selectedClassroom, activeSubject)
+        .then((remote) => {
+          if (cancelled) return;
+          if (remote && remote.length > 0) {
+            const merged = mergeRemoteWithLocalGrades(remote, loadGrades(selectedClassroom, activeSubject));
+            cacheGradesLocally(selectedClassroom, merged, activeSubject);
+            setRosterVersion((v) => v + 1);
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!cancelled) setSyncingCloud(false);
+        });
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, selectedClassroom, activeSubject]);
 
   const summary: ClassroomExportSummary = useMemo(() => {
     void rosterVersion;
@@ -320,7 +369,10 @@ export const OfficialGradeExportModal: React.FC<OfficialGradeExportModalProps> =
           <div className="preview-header">
             <div className="preview-title">
               <BarChart3 size={18} />
-              <h4>ตัวอย่างข้อมูล: ชั้น {selectedClassroom} • {summary.subjectTitle} ({summary.stats.totalStudents} คน)</h4>
+              <h4>
+                ตัวอย่างข้อมูล: ชั้น {selectedClassroom} • {summary.subjectTitle} ({summary.stats.totalStudents} คน)
+                {syncingCloud && <small style={{ marginLeft: 8, color: '#2563eb' }}>กำลังซิงค์ข้อมูลล่าสุดจากคลาวด์...</small>}
+              </h4>
             </div>
             <div className="quick-stats-pills">
               <span className="pill">เฉลี่ย: <strong>{summary.stats.meanScore}</strong></span>

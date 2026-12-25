@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Trophy, Users, AlertCircle, ChevronLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import type { Student } from '../context/AuthContext';
+import { isScoreEligibleUser } from '../services/userAccessService';
 import { joinRoom, subscribeRoom, submitAnswer } from '../services/liveQuizService';
 import type { LiveQuizRoom } from '../services/liveQuizService';
 import { saveQuizAttempt } from '../services/progressService';
@@ -13,7 +15,7 @@ import { isInClassTime, loadSchedule } from '../data/schedule';
 import { loadRoster } from '../services/rosterService';
 
 const LiveQuizPlay: React.FC = () => {
-  const { user } = useAuth();
+  const { user, partner } = useAuth();
   const [code, setCode] = useState('');
   const [room, setRoom] = useState<LiveQuizRoom | null>(null);
   const [joined, setJoined] = useState(false);
@@ -23,65 +25,84 @@ const LiveQuizPlay: React.FC = () => {
 
   useEffect(() => {
     if (!joined || !code) return;
-    return subscribeRoom(code, setRoom);
+    return subscribeRoom(code, (nextRoom) => {
+      setRoom(nextRoom);
+      if (nextRoom) setError('');
+    }, {
+      onError: () => setError('การเชื่อมต่อห้องควิซขัดข้อง กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง'),
+    });
   }, [joined, code]);
 
-  // บันทึก quiz attempt ลง progress + sync เข้า K/P/A เมื่อ Live Quiz จบ
-  const savedRef = useRef(false);
+  // บันทึก quiz attempt ลง progress + sync เข้า K/P/A เมื่อ Live Quiz จบ (รองรับโหมดนั่งคู่ partner ด้วย)
+  const savedKeysRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!user || !room || room.state !== 'finished' || savedRef.current) return;
+    if (!user || !room || room.state !== 'finished') return;
     const me = room.players[user.id];
     if (!me) return;
     const answeredCount = Object.keys(me.answers).length;
     // ถ้า join แต่ไม่ตอบเลย ไม่ต้องบันทึก — ป้องกัน bestQuizScore=0 ทับของเก่า
-    if (answeredCount === 0) { savedRef.current = true; return; }
+    if (answeredCount === 0) return;
+
+    const scoringTargets: Student[] = [user, partner]
+      .filter((student): student is Student => isScoreEligibleUser(student))
+      .filter((student, idx, list) => list.findIndex((item) => item.id === student.id) === idx);
+    if (scoringTargets.length === 0) return;
+
     const total = room.questions.length;
     const correct = Object.values(me.answers).filter((a) => a.correct).length;
-    const targetGradeId = room.targetGradeId || getDefaultProgressGradeIdForClassroom(user.classroom);
-    const targetUnitNo = room.targetUnitNo || 1;
-    if (!targetGradeId) return;
-    savedRef.current = true;
-    void saveQuizAttempt(user.id, targetGradeId, targetUnitNo, correct, total, {}).then(async (attempt) => {
-      if (!attempt.saved) {
-        savedRef.current = false;
-        return;
-      }
-      savedRef.current = true;
-      await syncStudentGradesFromProgress({
-        id: user.id,
-        name: user.name,
-        classroom: user.classroom,
-        studentNumber: user.studentNumber,
-      });
-      const subject = targetGradeId.includes('design')
-        ? 'dt'
-        : targetGradeId.startsWith('m') ? 'cs' : 'main';
-      const indicator = getLinkedUnitsForSubject(user.classroom, subject)
-        .find((entry) => entry.units.some((unit) => (
-          unit.gradeId === targetGradeId && unit.unitNo === targetUnitNo
-        )))?.indicator;
-      await recordLearningEvidence({
-        studentId: user.id,
-        studentCode: loadRoster(user.classroom).find((student) => (
-          student.no === Number(user.studentNumber) || student.name === user.name
-        ))?.studentCode,
-        studentName: user.name,
-        classroom: user.classroom,
-        subject,
-        indicatorId: indicator?.id,
-        indicatorCode: indicator?.code,
-        source: 'live-quiz',
-        domain: 'K',
-        title: room.title,
-        detail: `ตอบถูก ${correct} จาก ${total} ข้อ`,
-        score: correct,
-        maxScore: total,
-        inClass: isInClassTime(Date.now(), user.classroom, loadSchedule()),
-        occurredAt: Date.now(),
-        dedupKey: room.code,
+    const occurredAt = Date.now();
+    const schedule = loadSchedule();
+
+    scoringTargets.forEach((student) => {
+      const saveKey = `${room.code}:${student.id}`;
+      if (savedKeysRef.current.has(saveKey)) return;
+      const targetGradeId = room.targetGradeId || getDefaultProgressGradeIdForClassroom(student.classroom);
+      const targetUnitNo = room.targetUnitNo || 1;
+      if (!targetGradeId) return;
+      savedKeysRef.current.add(saveKey);
+      void saveQuizAttempt(student.id, targetGradeId, targetUnitNo, correct, total, {}).then(async (attempt) => {
+        if (!attempt.saved) {
+          savedKeysRef.current.delete(saveKey);
+          return;
+        }
+        await syncStudentGradesFromProgress({
+          id: student.id,
+          name: student.name,
+          classroom: student.classroom,
+          studentNumber: student.studentNumber,
+        });
+        const subject = targetGradeId.includes('design')
+          ? 'dt'
+          : targetGradeId.startsWith('m') ? 'cs' : 'main';
+        const indicator = getLinkedUnitsForSubject(student.classroom, subject)
+          .find((entry) => entry.units.some((unit) => (
+            unit.gradeId === targetGradeId && unit.unitNo === targetUnitNo
+          )))?.indicator;
+        await recordLearningEvidence({
+          studentId: student.id,
+          studentCode: loadRoster(student.classroom).find((entry) => (
+            entry.no === Number(student.studentNumber) || entry.name === student.name
+          ))?.studentCode,
+          studentName: student.name,
+          classroom: student.classroom,
+          subject,
+          indicatorId: indicator?.id,
+          indicatorCode: indicator?.code,
+          source: 'live-quiz',
+          domain: 'K',
+          title: room.title,
+          detail: `ตอบถูก ${correct} จาก ${total} ข้อ`,
+          score: correct,
+          maxScore: total,
+          inClass: isInClassTime(occurredAt, student.classroom, schedule),
+          occurredAt,
+          dedupKey: room.code,
+        });
+      }).catch(() => {
+        savedKeysRef.current.delete(saveKey);
       });
     });
-  }, [room, user]);
+  }, [room, user, partner]);
 
   const handleJoin = async () => {
     if (!user) { setError('ต้อง login ก่อน'); return; }
@@ -105,15 +126,37 @@ const LiveQuizPlay: React.FC = () => {
 
   const handleAnswer = async (roomCode: string, playerId: string, choice: number) => {
     const questionIndex = room?.currentQuestion ?? -1;
+    setError('');
     setPendingAnswer({ questionIndex, choice });
     try {
       const accepted = await submitAnswer(roomCode, playerId, choice);
-      if (!accepted) setPendingAnswer(null);
+      if (!accepted) {
+        setPendingAnswer(null);
+        setError('ไม่สามารถส่งคำตอบได้ในขณะนี้ (อาจหมดเวลาหรือส่งคำตอบไปแล้ว)');
+      }
     } catch {
       setPendingAnswer(null);
       setError('ส่งคำตอบไม่สำเร็จ กรุณาลองอีกครั้ง');
     }
   };
+
+  const renderErrorBanner = () => (error ? (
+    <div
+      role="alert"
+      style={{
+        background: '#fef2f2',
+        border: '1px solid #fecaca',
+        color: '#991b1b',
+        padding: '0.75rem 1rem',
+        borderRadius: 12,
+        fontWeight: 600,
+        margin: '0 auto 1rem',
+        maxWidth: 560,
+      }}
+    >
+      {error}
+    </div>
+  ) : null);
 
   if (!user) {
     return (
@@ -180,7 +223,12 @@ const LiveQuizPlay: React.FC = () => {
   }
 
   if (!room) {
-    return <div className="container section-padding" style={{ paddingTop: '6rem', textAlign: 'center' }}>กำลังเชื่อมต่อ...</div>;
+    return (
+      <div className="container section-padding" style={{ paddingTop: '6rem', textAlign: 'center' }}>
+        {renderErrorBanner()}
+        <p>กำลังเชื่อมต่อ...</p>
+      </div>
+    );
   }
 
   const me = room.players[user.id];
@@ -188,6 +236,7 @@ const LiveQuizPlay: React.FC = () => {
   if (room.state === 'lobby') {
     return (
       <div className="container section-padding" style={{ paddingTop: '6rem', textAlign: 'center' }}>
+        {renderErrorBanner()}
         <h2>{room.title}</h2>
         <div style={{ fontSize: '4rem', margin: '1rem 0' }}>⏳</div>
         <p>กำลังรอครูเริ่มเกม...</p>
@@ -202,11 +251,13 @@ const LiveQuizPlay: React.FC = () => {
     const pendingChoice = pendingAnswer?.questionIndex === room.currentQuestion ? pendingAnswer.choice : null;
     return (
       <div className="container section-padding" style={{ paddingTop: '6rem', maxWidth: 700, textAlign: 'center' }}>
+        {renderErrorBanner()}
         <small>ข้อ {room.currentQuestion + 1} / {room.questions.length}</small>
         <h2 style={{ fontSize: '1.6rem' }}>{q.q}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginTop: 20 }}>
           {q.options.map((opt, i) => {
             const cls = ['#ef4444', '#3b82f6', '#facc15', '#22c55e'][i];
+            const textColor = i === 2 ? '#111827' : 'white';
             const picked = (myAnswer?.choice ?? pendingChoice) === i;
             return (
               <button
@@ -214,10 +265,15 @@ const LiveQuizPlay: React.FC = () => {
                 onClick={() => { if (!myAnswer && pendingChoice === null) void handleAnswer(room.code, user.id, i); }}
                 disabled={!!myAnswer || pendingChoice !== null}
                 style={{
-                  background: cls, color: 'white', padding: '1.5rem',
-                  borderRadius: 14, border: picked ? '4px solid #1f2937' : 'none',
-                   cursor: myAnswer || pendingChoice !== null ? 'default' : 'pointer',
-                  fontSize: '1.2rem', fontWeight: 700, fontFamily: 'inherit',
+                  background: cls,
+                  color: textColor,
+                  padding: '1.5rem',
+                  borderRadius: 14,
+                  border: picked ? '4px solid #1f2937' : (i === 2 ? '2px solid #ca8a04' : 'none'),
+                  cursor: myAnswer || pendingChoice !== null ? 'default' : 'pointer',
+                  fontSize: '1.2rem',
+                  fontWeight: 700,
+                  fontFamily: 'inherit',
                   opacity: myAnswer && !picked ? 0.4 : 1,
                 }}
               >
@@ -238,6 +294,7 @@ const LiveQuizPlay: React.FC = () => {
     const correct = myAnswer?.choice === answerIndex;
     return (
       <div className="container section-padding" style={{ paddingTop: '6rem', textAlign: 'center' }}>
+        {renderErrorBanner()}
         <h1 style={{ fontSize: '3rem' }}>{correct ? '✅' : '❌'}</h1>
         <h2>{correct ? 'ถูกต้อง!' : 'เสียดาย!'}</h2>
         <p>คำตอบที่ถูก: <strong>{Number.isInteger(answerIndex) ? q.options[answerIndex as number] : 'กำลังโหลดเฉลย'}</strong></p>

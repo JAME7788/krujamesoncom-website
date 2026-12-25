@@ -111,6 +111,7 @@ const BombCollectorGame: React.FC = () => {
     freeze: 0,
     speedBoost: 0,
     shield: false,
+    elapsedSec: 0,
   });
 
   const keysPressed = useRef<{ [key: string]: boolean }>({});
@@ -245,6 +246,7 @@ const BombCollectorGame: React.FC = () => {
       freeze: 0,
       speedBoost: 0,
       shield: false,
+      elapsedSec: 0,
     };
     playerRef.current = {
       x: ARENA_WIDTH / 2,
@@ -571,6 +573,9 @@ const BombCollectorGame: React.FC = () => {
     }
 
     lastTimeRef.current = performance.now();
+    let lastDisplayedSec = Math.floor(runStatsRef.current.elapsedSec);
+    let lastDisplayedFreeze = Math.ceil(runStatsRef.current.freeze / 1000);
+    let lastDisplayedSpeed = Math.ceil(runStatsRef.current.speedBoost / 1000);
 
     const loop = (timestamp: number) => {
       const dt = Math.max(0, Math.min(timestamp - lastTimeRef.current, 50)); // cap delta
@@ -578,16 +583,29 @@ const BombCollectorGame: React.FC = () => {
       const dtScale = dt / 16.6667;
       const stats = runStatsRef.current;
 
-      setElapsedTime((prev) => prev + dt / 1000);
+      stats.elapsedSec += dt / 1000;
+      const wholeSec = Math.floor(stats.elapsedSec);
+      if (wholeSec !== lastDisplayedSec) {
+        lastDisplayedSec = wholeSec;
+        setElapsedTime(wholeSec);
+      }
 
-      // 1. Update timers
+      // 1. Update timers (update React state only when displayed integer second changes)
       if (stats.freeze > 0) {
         stats.freeze = Math.max(0, stats.freeze - dt);
-        setFreezeTimer(Math.ceil(stats.freeze / 1000));
+      }
+      const nextFreezeSec = Math.ceil(stats.freeze / 1000);
+      if (nextFreezeSec !== lastDisplayedFreeze) {
+        lastDisplayedFreeze = nextFreezeSec;
+        setFreezeTimer(nextFreezeSec);
       }
       if (stats.speedBoost > 0) {
         stats.speedBoost = Math.max(0, stats.speedBoost - dt);
-        setSpeedBoostTimer(Math.ceil(stats.speedBoost / 1000));
+      }
+      const nextSpeedSec = Math.ceil(stats.speedBoost / 1000);
+      if (nextSpeedSec !== lastDisplayedSpeed) {
+        lastDisplayedSpeed = nextSpeedSec;
+        setSpeedBoostTimer(nextSpeedSec);
       }
 
       // 2. Update player position (frame-rate independent)

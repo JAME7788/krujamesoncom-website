@@ -3,7 +3,7 @@
 // ดึงผลสัมฤทธิ์จริงจากกระดาษเกรด K/P/A → คำนวณค่าเฉลี่ย/SD/ระดับ → ประกอบเอกสาร
 
 import {
-  loadGrades, computeBreakdown, computeGrade, getSubjectsForClassroom, getIndicators,
+  loadGrades, computeBreakdown, computeGrade, getSubjectsForClassroom, getIndicators, getGradingPolicy,
 } from './gradeService';
 import type { Subject } from './gradeService';
 import { loadAllRosters } from './rosterService';
@@ -180,11 +180,14 @@ export const computeResearchData = (classroom: string): ResearchData => {
   const studentsWithScores = new Set<string>();
   const ks: number[] = []; const ps: number[] = []; const as: number[] = []; const exams: number[] = [];
   const collecteds: number[] = [];
+  const e1Pcts: number[] = [];
+  const e2Pcts: number[] = [];
 
   // สะสมคะแนนรายตัวชี้วัด (จุดประสงค์): key = classroom|subject|indicatorId
   const objAcc = new Map<string, { classroom: string; code: string; title: string; sum: number; count: number; max: number }>();
 
   classroomsUsed.forEach((c) => {
+    const policy = getGradingPolicy(c);
     const subjects: Subject[] = getSubjectsForClassroom(c).map((s) => s.id);
     subjects.forEach((subj) => {
       const indicators = getIndicators(c, subj);
@@ -192,13 +195,26 @@ export const computeResearchData = (classroom: string): ResearchData => {
       const rows = loadGrades(c, subj);
       rows.forEach((g) => {
         const b = computeBreakdown(g, c, subj);
-        // นับเฉพาะคนที่มีคะแนน (เคยเรียน/ประเมินแล้ว)
-        if (b.total > 0) {
+        const hasEvaluatedScore = b.total > 0
+          || g.finalExam !== undefined
+          || g.midtermExam !== undefined
+          || Object.values(g.indicators || {}).some((s) => (
+            s.teacherK !== undefined
+            || s.webK !== undefined
+            || s.manualK !== undefined
+            || s.pAssessed
+            || s.aAssessed
+          ));
+        // นับเฉพาะนักเรียนที่ได้รับการประเมินจริง (รวมกรณีได้ 0 คะแนนจริง)
+        if (hasEvaluatedScore) {
+          const normalizedTotal100 = policy.TOTAL > 0 ? (b.total / policy.TOTAL) * 100 : 0;
           studentsWithScores.add(`${c}|${g.studentCode || g.studentNo}`);
-          totals.push(b.total);
+          totals.push(normalizedTotal100);
           grades.push(computeGrade(g, c, subj));
           ks.push(b.k); ps.push(b.p); as.push(b.a); exams.push(b.exam);
           collecteds.push(b.collected);
+          if (policy.COLLECTED > 0) e1Pcts.push((b.collected / policy.COLLECTED) * 100);
+          if (policy.EXAM > 0) e2Pcts.push((b.exam / policy.EXAM) * 100);
           // สะสมรายตัวชี้วัดจาก contributions
           b.contributions.forEach((con) => {
             const key = `${c}|${subj}|${con.indicatorId}`;
@@ -262,9 +278,9 @@ export const computeResearchData = (classroom: string): ResearchData => {
   const activeStudents = inClass.length;
   const totalPopulation = classroomsUsed.reduce((s, c) => s + (rosters[c]?.length || 0), 0);
 
-  // ===== ประสิทธิภาพ E1/E2 (E1 = คะแนนเก็บ/70, E2 = คะแนนสอบ/30) =====
-  const e1 = collecteds.length ? (mean(collecteds) / 70) * 100 : 0;
-  const e2 = exams.length ? (mean(exams) / 30) * 100 : 0;
+  // ===== ประสิทธิภาพ E1/E2 คำนวณตามสัดส่วนจริงของแต่ละระดับชั้น (getGradingPolicy) =====
+  const e1 = e1Pcts.length ? mean(e1Pcts) : 0;
+  const e2 = e2Pcts.length ? mean(e2Pcts) : 0;
 
   // ===== Pre/Post จากประวัติแบบทดสอบ: ครั้งแรก(pre) เทียบครั้งดีสุด(post) ต่อ unit =====
   const pres: number[] = []; const posts: number[] = [];

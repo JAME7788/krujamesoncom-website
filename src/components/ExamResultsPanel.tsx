@@ -32,7 +32,13 @@ const keyFor = (examSetId: string, paperExams: PaperExam[]): AnswerKeyItem[] => 
   const paper = paperExams.find((exam) => exam.id === examSetId);
   if (paper) {
     return paper.keyMasks
-      .map((mask, i) => ({ key: `q${i + 1}`, label: `ข้อ ${i + 1}`, mask, choiceCount: paper.choiceCount }))
+      .map((mask, i) => ({
+        key: `q${i + 1}`,
+        label: `ข้อ ${i + 1}`,
+        mask,
+        choiceCount: paper.choiceCount,
+        points: paper.points[i] ?? 1,
+      }))
       .filter((item) => item.mask > 0);
   }
   const set = getExamSetById(examSetId);
@@ -45,19 +51,21 @@ const ExamGroup: React.FC<{ examSetId: string; attempts: ExamAttempt[]; classroo
   examSetId, attempts, classroom, paperExams,
 }) => {
   const [showItems, setShowItems] = useState(false);
-  const roster = loadRoster(classroom);
-  const rosterNos = new Set(roster.map((s) => s.no));
+  const roster = useMemo(() => loadRoster(classroom), [classroom]);
   const best = useMemo(() => bestAttemptPerStudent(attempts), [attempts]);
   const noOf = (a: ExamAttempt) => a.studentNo ?? Number(a.studentId.split('_')[1]);
   // นับเฉพาะนักเรียนในรายชื่อห้อง (เลขที่ที่อ่านผิดหรือไม่อยู่ในรายชื่อ แยกแสดงต่างหาก)
-  const inRoster = best.filter((a) => rosterNos.has(noOf(a)));
+  const inRoster = useMemo(() => {
+    const rosterNos = new Set(roster.map((s) => s.no));
+    return best.filter((a) => rosterNos.has(noOf(a)));
+  }, [best, roster]);
   const outsideRoster = best.length - inRoster.length;
   const summary = summarizeAttempts(inRoster);
   const isPaper = attempts.some((a) => a.source === 'paper');
   const key = useMemo(() => keyFor(examSetId, paperExams), [examSetId, paperExams]);
   const psych = computePsychometricSummary(inRoster, key);
   const krDesc = describeKr20(psych.kr20);
-  const items = useMemo(() => (showItems ? analyzeItems(best, key) : []), [best, key, showItems]);
+  const items = showItems ? analyzeItems(inRoster, key) : [];
   const countByStudent = new Map<string, number>();
   attempts.forEach((a) => countByStudent.set(a.studentId, (countByStudent.get(a.studentId) || 0) + 1));
   const bestByNo = new Map<number, ExamAttempt>();
@@ -85,12 +93,12 @@ const ExamGroup: React.FC<{ examSetId: string; attempts: ExamAttempt[]; classroo
           <button type="button" className="exam-btn" onClick={() => setShowItems(!showItems)} disabled={!key.length}>
             {showItems ? 'ซ่อนการวิเคราะห์ข้อสอบ' : 'วิเคราะห์ข้อสอบ (p, r, KR-20)'}
           </button>
-          {key.length > 0 && best.length > 0 && (
+          {key.length > 0 && inRoster.length > 0 && (
             <button
               type="button"
               className="exam-btn"
               onClick={() => downloadCsvFile(
-                buildItemAnalysisCsv(attempts[0].examTitle, classroom, best, key, CHOICE_LABELS),
+                buildItemAnalysisCsv(attempts[0].examTitle, classroom, inRoster, key, CHOICE_LABELS),
                 `วิเคราะห์ข้อสอบ_${classroom}_${attempts[0].examTitle.replace(/\s+/g, '_')}.csv`,
               )}
             >
@@ -115,7 +123,7 @@ const ExamGroup: React.FC<{ examSetId: string; attempts: ExamAttempt[]; classroo
                   <td>{item.p.toFixed(2)} <span className="exam-muted">{describeDifficulty(item.p)}</span></td>
                   <td>
                     {item.r === null ? '-' : item.r.toFixed(2)}{' '}
-                    <span className={`exam-pill ${item.r !== null && item.r < 0.2 ? 'bad' : 'good'}`}>{describeDiscrimination(item.r)}</span>
+                    <span className={`exam-pill ${item.r === null ? '' : item.r < 0.2 ? 'bad' : 'good'}`}>{describeDiscrimination(item.r)}</span>
                   </td>
                   <td>
                     {item.choiceCounts.map((count, c) => (
@@ -176,12 +184,18 @@ const ExamResultsPanel: React.FC = () => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       setLoading(true);
-      void Promise.all([fetchExamAttempts(undefined, classroom), fetchPaperExams()]).then(([list, exams]) => {
-        if (cancelled) return;
-        setAttempts(list.filter((a) => a.classroom === classroom));
-        setPaperExams(exams);
-        setLoading(false);
-      });
+      void Promise.all([fetchExamAttempts(undefined, classroom), fetchPaperExams()])
+        .then(([list, exams]) => {
+          if (cancelled) return;
+          setAttempts(list.filter((a) => a.classroom === classroom));
+          setPaperExams(exams);
+        })
+        .catch((error) => {
+          console.warn('ExamResultsPanel fetch failed', error);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
     }, 0);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [classroom, version]);

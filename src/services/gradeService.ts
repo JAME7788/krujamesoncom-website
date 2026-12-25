@@ -1,6 +1,7 @@
 import { requireTeacherGradeAccess } from './teacherGradeAccess';
 import { PersistentSaveQueue } from './persistentSaveQueue';
 import { getGradingPolicy, GRADING_POLICY_VERSION } from './gradingPolicy';
+import { loadGradebookWorkflow } from './gradebookWorkflowService';
 import {
   getActiveGradingPeriod,
   gradingPeriodKey,
@@ -35,6 +36,7 @@ const cleanForFirestore = <T,>(value: T): T => (
 export type Skill = 'พอใช้' | 'ปานกลาง' | 'ดี';
 export type PracticeLevel = 'ดีมาก' | 'ดี' | 'ปานกลาง' | 'พอใช้' | 'ปรับปรุง' | 'ไม่ผ่าน';
 export const PRACTICE_MAX_SCORE = 30;
+export const PRACTICE_PASS_SCORE = 12;
 export const ATTITUDE_MAX_SCORE = 10;
 
 export const getPracticeLevel = (score: number): PracticeLevel => {
@@ -498,7 +500,7 @@ export const updateStudentScore = (
     next.pScore = teacherPScore;
     next.p = patch.p;
     next.practiceLevel = getPracticeLevel(next.pScore);
-    next.practicePassed = next.pScore >= 15;
+    next.practicePassed = next.pScore >= PRACTICE_PASS_SCORE;
   }
   if (patch.a !== undefined) {
     next.teacherA = patch.a;
@@ -594,7 +596,7 @@ export const updatePracticeCriteriaScores = (
     pScore,
     p: skillFromPracticeScore(pScore),
     practiceLevel: getPracticeLevel(pScore),
-    practicePassed: pScore >= 15,
+    practicePassed: pScore >= PRACTICE_PASS_SCORE,
     pAssessed: true,
     updatedAt: Date.now(),
   };
@@ -710,11 +712,17 @@ const legacyAssessmentKey = (classroom: string, subject: Subject = 'main') =>
 const legacyAssessmentScoreKey = (classroom: string, subject: Subject = 'main') =>
   `${ASSESSMENT_SCORE_PREFIX}${classroom}_${subject}`;
 
-const assessmentKey = (classroom: string, subject: Subject = 'main') =>
-  `${ASSESSMENT_PREFIX}${gradingPeriodKey()}_${classroom}_${subject}`;
+const assessmentKey = (
+  classroom: string,
+  subject: Subject = 'main',
+  period: GradingPeriod = getActiveGradingPeriod(),
+) => `${ASSESSMENT_PREFIX}${gradingPeriodKey(period)}_${classroom}_${subject}`;
 
-const assessmentScoreKey = (classroom: string, subject: Subject = 'main') =>
-  `${ASSESSMENT_SCORE_PREFIX}${gradingPeriodKey()}_${classroom}_${subject}`;
+const assessmentScoreKey = (
+  classroom: string,
+  subject: Subject = 'main',
+  period: GradingPeriod = getActiveGradingPeriod(),
+) => `${ASSESSMENT_SCORE_PREFIX}${gradingPeriodKey(period)}_${classroom}_${subject}`;
 
 const legacyGradeDocumentId = (classroom: string, subject: Subject = 'main') => (
   subject === 'main' ? classroom : `${classroom}_${subject}`
@@ -729,17 +737,20 @@ const gradeDocumentId = (
 );
 
 /** เก็บโครงสร้างใบงานนอกเว็บและคะแนนดิบไว้ในเอกสารเดียวกับกระดาษเกรด */
-const syncManualAssessmentData = async (classroom: string, subject: Subject = 'main') => {
+const syncManualAssessmentData = async (
+  classroom: string,
+  subject: Subject = 'main',
+  period: GradingPeriod = getActiveGradingPeriod(),
+) => {
   try {
     if (!db || !import.meta.env.VITE_FIREBASE_PROJECT_ID) return;
-    const period = getActiveGradingPeriod();
     await setDoc(doc(db, 'grades', gradeDocumentId(classroom, subject, period)), cleanForFirestore({
       classroom,
       subject,
       academicYear: period.academicYear,
       term: period.term,
-      manualAssessments: loadManualAssessments(classroom, subject),
-      manualAssessmentScores: loadManualAssessmentScores(classroom, subject),
+      manualAssessments: loadManualAssessments(classroom, subject, period),
+      manualAssessmentScores: loadManualAssessmentScores(classroom, subject, period),
       manualUpdatedAt: Date.now(),
     }), { merge: true });
   } catch (error) {
@@ -748,9 +759,14 @@ const syncManualAssessmentData = async (classroom: string, subject: Subject = 'm
 };
 
 let manualAssessmentSyncQueue: Promise<void> = Promise.resolve();
-const queueManualAssessmentSync = (classroom: string, subject: Subject) => {
+const queueManualAssessmentSync = (
+  classroom: string,
+  subject: Subject,
+  period: GradingPeriod = getActiveGradingPeriod(),
+) => {
+  const capturedPeriod: GradingPeriod = { ...period };
   manualAssessmentSyncQueue = manualAssessmentSyncQueue
-    .then(() => syncManualAssessmentData(classroom, subject));
+    .then(() => syncManualAssessmentData(classroom, subject, capturedPeriod));
 };
 
 const makeAssessmentId = () =>
@@ -761,11 +777,12 @@ const clampManualScore = (score: number, maxScore: number) =>
 
 export const loadManualAssessments = (
   classroom: string,
-  subject: Subject = 'main'
+  subject: Subject = 'main',
+  period: GradingPeriod = getActiveGradingPeriod(),
 ): ManualAssessment[] => {
   try {
-    const raw = localStorage.getItem(assessmentKey(classroom, subject))
-      ?? (isLegacyDefaultPeriod() ? localStorage.getItem(legacyAssessmentKey(classroom, subject)) : null);
+    const raw = localStorage.getItem(assessmentKey(classroom, subject, period))
+      ?? (isLegacyDefaultPeriod(period) ? localStorage.getItem(legacyAssessmentKey(classroom, subject)) : null);
     if (!raw) return [];
     return JSON.parse(raw);
   } catch {
@@ -778,17 +795,23 @@ export const saveManualAssessments = (
   assessments: ManualAssessment[],
   subject: Subject = 'main'
 ) => {
-  localStorage.setItem(assessmentKey(classroom, subject), JSON.stringify(assessments));
-  queueManualAssessmentSync(classroom, subject);
+  const period = getActiveGradingPeriod();
+  try {
+    localStorage.setItem(assessmentKey(classroom, subject, period), JSON.stringify(assessments));
+  } catch (error) {
+    console.warn('saveManualAssessments failed', error);
+  }
+  queueManualAssessmentSync(classroom, subject, period);
 };
 
 export const loadManualAssessmentScores = (
   classroom: string,
-  subject: Subject = 'main'
+  subject: Subject = 'main',
+  period: GradingPeriod = getActiveGradingPeriod(),
 ): ManualAssessmentScores => {
   try {
-    const raw = localStorage.getItem(assessmentScoreKey(classroom, subject))
-      ?? (isLegacyDefaultPeriod() ? localStorage.getItem(legacyAssessmentScoreKey(classroom, subject)) : null);
+    const raw = localStorage.getItem(assessmentScoreKey(classroom, subject, period))
+      ?? (isLegacyDefaultPeriod(period) ? localStorage.getItem(legacyAssessmentScoreKey(classroom, subject)) : null);
     if (!raw) return {};
     return JSON.parse(raw);
   } catch {
@@ -801,8 +824,13 @@ export const saveManualAssessmentScores = (
   scores: ManualAssessmentScores,
   subject: Subject = 'main'
 ) => {
-  localStorage.setItem(assessmentScoreKey(classroom, subject), JSON.stringify(scores));
-  queueManualAssessmentSync(classroom, subject);
+  const period = getActiveGradingPeriod();
+  try {
+    localStorage.setItem(assessmentScoreKey(classroom, subject, period), JSON.stringify(scores));
+  } catch (error) {
+    console.warn('saveManualAssessmentScores failed', error);
+  }
+  queueManualAssessmentSync(classroom, subject, period);
 };
 
 export const createManualAssessment = (
@@ -893,7 +921,7 @@ export const applyManualAssessmentsToGrades = (
   const scores = loadManualAssessmentScores(classroom, subject);
   const grades = loadGrades(classroom, subject);
   const indicators = getIndicators(classroom, subject);
-  if (assessments.length === 0 || grades.length === 0) {
+  if (grades.length === 0) {
     return { studentsUpdated: 0, indicatorsUpdated: 0, assessmentsUsed: assessments.length };
   }
 
@@ -915,13 +943,13 @@ export const applyManualAssessmentsToGrades = (
       const related = byIndicator.get(indicator.id) || [];
       const current = student.indicators[indicator.id] || emptyIndicatorScore(indicator.maxScore);
       if (related.length === 0) {
-        if (current.manualK !== undefined || current.manualPScore !== undefined) {
+        if ((current.manualK || 0) !== 0 || (current.manualPScore || 0) !== 0) {
           const next = { ...current, manualK: 0, manualPScore: 0, updatedAt: Date.now() };
           next.k = next.teacherK !== undefined ? next.teacherK : (next.webK || 0);
           next.pScore = next.teacherPScore !== undefined ? next.teacherPScore : (next.webPScore || 0);
           next.p = skillFromPracticeScore(next.pScore);
           next.practiceLevel = getPracticeLevel(next.pScore);
-          next.practicePassed = next.pScore >= 15;
+          next.practicePassed = next.pScore >= PRACTICE_PASS_SCORE;
           student.indicators[indicator.id] = next;
           indicatorsUpdated += 1;
           changedForStudent = true;
@@ -945,7 +973,7 @@ export const applyManualAssessmentsToGrades = (
         });
 
         if (max <= 0) {
-          if (category === 'k' && next.manualK !== undefined) {
+          if (category === 'k' && (next.manualK || 0) !== 0) {
             next = {
               ...next,
               manualK: 0,
@@ -953,7 +981,7 @@ export const applyManualAssessmentsToGrades = (
             };
             changedForIndicator = true;
           }
-          if (category === 'p' && next.manualPScore !== undefined) {
+          if (category === 'p' && (next.manualPScore || 0) !== 0) {
             const pScore = next.teacherPScore !== undefined ? next.teacherPScore : (next.webPScore || 0);
             next = {
               ...next,
@@ -961,8 +989,8 @@ export const applyManualAssessmentsToGrades = (
               pScore,
               p: skillFromPracticeScore(pScore),
               practiceLevel: getPracticeLevel(pScore),
-              practicePassed: pScore >= 15,
-              pAssessed: true,
+              practicePassed: pScore >= PRACTICE_PASS_SCORE,
+              pAssessed: pScore > 0 || next.teacherPScore !== undefined || Boolean(next.webPScore),
             };
             changedForIndicator = true;
           }
@@ -975,6 +1003,7 @@ export const applyManualAssessmentsToGrades = (
             && next.webK === undefined
             && next.manualK === undefined
             && next.teacherK === undefined
+            && next.k > 0
             ? next.k
             : undefined;
           const teacherK = next.teacherK !== undefined ? next.teacherK : legacyTeacherK;
@@ -1007,7 +1036,7 @@ export const applyManualAssessmentsToGrades = (
             pScore,
             p: skillFromPracticeScore(pScore),
             practiceLevel: getPracticeLevel(pScore),
-            practicePassed: pScore >= 15,
+            practicePassed: pScore >= PRACTICE_PASS_SCORE,
             pAssessed: true,
           };
         }
@@ -1044,8 +1073,24 @@ export const applyPostLessonAssessmentToGrades = (
   assessment: PostLessonAssessmentLike,
   session?: PostLessonSessionLike | null,
   options: { includeDrafts?: boolean } = {},
-): ReturnType<typeof applyPostLessonAssessmentsToGradeRows>['summary'] & { subject: Subject } => {
+): ReturnType<typeof applyPostLessonAssessmentsToGradeRows>['summary'] & { subject: Subject; locked?: boolean } => {
   const subject = (session?.subject || subjectFromClassroom(assessment.classroom)) as Subject;
+  if (loadGradebookWorkflow(assessment.classroom, subject).state === 'finalized') {
+    return {
+      assessmentsRead: 1,
+      assessmentsUsed: 0,
+      skippedDrafts: 0,
+      skippedArchived: 0,
+      skippedNonPostLesson: 0,
+      skippedWithoutSession: 0,
+      skippedWithoutIndicators: 0,
+      studentsUpdated: 0,
+      indicatorsUpdated: 0,
+      entriesUsed: 0,
+      subject,
+      locked: true,
+    };
+  }
   const grades = loadGrades(assessment.classroom, subject);
   const result = applyPostLessonAssessmentsToGradeRows({
     grades,
@@ -1127,7 +1172,11 @@ export const seedUnit1ScoresForAllClasses = (
   return result;
 };
 
-export const initClassroom = (classroom: string, subject: Subject = 'main'): StudentGrade[] => {
+export const initClassroom = (
+  classroom: string,
+  subject: Subject = 'main',
+  options: { syncCloud?: boolean } = {},
+): StudentGrade[] => {
   const roster = loadRoster(classroom);
   const existing = loadGrades(classroom, subject);
   const existingMap = new Map(existing.map((s) => [s.studentCode, s]));
@@ -1152,7 +1201,11 @@ export const initClassroom = (classroom: string, subject: Subject = 'main'): Stu
       updatedAt: Date.now(),
     };
   });
-  saveGrades(classroom, result, subject);
+  if (options.syncCloud === false) {
+    cacheGradesLocally(classroom, result, subject);
+  } else {
+    saveGrades(classroom, result, subject);
+  }
   return result;
 };
 
@@ -1513,16 +1566,24 @@ export const fetchClassroomFromFirebase = async (
         manualAssessmentScores?: ManualAssessmentScores;
       } | undefined;
       if (data?.manualAssessments) {
-        localStorage.setItem(
-          assessmentKey(classroom, subject),
-          JSON.stringify(data.manualAssessments),
-        );
+        try {
+          localStorage.setItem(
+            assessmentKey(classroom, subject, period),
+            JSON.stringify(data.manualAssessments),
+          );
+        } catch (storageErr) {
+          console.warn('cache manualAssessments failed', storageErr);
+        }
       }
       if (data?.manualAssessmentScores) {
-        localStorage.setItem(
-          assessmentScoreKey(classroom, subject),
-          JSON.stringify(data.manualAssessmentScores),
-        );
+        try {
+          localStorage.setItem(
+            assessmentScoreKey(classroom, subject, period),
+            JSON.stringify(data.manualAssessmentScores),
+          );
+        } catch (storageErr) {
+          console.warn('cache manualAssessmentScores failed', storageErr);
+        }
       }
 
       const remoteStudents = data?.students;
@@ -1711,7 +1772,7 @@ const mergeIndicatorForStudent = (
     pScore,
     practiceCriteria: incoming.practiceCriteria || remote.practiceCriteria,
     practiceLevel: getPracticeLevel(pScore),
-    practicePassed: pScore > 0 ? pScore >= 15 : (remote.practicePassed ?? incoming.practicePassed),
+    practicePassed: pScore > 0 ? pScore >= PRACTICE_PASS_SCORE : (remote.practicePassed ?? incoming.practicePassed),
     p: pScore > 0 ? skillFromPracticeScore(pScore) : p,
     teacherA,
     webAScore,
@@ -1732,19 +1793,36 @@ const mergeManualIndicatorForStudent = (
   incoming: IndicatorScore,
 ): IndicatorScore => {
   if (!remote) return incoming;
+  const incomingIsNewer = (incoming.updatedAt || 0) >= (remote.updatedAt || 0);
+  const newer = incomingIsNewer ? incoming : remote;
+  const older = incomingIsNewer ? remote : incoming;
+  const byRecency = <T,>(get: (s: IndicatorScore) => T | undefined): T | undefined => (
+    get(newer) !== undefined ? get(newer) : get(older)
+  );
   const maxK = Math.max(remote.maxK || 0, incoming.maxK || 0, 15);
   const webK = Math.max(remote.webK || 0, incoming.webK || 0);
   const manualK = incoming.manualK ?? remote.manualK ?? 0;
-  const teacherK = pickTeacherEdit(remote.teacherK, remote.teacherKUpdatedAt, incoming.teacherK, incoming.teacherKUpdatedAt, incoming.teacherK ?? remote.teacherK);
+  const teacherK = pickTeacherEdit(
+    remote.teacherK,
+    remote.teacherKUpdatedAt,
+    incoming.teacherK,
+    incoming.teacherKUpdatedAt,
+    byRecency((s) => s.teacherK),
+  );
   const webPScore = Math.max(remote.webPScore || 0, incoming.webPScore || 0);
   const manualPScore = incoming.manualPScore ?? remote.manualPScore ?? 0;
-  const teacherPScore = incoming.teacherPScore ?? remote.teacherPScore;
+  const teacherPScore = byRecency((s) => s.teacherPScore);
   const pScore = teacherPScore !== undefined
     ? teacherPScore
     : Math.min(PRACTICE_MAX_SCORE, webPScore + manualPScore);
+  const teacherA = byRecency((s) => s.teacherA);
+  const webAScore = Math.max(remote.webAScore || 0, incoming.webAScore || 0);
+  const aScore = teacherA === undefined
+    ? webAScore
+    : teacherA ? ATTITUDE_MAX_SCORE : 0;
   return {
-    ...incoming,
     ...remote,
+    ...incoming,
     k: teacherK !== undefined ? teacherK : Math.min(maxK, webK + manualK),
     webK,
     manualK,
@@ -1755,13 +1833,23 @@ const mergeManualIndicatorForStudent = (
     manualPScore,
     teacherPScore,
     pScore,
+    practiceCriteria: incoming.practiceCriteria || remote.practiceCriteria,
     p: skillFromPracticeScore(pScore),
     practiceLevel: getPracticeLevel(pScore),
-    practicePassed: pScore >= 15,
+    practicePassed: pScore >= PRACTICE_PASS_SCORE,
     pAssessed: Boolean(remote.pAssessed || incoming.pAssessed),
-    updatedAt: Date.now(),
+    teacherA,
+    webAScore,
+    aScore,
+    aEvidence: incoming.aEvidence || remote.aEvidence,
+    a: teacherA ?? (aScore >= 6),
+    aAssessed: Boolean(remote.aAssessed || incoming.aAssessed),
+    note: incoming.note ?? remote.note,
+    updatedAt: Math.max(remote.updatedAt || 0, incoming.updatedAt || 0, Date.now()),
   };
 };
+
+export const mergeManualIndicatorForTest = mergeManualIndicatorForStudent;
 
 type ClassroomMergeSource = 'progress' | 'manual';
 
@@ -1770,9 +1858,10 @@ const mergeClassroomGradesToFirebase = async (
   incomingGrades: StudentGrade[],
   subject: Subject = 'main',
   source: ClassroomMergeSource = 'progress',
+  period: GradingPeriod = getActiveGradingPeriod(),
 ): Promise<void> => {
   if (!firebaseAvailable()) throw new Error('Firebase is not configured');
-  const ref = doc(db, 'grades', gradeDocumentId(classroom, subject));
+  const ref = doc(db, 'grades', gradeDocumentId(classroom, subject, period));
 
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(ref);
@@ -1792,12 +1881,7 @@ const mergeClassroomGradesToFirebase = async (
           : mergeIndicatorForStudent(indicators[indicatorId], score);
       });
       const merged: StudentGrade = {
-        ...remote,
-        ...incoming,
-        midtermExam: remote?.midtermExam ?? incoming.midtermExam,
-        finalExam: remote?.finalExam ?? incoming.finalExam,
-        comment: remote?.comment ?? incoming.comment,
-        indicators,
+        ...mergeStudentGradeForTest(remote, { ...incoming, indicators }),
         updatedAt: Date.now(),
       };
       if (index < 0) {
@@ -1811,6 +1895,8 @@ const mergeClassroomGradesToFirebase = async (
     transaction.set(ref, cleanForFirestore({
       classroom,
       subject,
+      academicYear: period.academicYear,
+      term: period.term,
       students: remoteGrades,
       updatedAt: Date.now(),
     }), { merge: true });
@@ -1914,7 +2000,8 @@ export const upsertStudentGradeToFirebase = async (
   subject: Subject = 'main',
 ): Promise<void> => {
   if (!firebaseAvailable()) throw new Error('Firebase is not configured');
-  const docId = gradeDocumentId(classroom, subject);
+  const period = getActiveGradingPeriod();
+  const docId = gradeDocumentId(classroom, subject, period);
   const ref = doc(db, 'grades', docId);
 
   await runTransaction(db, async (transaction) => {
@@ -1934,7 +2021,14 @@ export const upsertStudentGradeToFirebase = async (
       const studentScore = previous ? {
         ...score,
         teacherKUpdatedAt: previous.teacherKUpdatedAt,
-        teacherK: previous.teacherK ?? (previous.teacherKUpdatedAt === undefined && previous.webK === undefined && previous.manualK === undefined ? previous.k : undefined),
+        teacherK: previous.teacherK ?? (
+          previous.teacherKUpdatedAt === undefined
+          && previous.webK === undefined
+          && previous.manualK === undefined
+          && previous.k > 0
+            ? previous.k
+            : undefined
+        ),
         teacherPScore: previous.teacherPScore ?? (previous.webPScore === undefined && previous.manualPScore === undefined && previous.pAssessed
           ? previous.p === 'ดี' ? 30 : previous.p === 'ปานกลาง' ? 20 : 15
           : undefined),
@@ -1958,6 +2052,8 @@ export const upsertStudentGradeToFirebase = async (
     transaction.set(ref, cleanForFirestore({
       classroom,
       subject,
+      academicYear: period.academicYear,
+      term: period.term,
       students,
       updatedAt: Date.now(),
     }), { merge: true });
@@ -2298,6 +2394,7 @@ export const syncFromProgress = (
       && currentScore.webK === undefined
       && currentScore.manualK === undefined
       && currentScore.teacherK === undefined
+      && currentScore.k > 0
       ? currentScore.k
       : undefined;
     const teacherK = currentScore.teacherK !== undefined ? currentScore.teacherK : legacyTeacherK;
@@ -2376,7 +2473,7 @@ export const syncFromProgress = (
       || currentScore.teacherPScore !== teacherPScore
       || currentScore.pScore !== pScore
       || currentScore.practiceLevel !== getPracticeLevel(pScore)
-      || currentScore.practicePassed !== (pScore >= 15)
+      || currentScore.practicePassed !== (pScore >= PRACTICE_PASS_SCORE)
       || currentScore.a !== a
       || currentScore.webAScore !== webAScore
       || currentScore.aScore !== aScore
@@ -2397,7 +2494,7 @@ export const syncFromProgress = (
       teacherPScore,
       pScore,
       practiceLevel: getPracticeLevel(pScore),
-      practicePassed: pScore >= 15,
+      practicePassed: pScore >= PRACTICE_PASS_SCORE,
       a,
       webAScore,
       aScore,

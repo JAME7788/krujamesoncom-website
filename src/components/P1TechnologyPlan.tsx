@@ -221,8 +221,11 @@ const PostTeachingRecord = ({ plan }: { plan: P1LessonPlan }) => {
           .map((item) => Number(item.studentNumber)),
       );
       grades.forEach((student) => {
-        if (manualAttendance.records[student.studentCode] === 'present') {
+        const manualStatus = manualAttendance.records[student.studentCode];
+        if (manualStatus === 'present') {
           presentNumbers.add(student.studentNo);
+        } else if (manualStatus === 'absent' || manualStatus === 'sick') {
+          presentNumbers.delete(student.studentNo);
         }
       });
 
@@ -241,7 +244,7 @@ const PostTeachingRecord = ({ plan }: { plan: P1LessonPlan }) => {
           .filter(([indicatorId]) => indicatorIds.has(indicatorId))
           .map(([, score]) => score);
         return scores.length > 0 && scores.every((score) => (
-          score.k >= 9 && (score.pScore || 0) >= 15 && score.a
+          score.k >= 9 && (score.pScore || 0) >= 12 && score.a
         ));
       }).length;
       const nextSnapshot: LessonRecordSnapshot = {
@@ -761,7 +764,7 @@ const P1TechnologyPlan: React.FC = () => {
               <span>ปลายภาค</span><strong>{p1ScoringPlan.final}</strong><small>ความรู้และการประยุกต์</small>
             </div>
             <div>
-              <span>รวมต่อเทอม</span><strong>100</strong><small>ประถมใช้ปลายภาค 30 คะแนน</small>
+              <span>รวมต่อเทอม</span><strong>{p1ScoringPlan.collected + p1ScoringPlan.midterm + p1ScoringPlan.final}</strong><small>ประถม 35+15=50/เทอม (100/ปี)</small>
             </div>
           </section>
 

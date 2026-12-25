@@ -16,36 +16,52 @@ describe('Digital Curriculum Exam Bank & Exam Service', () => {
     }
   });
 
-  it('มีชุดข้อสอบครบถ้วนทั้ง 25 ชุดตามหลักสูตร', () => {
-    expect(curriculumExamSets.length).toBe(25);
+  it('มีชุดข้อสอบครบถ้วนทั้ง 31 ชุดครอบคลุมทุกชั้น ป.1–ม.3 ตามหลักสูตร', () => {
+    expect(curriculumExamSets.length).toBe(31);
   });
 
-  it('ทุกชุดข้อสอบมีคำถาม ตัวเลือก และคำอธิบายอย่างถูกต้อง', () => {
+  it('ทุกชุดข้อสอบมีคำถาม ตัวเลือก (3–4 ตัวเลือก ไม่ซ้อนทับ) เฉลยกระจาย และคำอธิบายอย่างถูกต้อง', () => {
     curriculumExamSets.forEach((set) => {
       expect(set.totalQuestions).toBeGreaterThan(0);
       expect(set.questions.length).toBe(set.totalQuestions);
       expect(set.grade).toBeDefined();
       expect(set.title).toBeDefined();
 
+      const answerPositions = new Set<number>();
       set.questions.forEach((q) => {
         expect(q.text.length).toBeGreaterThan(0);
         expect(q.options.length).toBeGreaterThanOrEqual(3);
+        expect(q.options.length).toBeLessThanOrEqual(4);
         expect(q.answerIndex).toBeGreaterThanOrEqual(0);
         expect(q.answerIndex).toBeLessThan(q.options.length);
         expect(q.explanation).toBeDefined();
+        answerPositions.add(q.answerIndex);
       });
+      expect(answerPositions.size).toBeGreaterThan(1);
     });
   });
 
-  it('สามารถกรองชุดข้อสอบตามระดับชั้นได้อย่างถูกต้อง', () => {
+  it('สามารถกรองชุดข้อสอบตามระดับชั้นได้อย่างถูกต้องครบทุกชั้น ป.1–ม.3', () => {
     const p1Sets = getExamSetsByGrade('ป.1');
     expect(p1Sets.length).toBe(4);
 
     const p2Sets = getExamSetsByGrade('ป.2');
     expect(p2Sets.length).toBe(4);
 
+    const p3Sets = getExamSetsByGrade('ป.3');
+    expect(p3Sets.length).toBe(2);
+    expect(p3Sets.every((s) => s.grade === 'ป.3')).toBe(true);
+
     const p4Sets = getExamSetsByGrade('ป.4');
     expect(p4Sets.length).toBe(4);
+
+    const p5Sets = getExamSetsByGrade('ป.5');
+    expect(p5Sets.length).toBe(2);
+    expect(p5Sets.every((s) => s.grade === 'ป.5')).toBe(true);
+
+    const p6Sets = getExamSetsByGrade('ป.6');
+    expect(p6Sets.length).toBe(2);
+    expect(p6Sets.every((s) => s.grade === 'ป.6')).toBe(true);
 
     const m1Sets = getExamSetsByGrade('ม.1');
     expect(m1Sets.length).toBe(5);

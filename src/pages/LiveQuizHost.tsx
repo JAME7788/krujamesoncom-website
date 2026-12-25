@@ -1,8 +1,17 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Users, Play, Award, X, Trophy } from 'lucide-react';
 import {
-  createRoom, generateRoomCode, startQuiz, revealAnswer, nextQuestion, closeRoom, subscribeRoom,
+  createRoom,
+  generateRoomCode,
+  startQuiz,
+  revealAnswer,
+  nextQuestion,
+  closeRoom,
+  subscribeRoom,
   subscribeHostRequests,
+  loadActiveHostCode,
+  saveActiveHostCode,
+  clearActiveHostCode,
 } from '../services/liveQuizService';
 import type { LiveQuizRoom, LiveQuizQuestion } from '../services/liveQuizService';
 import { grades as curriculumGrades } from '../data/curriculum';
@@ -14,9 +23,33 @@ import {
 } from '../services/questionBankService';
 import { appAlert } from '../services/appDialogService';
 
+const readInitialHostCode = (): string => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('code')?.replace(/\D/g, '').slice(0, 6);
+    if (fromUrl && fromUrl.length === 6) return fromUrl;
+  } catch {
+    // ignore URL read failure
+  }
+  return loadActiveHostCode();
+};
+
+const syncHostCodeToUrl = (nextCode: string) => {
+  try {
+    const url = new URL(window.location.href);
+    if (nextCode) url.searchParams.set('code', nextCode);
+    else url.searchParams.delete('code');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // ignore history failure
+  }
+};
+
 const LiveQuizHost: React.FC = () => {
   const [room, setRoom] = useState<LiveQuizRoom | null>(null);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState<string>(() => readInitialHostCode());
+  const [hostError, setHostError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState('Live Quiz');
   const [targetGradeId, setTargetGradeId] = useState('');
   const [targetUnitNo, setTargetUnitNo] = useState<number>(1);
@@ -34,8 +67,18 @@ const LiveQuizHost: React.FC = () => {
 
   useEffect(() => {
     if (!code) return;
-    const unsubscribeRoom = subscribeRoom(code, (r) => setRoom(r), { host: true });
-    const unsubscribeRequests = subscribeHostRequests(code);
+    saveActiveHostCode(code);
+    syncHostCodeToUrl(code);
+    const unsubscribeRoom = subscribeRoom(code, (r) => {
+      setRoom(r);
+      if (r) setHostError('');
+    }, {
+      host: true,
+      onError: () => setHostError('การเชื่อมต่อห้อง Live Quiz ขัดข้อง กำลังลองเชื่อมใหม่...'),
+    });
+    const unsubscribeRequests = subscribeHostRequests(code, () => {
+      setHostError('รับคำตอบบางส่วนล่าช้า กรุณาตรวจสอบอินเทอร์เน็ตของเครื่องครู');
+    });
     return () => {
       unsubscribeRoom();
       unsubscribeRequests();
@@ -59,16 +102,54 @@ const LiveQuizHost: React.FC = () => {
 
   const handleCreate = async () => {
     if (questions.length === 0) { appAlert('ต้องมีอย่างน้อย 1 คำถาม'); return; }
-    const c = generateRoomCode();
-    await createRoom({
-      code: c,
-      title,
-      hostId: 'teacher',
-      questions,
-      targetGradeId: targetGradeId || undefined,
-      targetUnitNo: targetGradeId ? targetUnitNo : undefined,
-    });
-    setCode(c);
+    setBusy(true);
+    setHostError('');
+    try {
+      const c = generateRoomCode();
+      await createRoom({
+        code: c,
+        title,
+        hostId: 'teacher',
+        questions,
+        targetGradeId: targetGradeId || undefined,
+        targetUnitNo: targetGradeId ? targetUnitNo : undefined,
+      });
+      setCode(c);
+    } catch (error) {
+      setHostError(error instanceof Error ? error.message : 'สร้างห้อง Live Quiz ไม่สำเร็จ');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCloseOrRestart = async (roomCode: string) => {
+    setBusy(true);
+    setHostError('');
+    try {
+      await closeRoom(roomCode);
+    } catch (error) {
+      console.warn('closeRoom failed', error);
+    } finally {
+      clearActiveHostCode();
+      syncHostCodeToUrl('');
+      setRoom(null);
+      setCode('');
+      recordedRoomRef.current = '';
+      setBusy(false);
+    }
+  };
+
+  const runHostAction = async (action: () => Promise<void>, errorMessage: string) => {
+    if (busy) return;
+    setBusy(true);
+    setHostError('');
+    try {
+      await action();
+    } catch (error) {
+      setHostError(error instanceof Error ? error.message : errorMessage);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const addQuestion = () => setQuestions([...questions, { q: '', options: ['', '', '', ''], answer: 0 }]);
@@ -187,8 +268,9 @@ const LiveQuizHost: React.FC = () => {
           <button onClick={addQuestion} className="btn-secondary">+ เพิ่มคำถาม</button>
 
           <div style={{ marginTop: 20, textAlign: 'center' }}>
-            <button onClick={handleCreate} className="btn-primary" style={{ padding: '14px 32px', fontSize: '1.1rem' }}>
-              <Play size={20} /> สร้าง Quiz Room
+            {hostError && <p role="alert" style={{ color: '#dc2626', fontWeight: 600, marginBottom: 12 }}>{hostError}</p>}
+            <button onClick={() => void handleCreate()} disabled={busy} className="btn-primary" style={{ padding: '14px 32px', fontSize: '1.1rem' }}>
+              <Play size={20} /> {busy ? 'กำลังสร้างห้อง...' : 'สร้าง Quiz Room'}
             </button>
           </div>
         </div>
@@ -219,16 +301,17 @@ const LiveQuizHost: React.FC = () => {
           ))}
         </div>
 
+        {hostError && <p role="alert" style={{ color: '#dc2626', fontWeight: 600, marginBottom: 12 }}>{hostError}</p>}
         <button
-          onClick={() => void startQuiz(room.code)}
-          disabled={Object.keys(room.players).length === 0}
+          onClick={() => void runHostAction(() => startQuiz(room.code), 'เริ่มเกมไม่สำเร็จ')}
+          disabled={busy || Object.keys(room.players).length === 0}
           className="btn-primary"
           style={{ padding: '14px 40px', fontSize: '1.2rem' }}
         >
           <Play size={20} /> เริ่มเลย!
         </button>
         <br />
-        <button onClick={() => { void closeRoom(room.code); setCode(''); }} className="btn-ghost" style={{ marginTop: 12 }}>
+        <button onClick={() => void handleCloseOrRestart(room.code)} disabled={busy} className="btn-ghost" style={{ marginTop: 12 }}>
           ❌ ยกเลิก
         </button>
       </div>
@@ -249,11 +332,12 @@ const LiveQuizHost: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 20 }}>
           {q.options.map((opt, i) => {
             const cls = ['#ef4444', '#3b82f6', '#facc15', '#22c55e'][i];
+            const textColor = i === 2 ? '#111827' : 'white';
             const isCorrect = room.state === 'reveal' && i === (room.revealedAnswer ?? q.answer);
             const count = Object.values(room.players).filter(p => p.answers[room.currentQuestion]?.choice === i).length;
             return (
               <div key={i} style={{
-                background: cls, color: 'white', padding: '1.5rem',
+                background: cls, color: textColor, padding: '1.5rem',
                 borderRadius: 14, position: 'relative',
                 opacity: room.state === 'reveal' && !isCorrect ? 0.4 : 1,
                 outline: isCorrect ? '4px solid #22c55e' : 'none',
@@ -275,13 +359,15 @@ const LiveQuizHost: React.FC = () => {
           <strong>{answered} / {Object.keys(room.players).length}</strong> ตอบแล้ว
         </div>
 
+        {hostError && <p role="alert" style={{ color: '#dc2626', fontWeight: 600, textAlign: 'center', marginBottom: 12 }}>{hostError}</p>}
+
         <div style={{ textAlign: 'center' }}>
           {room.state === 'question' ? (
-            <button onClick={() => void revealAnswer(room.code)} className="btn-primary" style={{ padding: '12px 32px' }}>
+            <button onClick={() => void runHostAction(() => revealAnswer(room.code), 'เฉลยคำตอบไม่สำเร็จ')} disabled={busy} className="btn-primary" style={{ padding: '12px 32px' }}>
               <Award size={16} /> เฉลย
             </button>
           ) : (
-            <button onClick={() => void nextQuestion(room.code)} className="btn-primary" style={{ padding: '12px 32px' }}>
+            <button onClick={() => void runHostAction(() => nextQuestion(room.code), 'ไปข้อต่อไปไม่สำเร็จ')} disabled={busy} className="btn-primary" style={{ padding: '12px 32px' }}>
               {room.currentQuestion + 1 < room.questions.length ? 'ข้อต่อไป →' : '🏆 ดูผลสุดท้าย'}
             </button>
           )}
@@ -311,7 +397,7 @@ const LiveQuizHost: React.FC = () => {
           </div>
         ))}
       </div>
-      <button onClick={() => { void closeRoom(room.code); setCode(''); }} className="btn-secondary" style={{ marginTop: 20 }}>
+      <button onClick={() => void handleCloseOrRestart(room.code)} disabled={busy} className="btn-secondary" style={{ marginTop: 20 }}>
         เริ่มเกมใหม่
       </button>
     </div>

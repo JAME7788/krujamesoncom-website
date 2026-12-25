@@ -115,10 +115,12 @@ export const submitExitTicket = async (
   const nextLocal = [ticket, ...local.filter((t) => t.id !== id)];
   cacheLocalExitTickets(nextLocal);
 
+  const cleanForFirestore = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
   // 2. Save Firebase if available
   if (firebaseAvailable()) {
     try {
-      await setDoc(doc(db, COLLECTION, id), ticket, { merge: true });
+      await setDoc(doc(db, COLLECTION, id), cleanForFirestore(ticket), { merge: true });
     } catch (err) {
       console.warn('Firebase setDoc exitTicket error:', err);
     }

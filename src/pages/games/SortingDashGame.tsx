@@ -122,6 +122,7 @@ const SortingDashGame: React.FC = () => {
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [lives, setLives] = useState(3);
+  const [started, setStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [currentItem, setCurrentItem] = useState<SortItem>(currentTheme.items[0]);
   const [timeRemaining, setTimeRemaining] = useState(2.5); // seconds
@@ -140,7 +141,7 @@ const SortingDashGame: React.FC = () => {
     return pool[Math.floor(Math.random() * pool.length)] || theme.items[0];
   }, []);
 
-  const resetGame = useCallback((idx = themeIndex) => {
+  const resetGame = useCallback((idx = themeIndex, autoStart = false) => {
     timers.clear();
     livesRef.current = 3;
     endedRef.current = false;
@@ -152,6 +153,7 @@ const SortingDashGame: React.FC = () => {
     setCombo(0);
     setMaxCombo(0);
     setLives(3);
+    setStarted(autoStart);
     setGameOver(false);
     setCardOffset(0);
     setHighlightBin(null);
@@ -179,7 +181,7 @@ const SortingDashGame: React.FC = () => {
 
   // Handle Sort Action (Left or Right)
   const handleSort = useCallback((choice: 'left' | 'right') => {
-    if (endedRef.current || answerLockedRef.current) return;
+    if (!started || endedRef.current || answerLockedRef.current) return;
     answerLockedRef.current = true;
     timers.clear();
 
@@ -209,12 +211,13 @@ const SortingDashGame: React.FC = () => {
     setCurrentItem((prev) => pickNextItem(currentTheme, prev.id));
     setCardOffset(choice === 'left' ? -80 : 80);
     timers.schedule(() => setCardOffset(0), 120);
-  }, [currentItem, combo, score, currentTheme, pickNextItem, missItem, timers]);
+  }, [started, currentItem, combo, score, currentTheme, pickNextItem, missItem, timers]);
 
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || (e.target instanceof HTMLElement && e.target.closest('input, select, textarea, [contenteditable="true"]'))) return;
+      if (!started || e.repeat || (e.target instanceof HTMLElement && e.target.closest('input, select, textarea, [contenteditable="true"]'))) return;
+      if (document.querySelector('dialog[open], .glc-overlay')) return;
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         handleSort('left');
@@ -225,12 +228,14 @@ const SortingDashGame: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSort]);
+  }, [handleSort, started]);
 
   const tick = useEffectEvent(() => {
-    if (endedRef.current) return;
-    // Reading a lesson must not spend the player's decision time.
-    if (document.querySelector('dialog[open]')) {
+    if (!started || endedRef.current) return;
+    // Reading a lesson modal or opening the theme dropdown must not spend the player's decision time.
+    const modalOpen = Boolean(document.querySelector('dialog[open], .glc-overlay'));
+    const selectFocused = document.activeElement?.tagName === 'SELECT';
+    if (modalOpen || selectFocused) {
       deadlineRef.current = performance.now() + timeRemaining * 1000;
       return;
     }
@@ -247,11 +252,11 @@ const SortingDashGame: React.FC = () => {
   });
 
   useEffect(() => {
-    if (gameOver) return;
+    if (!started || gameOver) return;
     deadlineRef.current = performance.now() + 2500;
     const timer = setInterval(tick, 50);
     return () => clearInterval(timer);
-  }, [gameOver]);
+  }, [gameOver, started]);
 
   return (
     <div className="sorting-dash-wrap">
@@ -319,17 +324,37 @@ const SortingDashGame: React.FC = () => {
               '--dash-card-offset': `${cardOffset}px`,
             } as React.CSSProperties}
           >
-            <span className="dash-card-emoji">{currentItem.emoji}</span>
-            <span className="dash-card-text">{currentItem.name}</span>
+            {!started ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem', textAlign: 'center', padding: '0.5rem' }}>
+                <span className="dash-card-emoji">{currentTheme.leftEmoji}⚡{currentTheme.rightEmoji}</span>
+                <span className="dash-card-text">พร้อมคัดแยกแล้วหรือยัง?</span>
+                <small style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+                  อ่านบทเรียนหรือเลือกหมวดหมู่ก่อนเริ่ม — เวลายังไม่เดินจนกว่าจะกดเริ่ม
+                </small>
+                <button
+                  type="button"
+                  className="cyber-modal-btn"
+                  onClick={() => resetGame(themeIndex, true)}
+                  style={{ marginTop: '0.25rem' }}
+                >
+                  ▶ เริ่มเกมคัดแยกด่วน
+                </button>
+              </div>
+            ) : (
+              <>
+                <span className="dash-card-emoji">{currentItem.emoji}</span>
+                <span className="dash-card-text">{currentItem.name}</span>
 
-            {/* Decision Timer Bar */}
-            <div
-              className="dash-timer-bar"
-              style={{
-                width: `${(timeRemaining / 2.5) * 100}%`,
-                background: timeRemaining > 1.0 ? '#eab308' : '#ef4444',
-              }}
-            />
+                {/* Decision Timer Bar */}
+                <div
+                  className="dash-timer-bar"
+                  style={{
+                    width: `${(timeRemaining / 2.5) * 100}%`,
+                    background: timeRemaining > 1.0 ? '#eab308' : '#ef4444',
+                  }}
+                />
+              </>
+            )}
           </div>
 
           {/* Right Bin */}
@@ -376,7 +401,7 @@ const SortingDashGame: React.FC = () => {
                 <button
                   type="button"
                   className="cyber-modal-btn"
-                  onClick={() => resetGame()}
+                  onClick={() => resetGame(themeIndex, true)}
                 >
                   <RotateCcw size={16} style={{ display: 'inline', marginRight: 4 }} /> เล่นใหม่อีกครั้ง
                 </button>

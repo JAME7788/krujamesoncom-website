@@ -1,7 +1,7 @@
 // 🔊 ระบบเสียงเกมแบบ Singleton AudioContext — ป้องกันอาการกระตุกและ AudioContext เต็มลิมิตเบราว์เซอร์
-// ใช้ AudioContext ตัวเดียวร่วมกันทั้งแอป พร้อมระบบเปิด/ปิดเสียงที่จำค่าได้
+// ใช้ AudioContext ตัวเดียวร่วมกันทั้งแอป พร้อมระบบเปิด/ปิดเสียงที่เชื่อมคีย์เดียวกับปุ่มปิดเสียงหน้า /games
 
-const MUTE_STORAGE_KEY = 'krujames_game_audio_muted_v1';
+import { isSfxMuted, setSfxMuted } from './celebrate';
 
 let sharedAudioContext: AudioContext | null = null;
 
@@ -26,19 +26,11 @@ function getSharedAudioContext(): AudioContext | null {
 }
 
 export function isGameAudioMuted(): boolean {
-  try {
-    return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return isSfxMuted();
 }
 
 export function setGameAudioMuted(muted: boolean): void {
-  try {
-    localStorage.setItem(MUTE_STORAGE_KEY, muted ? '1' : '0');
-  } catch {
-    // ignore storage errors
-  }
+  setSfxMuted(muted);
 }
 
 export function playGameTone(

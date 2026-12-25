@@ -10,9 +10,13 @@ import { students2569 as defaultRoster } from '../data/students2569';
 import type { StudentInfo } from '../data/students2569';
 import { db } from './firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { isVerifiedAdminAuthed } from './authAdmin';
 
 const KEY = 'krujames_roster_overrides_v1';
-const ROSTER_DOC = doc(db, 'settings', 'rosters2569');
+const firebaseAvailable = (): boolean => {
+  try { return Boolean(db && import.meta.env.VITE_FIREBASE_PROJECT_ID); } catch { return false; }
+};
+const getRosterDoc = () => doc(db, 'settings', 'rosters2569');
 
 interface RosterOverrides {
   // classroom → list ทั้งหมด (override สมบูรณ์ ของห้องนั้น)
@@ -118,10 +122,10 @@ const persistRostersToFirebase = async (
   const isTest = Boolean(
     (globalThis as unknown as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV === 'test'
   );
-  if (isTest) {
+  if (isTest || !firebaseAvailable()) {
     return;
   }
-  await setDoc(ROSTER_DOC, {
+  await setDoc(getRosterDoc(), {
     classrooms,
     academicYear: '2569',
     updatedAt: Date.now(),
@@ -135,8 +139,9 @@ const commitOverrides = async (data: RosterOverrides): Promise<void> => {
 
 /** ดึงรายชื่อกลางจาก Firebase ลง cache ของเครื่อง เพื่อให้ Login/Admin ใช้ชุดเดียวกัน */
 export const fetchRostersFromFirebase = async (): Promise<Record<string, StudentInfo[]>> => {
+  if (!firebaseAvailable()) return loadAllRosters();
   try {
-    const snap = await getDoc(ROSTER_DOC);
+    const snap = await getDoc(getRosterDoc());
     if (snap.exists()) {
       const remote = normalizeRosters(snap.data().classrooms);
       if (Object.keys(remote).length > 0) {
@@ -144,7 +149,9 @@ export const fetchRostersFromFirebase = async (): Promise<Record<string, Student
         return loadAllRosters();
       }
     }
-    await persistRostersToFirebase();
+    if (isVerifiedAdminAuthed()) {
+      await persistRostersToFirebase();
+    }
   } catch (error) {
     console.warn('fetch rosters from Firebase failed, using local roster', error);
   }
@@ -233,16 +240,23 @@ export const syncAllRostersWithOfficialDmc2569 = async (): Promise<{
   syncedCount: number;
   totalStudents: number;
   rosters: Record<string, StudentInfo[]>;
+  cloudSynced: boolean;
+  cloudError?: string;
 }> => {
   try {
     localStorage.removeItem(KEY);
   } catch {
     // ignore
   }
+  let cloudSynced = false;
+  let cloudError: string | undefined;
   try {
     await persistRostersToFirebase(defaultRoster);
-  } catch {
-    // offline / test environment
+    cloudSynced = true;
+  } catch (error) {
+    cloudSynced = false;
+    cloudError = error instanceof Error ? error.message : String(error);
+    console.warn('syncAllRostersWithOfficialDmc2569 cloud sync failed:', error);
   }
   const rosters = loadAllRosters();
   let totalStudents = 0;
@@ -253,6 +267,8 @@ export const syncAllRostersWithOfficialDmc2569 = async (): Promise<{
     syncedCount: Object.keys(rosters).length,
     totalStudents,
     rosters,
+    cloudSynced,
+    ...(cloudError ? { cloudError } : {}),
   };
 };
 

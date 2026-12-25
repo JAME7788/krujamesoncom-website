@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useGameProgress } from '../../hooks/useGameProgress';
 import { useGameTimers } from '../../hooks/useGameTimers';
+import { playGameTone } from '../../utils/gameAudio';
 import { sfxCorrect, sfxCoin } from '../../utils/gameSounds';
 import GameLearnCard from '../../components/GameLearnCard';
 import './GameStyles.css';
@@ -154,52 +155,19 @@ const PCBuilderGame: React.FC = () => {
 
   const currentStage = STAGES[currentStageIndex];
 
-  // Sound effects helper
+  // Sound effects helper (uses singleton AudioContext & respects unified mute setting)
   const playSnapTone = useCallback(() => {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.1);
-      gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.1);
-      osc.onended = () => { void ctx.close(); };
-    } catch {
-      // Ignore
-    }
+    playGameTone(440, 0.1, 'sine', 0.15, 880);
   }, []);
 
   const playStartupChime = useCallback(() => {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.1);
-        gain.gain.setValueAtTime(0.12, ctx.currentTime + idx * 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.1 + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.1);
-        osc.stop(ctx.currentTime + idx * 0.1 + 0.36);
-        if (idx === notes.length - 1) osc.onended = () => { void ctx.close(); };
-      });
-    } catch {
-      // Ignore
-    }
-  }, []);
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      timers.schedule(() => {
+        playGameTone(freq, 0.32, 'triangle', 0.12);
+      }, idx * 100);
+    });
+  }, [timers]);
 
   // Check if current stage is completely assembled
   const isStageComplete = useCallback(() => {

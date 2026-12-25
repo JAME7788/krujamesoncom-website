@@ -498,10 +498,13 @@ const InteractiveWorksheetBuilder: React.FC<InteractiveWorksheetBuilderProps> = 
                               className="cb-icon-btn danger"
                               onClick={() => {
                                 const nextOpts = item.options.filter((_, i) => i !== oIdx);
+                                const nextCorrect = oIdx < item.correctIndex
+                                  ? item.correctIndex - 1
+                                  : Math.max(0, Math.min(item.correctIndex, nextOpts.length - 1));
                                 updateItem(idx, {
                                   ...item,
                                   options: nextOpts,
-                                  correctIndex: Math.min(item.correctIndex, nextOpts.length - 1),
+                                  correctIndex: nextCorrect,
                                 });
                               }}
                             >
@@ -547,6 +550,28 @@ const InteractiveWorksheetBuilder: React.FC<InteractiveWorksheetBuilderProps> = 
                               {sIdx === 0 ? 'ขั้นที่ 1 (ตั้งต้น)' : `↳ ถามต่อขั้นที่ ${sIdx + 1}`}
                             </strong>
                             <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+                              <select
+                                value={step.kind}
+                                onChange={(e) => {
+                                  const nextKind = e.target.value as 'choice' | 'short_answer';
+                                  const nextSteps = item.steps.map((st, i) => (
+                                    i === sIdx
+                                      ? {
+                                        ...st,
+                                        kind: nextKind,
+                                        options: nextKind === 'choice' ? (st.options?.length ? st.options : ['คำตอบที่ถูก', 'คำตอบลวง']) : st.options,
+                                        correctIndex: nextKind === 'choice' ? (st.correctIndex ?? 0) : st.correctIndex,
+                                        acceptedAnswers: nextKind === 'short_answer' ? (st.acceptedAnswers ?? []) : st.acceptedAnswers,
+                                      }
+                                      : st
+                                  ));
+                                  updateItem(idx, { ...item, steps: nextSteps });
+                                }}
+                                style={{ padding: '2px 6px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: '0.74rem' }}
+                              >
+                                <option value="choice">ตัวเลือก</option>
+                                <option value="short_answer">เติมคำ</option>
+                              </select>
                               <select
                                 value={step.domain}
                                 onChange={(e) => {
@@ -627,19 +652,69 @@ const InteractiveWorksheetBuilder: React.FC<InteractiveWorksheetBuilderProps> = 
                               ))}
                             </div>
                           )}
+                          {step.kind === 'short_answer' && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              <input
+                                type="text"
+                                value={(step.acceptedAnswers || []).join(', ')}
+                                onChange={(e) => {
+                                  const nextSteps = item.steps.map((st, i) =>
+                                    i === sIdx
+                                      ? { ...st, acceptedAnswers: e.target.value.split(',').map((s) => s.trim()) }
+                                      : st,
+                                  );
+                                  updateItem(idx, { ...item, steps: nextSteps });
+                                }}
+                                onBlur={() => {
+                                  const nextSteps = item.steps.map((st, i) =>
+                                    i === sIdx
+                                      ? { ...st, acceptedAnswers: (st.acceptedAnswers || []).map((s) => s.trim()).filter(Boolean) }
+                                      : st,
+                                  );
+                                  updateItem(idx, { ...item, steps: nextSteps });
+                                }}
+                                placeholder="คำตอบที่ถูก (คั่นด้วยจุลภาค ,)"
+                                style={{ width: '100%', padding: '4px 7px', borderRadius: 6, border: '1px solid #e2e8f0', fontSize: '0.8rem', boxSizing: 'border-box' }}
+                              />
+                              <input
+                                type="text"
+                                value={(step.acceptedKeywords || []).join(', ')}
+                                onChange={(e) => {
+                                  const nextSteps = item.steps.map((st, i) =>
+                                    i === sIdx
+                                      ? { ...st, acceptedKeywords: e.target.value.split(',').map((s) => s.trim()) }
+                                      : st,
+                                  );
+                                  updateItem(idx, { ...item, steps: nextSteps });
+                                }}
+                                onBlur={() => {
+                                  const nextSteps = item.steps.map((st, i) =>
+                                    i === sIdx
+                                      ? { ...st, acceptedKeywords: (st.acceptedKeywords || []).map((s) => s.trim()).filter(Boolean) }
+                                      : st,
+                                  );
+                                  updateItem(idx, { ...item, steps: nextSteps });
+                                }}
+                                placeholder="คำสำคัญ (คั่นด้วยจุลภาค ,)"
+                                style={{ width: '100%', padding: '4px 7px', borderRadius: 6, border: '1px solid #e2e8f0', fontSize: '0.78rem', boxSizing: 'border-box' }}
+                              />
+                            </div>
+                          )}
                         </div>
                       ))}
                       <button
                         type="button"
                         className="btn-secondary"
                         style={{ alignSelf: 'flex-start', fontSize: '0.76rem', padding: '4px 10px' }}
-                        onClick={() =>
+                        onClick={() => {
+                          let nextNo = item.steps.length + 1;
+                          while (item.steps.some((st) => st.id === `s${nextNo}`)) nextNo += 1;
                           updateItem(idx, {
                             ...item,
                             steps: [
                               ...item.steps,
                               {
-                                id: `s${item.steps.length + 1}`,
+                                id: `s${nextNo}`,
                                 kind: 'choice',
                                 domain: 'k',
                                 points: 1,
@@ -648,8 +723,8 @@ const InteractiveWorksheetBuilder: React.FC<InteractiveWorksheetBuilderProps> = 
                                 correctIndex: 0,
                               },
                             ],
-                          })
-                        }
+                          });
+                        }}
                       >
                         <Plus size={12} /> เพิ่มคำถามต่ออีกขั้น
                       </button>
@@ -849,8 +924,13 @@ const InteractiveWorksheetBuilder: React.FC<InteractiveWorksheetBuilderProps> = 
                             ...item,
                             acceptedAnswers: e.target.value
                               .split(',')
-                              .map((s) => s.trim())
-                              .filter(Boolean),
+                              .map((s) => s.trim()),
+                          })
+                        }
+                        onBlur={() =>
+                          updateItem(idx, {
+                            ...item,
+                            acceptedAnswers: (item.acceptedAnswers || []).map((s) => s.trim()).filter(Boolean),
                           })
                         }
                         placeholder="คำตอบที่ถูก (คั่นด้วยจุลภาค , เช่น print, input)"
@@ -864,8 +944,13 @@ const InteractiveWorksheetBuilder: React.FC<InteractiveWorksheetBuilderProps> = 
                             ...item,
                             acceptedKeywords: e.target.value
                               .split(',')
-                              .map((s) => s.trim())
-                              .filter(Boolean),
+                              .map((s) => s.trim()),
+                          })
+                        }
+                        onBlur={() =>
+                          updateItem(idx, {
+                            ...item,
+                            acceptedKeywords: (item.acceptedKeywords || []).map((s) => s.trim()).filter(Boolean),
                           })
                         }
                         placeholder="คำสำคัญ (ถ้าต้องการตรวจแบบมีคำสำคัญ คั่นด้วย ,)"

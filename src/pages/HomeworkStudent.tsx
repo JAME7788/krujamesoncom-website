@@ -63,7 +63,9 @@ const WORKSTATION_OPTIONS = [
 ];
 
 const HomeworkStudent: React.FC = () => {
-  const { user } = useAuth();
+  const { user, partner } = useAuth();
+  const scoringPartner =
+    partner && user && partner.id !== user.id && isScoreEligibleUser(partner) ? partner : null;
   const location = useLocation();
   const [selected, setSelected] = useState<Assignment | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>(() =>
@@ -543,16 +545,19 @@ const HomeworkStudent: React.FC = () => {
     if (!selected || !user) return;
     setSyncing(true);
     try {
-      await submitWork({
-        assignmentId: selected.id,
-        studentId: user.id,
-        studentName: user.name,
-        classroom: user.classroom,
-        studentNo: parseInt(user.studentNumber),
-        contentData: encodedData,
-        submissionMethod: 'interactive_worksheet',
-        comment: summaryComment,
-      });
+      const submitters = [user, ...(scoringPartner ? [scoringPartner] : [])];
+      for (const participant of submitters) {
+        await submitWork({
+          assignmentId: selected.id,
+          studentId: participant.id,
+          studentName: participant.name,
+          classroom: participant.classroom,
+          studentNo: parseInt(participant.studentNumber),
+          contentData: encodedData,
+          submissionMethod: 'interactive_worksheet',
+          comment: summaryComment,
+        });
+      }
       setDataVersion((version) => version + 1);
     } catch (error: unknown) {
       console.error(error);
@@ -572,14 +577,15 @@ const HomeworkStudent: React.FC = () => {
     let finalMimeType = attachmentMimeType;
     let finalMethod: SubmissionMethod = submissionMethod;
 
-    // หากนักเรียนวาดภาพบนกระดานไว้แล้วกด "ส่งงาน" ทันที ให้บันทึกภาพจากกระดานอัตโนมัติ
-    if (submitModeTab === 'canvas_draw' && hasCanvasStrokes && !finalContentData && !finalUrl) {
+    // หากนักเรียนวาดภาพใหม่บนกระดานแล้วกด "ส่งงาน" ให้บันทึกภาพจากกระดานทับภาพเดิมเสมอ
+    if (submitModeTab === 'canvas_draw' && hasCanvasStrokes) {
       const savedCanvas = await saveCanvasToAttachment();
       if (savedCanvas) {
         finalContentData = savedCanvas.dataUrl;
-        if (savedCanvas.contentUrl && !isDirectPortalSubmissionUrl(savedCanvas.contentUrl)) {
-          finalUrl = savedCanvas.contentUrl;
-        }
+        finalUrl =
+          savedCanvas.contentUrl && !isDirectPortalSubmissionUrl(savedCanvas.contentUrl)
+            ? savedCanvas.contentUrl
+            : '';
         finalFileName = savedCanvas.fileName;
         finalMimeType = 'image/jpeg';
         finalMethod = 'canvas_drawing';
@@ -626,24 +632,28 @@ const HomeworkStudent: React.FC = () => {
 
     setSyncing(true);
     try {
-      await submitWork({
-        assignmentId: selected.id,
-        studentId: user.id,
-        studentName: user.name,
-        classroom: user.classroom,
-        studentNo: parseInt(user.studentNumber),
-        contentUrl: finalUrl,
-        contentData: finalContentData || undefined,
-        attachmentFileName: finalFileName || undefined,
-        attachmentMimeType: finalMimeType || undefined,
-        workstationNo: finalWorkstation || undefined,
-        submissionMethod: finalMethod,
-        comment: finalComment,
-        designThinkingSteps: dtSteps,
-      });
+      const submitters = [user, ...(scoringPartner ? [scoringPartner] : [])];
+      for (const participant of submitters) {
+        await submitWork({
+          assignmentId: selected.id,
+          studentId: participant.id,
+          studentName: participant.name,
+          classroom: participant.classroom,
+          studentNo: parseInt(participant.studentNumber),
+          contentUrl: finalUrl,
+          contentData: finalContentData || undefined,
+          attachmentFileName: finalFileName || undefined,
+          attachmentMimeType: finalMimeType || undefined,
+          workstationNo: finalWorkstation || undefined,
+          submissionMethod: finalMethod,
+          comment: finalComment,
+          designThinkingSteps: dtSteps,
+        });
+      }
 
       setDataVersion((version) => version + 1);
-      appAlert('ส่งงานสำเร็จเรียบร้อยแล้ว! 📋 ชิ้นงานถูกส่งให้คุณครูแล้ว อยู่ในสถานะ "รอคุณครูตรวจและให้คะแนน" ครับ');
+      const pairNote = scoringPartner ? ` (บันทึกส่งให้ทั้ง ${user.name} และ ${scoringPartner.name})` : '';
+      appAlert(`ส่งงานสำเร็จเรียบร้อยแล้ว!${pairNote} 📋 ชิ้นงานถูกส่งให้คุณครูแล้ว อยู่ในสถานะ "รอคุณครูตรวจและให้คะแนน" ครับ`);
       closeSubmission();
     } catch (error: unknown) {
       console.error(error);

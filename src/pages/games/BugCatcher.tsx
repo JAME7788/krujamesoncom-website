@@ -1,6 +1,7 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Play, Trophy, Heart, Clock } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useGameProgress } from '../../hooks/useGameProgress';
 import { useGameTimers } from '../../hooks/useGameTimers';
 import './GameStyles.css';
@@ -14,7 +15,18 @@ interface Bug {
   born: number;
 }
 
+const readBugBestScore = (key: string): number => {
+  try {
+    const parsed = parseInt(localStorage.getItem(key) || '0', 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+};
+
 const BugCatcher: React.FC = () => {
+  const { user } = useAuth();
+  const bestScoreKey = `kj_bug_best_${user?.id || 'guest'}`;
   const timers = useGameTimers();
   const activeBugs = useRef(new Set<number>());
   const livesRef = useRef(3);
@@ -25,7 +37,13 @@ const BugCatcher: React.FC = () => {
   const [running, setRunning] = useState(false);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
-  const [bestScore, setBestScore] = useState(() => parseInt(localStorage.getItem('kj_bug_best') || '0'));
+  const [bestScoreState, setBestScoreState] = useState(() => ({
+    key: bestScoreKey,
+    value: readBugBestScore(bestScoreKey),
+  }));
+  const bestScore = bestScoreState.key === bestScoreKey
+    ? bestScoreState.value
+    : readBugBestScore(bestScoreKey);
   const [particles, setParticles] = useState<{ id: number; x: number; y: number; emoji: string; ts: number }[]>([]);
   const arenaRef = useRef<HTMLDivElement>(null);
   const runningRef = useRef(running);
@@ -61,15 +79,16 @@ const BugCatcher: React.FC = () => {
     activeBugs.current.clear();
     setRunning(false);
     const finalScore = scoreRef.current;
-    setBestScore((currentBest) => {
+    setBestScoreState((current) => {
+      const currentBest = current.key === bestScoreKey ? current.value : readBugBestScore(bestScoreKey);
       if (finalScore > currentBest) {
-        try { localStorage.setItem('kj_bug_best', String(finalScore)); } catch { /* Storage may be unavailable. */ }
-        return finalScore;
+        try { localStorage.setItem(bestScoreKey, String(finalScore)); } catch { /* Storage may be unavailable. */ }
+        return { key: bestScoreKey, value: finalScore };
       }
-      return currentBest;
+      return { key: bestScoreKey, value: currentBest };
     });
     if (finalScore > 0) void recordGame(finalScore);
-  }, [recordGame, timers]);
+  }, [bestScoreKey, recordGame, timers]);
 
   const loseLife = useCallback(() => {
     livesRef.current = Math.max(0, livesRef.current - 1);

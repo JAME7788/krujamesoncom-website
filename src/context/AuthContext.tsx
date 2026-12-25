@@ -11,6 +11,16 @@ import {
   type PortalUserIdentity,
 } from '../services/userAccessService';
 import { appAlert } from '../services/appDialogService';
+import {
+  adminLogout,
+  getAdminSession,
+  getVerifiedAdminSession,
+  isVerifiedAdminAuthed,
+  subscribeAdminAuthChange,
+  validateAdminSession,
+  type AdminSession,
+} from '../services/authAdmin';
+import { clearProgressCache } from '../services/progressService';
 
 export interface Student extends PortalUserIdentity {
   accountType: 'student' | 'external' | 'admin';
@@ -61,11 +71,35 @@ const STUDENT_KEY = 'current_student';
 const PARTNER_KEY = 'current_partner';
 const STUDENT_SESSION_MS = 45 * 60 * 1000;
 
+const safeLocalGet = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const safeLocalSet = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore storage quota / private mode failures
+  }
+};
+
+const safeLocalRemove = (key: string) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+};
+
 const getSessionItem = (key: string) => {
   try {
     return sessionStorage.getItem(key);
   } catch {
-    return null;
+    return safeLocalGet(key);
   }
 };
 
@@ -73,7 +107,7 @@ const setSessionItem = (key: string, value: string) => {
   try {
     sessionStorage.setItem(key, value);
   } catch {
-    localStorage.setItem(key, value);
+    safeLocalSet(key, value);
   }
 };
 
@@ -84,8 +118,58 @@ const removeStudentSessionStorage = () => {
   } catch {
     // ignore
   }
-  localStorage.removeItem(STUDENT_KEY);
-  localStorage.removeItem(PARTNER_KEY);
+  safeLocalRemove(STUDENT_KEY);
+  safeLocalRemove(PARTNER_KEY);
+};
+
+const TRANSIENT_LOCAL_KEYS = [
+  'krujames_submissions_v1',
+  'kj_game_reflections_v1',
+  'kj_exam_attempts_v1',
+  'krujames_learning_evidence_v1',
+  'krujames_exit_tickets_v1',
+];
+
+const TRANSIENT_LOCAL_PREFIXES = [
+  'krujames_grades_v1_',
+  'krujames_chat_',
+];
+
+/**
+ * ล้างแคชข้อมูลผู้เรียน/ครูชั่วคราวบนคอมพิวเตอร์ห้องเรียนที่ใช้ร่วมกัน
+ * (ไม่ลบคิวบันทึกออฟไลน์ outbox ของครู ซึ่งผูก actorId ไว้แยกต่างหากใน PersistentSaveQueue)
+ */
+export const clearSharedPcTransientData = () => {
+  clearProgressCache();
+  removeStudentSessionStorage();
+
+  try {
+    sessionStorage.removeItem('krujames_access_granted_v1');
+    const sessionKeysToRemove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith('kj_world_access_')) {
+        sessionKeysToRemove.push(key);
+      }
+    }
+    sessionKeysToRemove.forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    // ignore private mode / restricted sessionStorage
+  }
+
+  try {
+    TRANSIENT_LOCAL_KEYS.forEach((key) => localStorage.removeItem(key));
+    const localKeysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && TRANSIENT_LOCAL_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+        localKeysToRemove.push(key);
+      }
+    }
+    localKeysToRemove.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // ignore private mode / restricted localStorage
+  }
 };
 
 const normalizeStoredUser = (value: Student): Student => ({
@@ -104,45 +188,45 @@ const findRosterStudent = (name: string, classroom: string, studentNumber: strin
   ));
 };
 
+const buildAdminUser = (session: AdminSession): Student => ({
+  id: ADMIN_USER_ID,
+  name: session.user || 'คุณครู (Admin)',
+  classroom: 'ป.1',
+  studentNumber: '00',
+  accountType: 'admin',
+});
+
+const readInitialStudentFromSession = (): Student | null => {
+  const legacyStudent = safeLocalGet(STUDENT_KEY);
+  if (legacyStudent) {
+    safeLocalRemove(STUDENT_KEY);
+    safeLocalRemove(PARTNER_KEY);
+  }
+
+  const savedStudent = getSessionItem(STUDENT_KEY);
+  if (savedStudent) {
+    try {
+      const parsed = JSON.parse(savedStudent);
+      if (parsed.loginTime && Date.now() - parsed.loginTime > STUDENT_SESSION_MS) {
+        removeStudentSessionStorage();
+        return null;
+      }
+      return normalizeStoredUser(parsed as Student);
+    } catch (e) {
+      console.error('Failed to parse current student', e);
+    }
+  }
+  return null;
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<Student | null>(() => {
-    const legacyStudent = localStorage.getItem(STUDENT_KEY);
-    if (legacyStudent) {
-      localStorage.removeItem(STUDENT_KEY);
-      localStorage.removeItem(PARTNER_KEY);
-    }
-
-    const savedStudent = getSessionItem(STUDENT_KEY);
-    if (savedStudent) {
-      try {
-        const parsed = JSON.parse(savedStudent);
-        if (parsed.loginTime && Date.now() - parsed.loginTime > STUDENT_SESSION_MS) {
-          removeStudentSessionStorage();
-          return null;
-        }
-        return normalizeStoredUser(parsed as Student);
-      } catch (e) {
-        console.error('Failed to parse current student', e);
-      }
-    }
-    const adminSession = localStorage.getItem('krujames_admin_session_v1');
-    if (adminSession) {
-      try {
-        const parsed = JSON.parse(adminSession);
-        if (Date.now() < parsed.expiresAt) {
-          return {
-            id: ADMIN_USER_ID,
-            name: 'คุณครู (Admin)',
-            classroom: 'ป.1',
-            studentNumber: '00',
-            accountType: 'admin',
-          };
-        }
-      } catch (e) {
-        console.error('Failed to parse admin session', e);
-      }
-    }
-    return null;
+    const student = readInitialStudentFromSession();
+    if (student) return student;
+    // ห้ามยก accountType: 'admin' จาก localStorage ที่ยังไม่ผ่านการยืนยันตัวตน
+    // ให้คืน admin ทันทีเฉพาะกรณีผ่านการยืนยันแล้วในหน่วยความจำเท่านั้น
+    const verified = getVerifiedAdminSession();
+    return verified ? buildAdminUser(verified) : null;
   });
 
   const [partner, setPartner] = useState<Student | null>(() => {
@@ -162,7 +246,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   });
 
-  const [loading] = useState(false);
+  // หากมี candidate admin session ค้างใน localStorage หลังรีเฟรชหน้า ให้รอ Firebase ยืนยันก่อน
+  // เพื่อไม่ให้ ProtectedRoute ดีดครูไป /login และไม่ให้ localStorage ปลอมแฟลชปุ่ม Admin
+  const [loading, setLoading] = useState<boolean>(() => (
+    !getSessionItem(STUDENT_KEY)
+    && !isVerifiedAdminAuthed()
+    && Boolean(getAdminSession())
+  ));
 
   const persistStudent = async (s: Student) => {
     if (!isScoreEligibleUser(s)) return;
@@ -229,7 +319,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {
         // ignore
       }
-      localStorage.removeItem(PARTNER_KEY);
+      safeLocalRemove(PARTNER_KEY);
       setPartner(null);
     }
   };
@@ -251,18 +341,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const clearStudentSession = () => {
-    removeStudentSessionStorage();
+    clearSharedPcTransientData();
     setUser(null);
     setPartner(null);
   };
 
   const logout = () => {
-    removeStudentSessionStorage();
-    localStorage.removeItem('krujames_admin_session_v1');
+    clearSharedPcTransientData();
     setUser(null);
     setPartner(null);
-    window.location.reload();
+    const signOutWithTimeout = Promise.race([
+      adminLogout(),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
+    ]);
+    void signOutWithTimeout.finally(() => {
+      window.location.reload();
+    });
   };
+
+  // ยืนยันสิทธิ์ admin กับ Firebase เมื่อโหลด/รีเฟรชหน้า และซิงก์เมื่อมีการล็อกอิน/ล็อกเอาต์ครู
+  // เมื่อ validateAdminSession() ผ่าน จะเรียก setUser(buildAdminUser(verified)) เพื่อ trigger re-render
+  // ให้ทุกหน้า (Courses, Curriculum, UnitDetail, IsKnowledgeBlog, GameLearningJourney, HomeworkManager)
+  // เห็น isAdminAuthed() === true ทันที
+  useEffect(() => {
+    let cancelled = false;
+    const syncVerifiedAdmin = () => {
+      if (cancelled) return;
+      if (getSessionItem(STUDENT_KEY)) return;
+      const verified = getVerifiedAdminSession();
+      if (verified) {
+        setUser(buildAdminUser(verified));
+      } else {
+        setUser((current) => (current?.accountType === 'admin' ? null : current));
+      }
+    };
+
+    const unsubscribe = subscribeAdminAuthChange(syncVerifiedAdmin);
+
+    if (!getSessionItem(STUDENT_KEY) && getAdminSession()) {
+      void validateAdminSession()
+        .then((verified) => {
+          if (cancelled) return;
+          if (verified && !getSessionItem(STUDENT_KEY)) {
+            setUser(buildAdminUser(verified));
+          } else if (!verified) {
+            safeLocalRemove('krujames_admin_session_v1');
+            setUser((current) => (current?.accountType === 'admin' ? null : current));
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     if (!user || user.accountType === 'admin') return;

@@ -212,6 +212,7 @@ const AlgorithmRunner3D: React.FC = () => {
   const [unlockedLevel, setUnlockedLevel] = useState(0);
   const [program, setProgram] = useState<RunnerCommand[]>([]);
   const [running, setRunning] = useState(false);
+  const [webglError, setWebglError] = useState<string | null>(null);
   const [activeCommand, setActiveCommand] = useState(-1);
   const [energy, setEnergy] = useState(3);
   const [message, setMessage] = useState('วางคำสั่งจากซ้ายไปขวา แล้วกดรันโปรแกรม');
@@ -254,13 +255,31 @@ const AlgorithmRunner3D: React.FC = () => {
     camera.position.set(span * 0.55, span * 0.68 + 1.5, span * 0.75);
     camera.lookAt(0, 0, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    let cancelled = false;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    } catch {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setWebglError('เบราว์เซอร์หรือการ์ดจอของเครื่องนี้ยังไม่รองรับ WebGL 3D จึงไม่สามารถแสดงสนาม 3 มิติได้');
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglError('การเชื่อมต่อกราฟิก WebGL 3D ขาดหาย กรุณารีเฟรชหน้าเว็บหรือลองเปลี่ยนอุปกรณ์');
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     mount.replaceChildren(renderer.domElement);
 
     let sceneDisposed = false;
@@ -472,6 +491,7 @@ const AlgorithmRunner3D: React.FC = () => {
           materials.forEach((material) => material.dispose());
         }
       });
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.dispose();
       robotRef.current = null;
       mount.replaceChildren();
@@ -683,7 +703,15 @@ const AlgorithmRunner3D: React.FC = () => {
       </div>
 
       <section className="runner-stage" aria-label={`สนาม 3 มิติ ด่าน ${levelIndex + 1}`}>
-        <div ref={mountRef} className="runner-canvas-host" />
+        {webglError ? (
+          <div className="runner-canvas-host" role="alert" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, textAlign: 'center', background: '#0f172a', color: '#f8fafc' }}>
+            <h3 style={{ margin: 0 }}>ไม่สามารถเปิดสนาม 3 มิติบนอุปกรณ์นี้ได้</h3>
+            <p style={{ margin: 0, maxWidth: 420, color: '#cbd5e1' }}>{webglError}</p>
+            <Link to="/games" className="game-back" style={{ color: '#38bdf8' }}>← กลับไปเลือกเกมอื่น</Link>
+          </div>
+        ) : (
+          <div ref={mountRef} className="runner-canvas-host" />
+        )}
         <div className="runner-stage-copy">
           <span>ด่าน {levelIndex + 1}</span>
           <h3>{level.title}</h3>

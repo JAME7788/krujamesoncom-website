@@ -25,6 +25,15 @@ import {
 import './Curriculum.css';
 import { isExternalVisitor } from '../services/userAccessService';
 import { getCourseCover } from '../data/courseCovers';
+import { getNextDriveImageFallbackUrl } from '../utils/googleDriveImage';
+
+const handleCoverImageError = (originalUrl: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
+  const img = e.currentTarget;
+  const nextUrl = getNextDriveImageFallbackUrl(img.currentSrc || img.src, originalUrl);
+  if (nextUrl && nextUrl !== img.src) {
+    img.src = nextUrl;
+  }
+};
 
 const Curriculum: React.FC = () => {
   const { user } = useAuth();
@@ -225,7 +234,14 @@ const Curriculum: React.FC = () => {
           >
             {cover ? (
               <div className="course-card-header has-cover">
-                <img src={cover} alt={g.title} className="course-cover-img" loading="lazy" />
+                <img
+                  src={cover}
+                  alt={g.title}
+                  className="course-cover-img"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={handleCoverImageError(cover)}
+                />
                 <div className="course-cover-badge" aria-hidden="true">
                   {g.emoji}
                 </div>
@@ -296,7 +312,13 @@ const Curriculum: React.FC = () => {
 
               {getCourseCover(selectedCourse.id) ? (
                 <div className="modal-header has-cover">
-                  <img src={getCourseCover(selectedCourse.id)!} alt={selectedCourse.title} className="modal-header-cover-img" />
+                  <img
+                    src={getCourseCover(selectedCourse.id)!}
+                    alt={selectedCourse.title}
+                    className="modal-header-cover-img"
+                    referrerPolicy="no-referrer"
+                    onError={handleCoverImageError(getCourseCover(selectedCourse.id)!)}
+                  />
                   <div className="modal-header-cover-overlay">
                     <div className="modal-emoji">{selectedCourse.emoji}</div>
                     <div className="modal-title-area">

@@ -268,7 +268,7 @@ const SmartSpacedReviewWidgetContent: React.FC<SmartSpacedReviewWidgetProps> = (
                 <>
                   <Sparkles size={16} color="#16a34a" />
                   <strong style={{ fontSize: '0.85rem', color: '#166534' }}>
-                    ถูกต้อง! ความจำแน่นขึ้น +10 XP
+                    ถูกต้อง! ความจำระยะยาวแม่นยำขึ้นแล้ว
                   </strong>
                 </>
               ) : (

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, ExternalLink, Search, Award, CheckCircle2, Info } from 'lucide-react';
@@ -11,6 +12,8 @@ import {
   filterTargetUnitsForCourseAccess,
   getCourseAccessSettings,
 } from '../services/courseAccessService';
+import { filterUnlockedTargetUnits, getUnlockedUnits } from '../services/unitLockService';
+import { isAdminPortalUser, isExternalVisitor, isScoreEligibleUser } from '../services/userAccessService';
 import './Resources.css';
 
 /** แปลง targetUnits → "ป.1-3" หรือ "ป.4-ม.3" (ภาษาเด็ก ไม่โชว์เลข unit ของหลักสูตร) */
@@ -38,12 +41,15 @@ const formatGradeRange = (targetUnits: { gradeId: string }[]): string => {
   return parts.join(' + ') || 'ทุกชั้น';
 };
 
-const classroomToGradeId = (classroom?: string): string => {
+export const classroomToGradeId = (classroom?: string): string => {
   if (!classroom) return 'all';
-  const m = classroom.trim().match(/^([ปม])\.(\d)$/);
+  const m = classroom.trim().match(/^([ปม])\.(\d)(?:\/\d+)?$/);
   if (!m) return 'all';
-  const candidate = `${m[1] === 'ป' ? 'p' : 'm'}${m[2]}`;
-  return ALL_GRADES.some((g) => g.id === candidate) ? candidate : 'all';
+  const candidates = m[1] === 'ป'
+    ? [`p${m[2]}`]
+    : [`m${m[2]}-cs`, `m${m[2]}-design`, `m${m[2]}`];
+  const matched = candidates.find((candidate) => ALL_GRADES.some((g) => g.id === candidate));
+  return matched || 'all';
 };
 
 const Resources: React.FC = () => {
@@ -55,10 +61,11 @@ const Resources: React.FC = () => {
   const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
   const activeGrade = selectedGrade ?? defaultGradeId;
   const setActiveGrade = (next: string) => setSelectedGrade(next);
+  const canBrowseAll = isAdminPortalUser(user) || isExternalVisitor(user);
 
   const filtered = useMemo(() => {
     let list = allResources;
-    if (user) {
+    if (user && !canBrowseAll) {
       list = list.filter((r) => (
         r.targetUnits.length === 0 ||
         filterTargetUnitsForCourseAccess(user.classroom, r.targetUnits).length > 0
@@ -78,7 +85,7 @@ const Resources: React.FC = () => {
       );
     }
     return list;
-  }, [search, activeCat, activeGrade, user]);
+  }, [search, activeCat, activeGrade, user, canBrowseAll]);
 
   const handleClick = async (r: LearningResource) => {
     if (r.targetUnits.length === 0) {
@@ -92,52 +99,66 @@ const Resources: React.FC = () => {
     }
 
     const ids = getActiveIds();
+    if (ids.length === 0 || !isScoreEligibleUser(user)) {
+      toast.show(`เปิดแหล่งเรียนรู้: ${r.title}`, 'info');
+      return;
+    }
+
     const accessSettings = getCourseAccessSettings();
-    const targetUnits = filterTargetUnitsForCourseAccess(
+    const accessibleUnits = filterTargetUnitsForCourseAccess(
       user.classroom,
       r.targetUnits,
       accessSettings,
     );
-    if (targetUnits.length === 0) {
+    if (accessibleUnits.length === 0) {
       toast.show('กิจกรรมนี้อยู่ในคอร์สที่ยังไม่เปิดในเทอมนี้ จึงไม่บันทึกคะแนน', 'info');
       return;
     }
-    let totalAwards = 0;
 
-    // บันทึก fun click ให้ทุก unit ที่ resource นี้ตรงกับ — รอเสร็จก่อน sync
-    const writes: Promise<boolean>[] = [];
-    targetUnits.forEach((tu) => {
-      ids.forEach((id) => {
-        writes.push(trackMediaClick(id, tu.gradeId, tu.unitNo, 'fun', `[Resource] ${r.title}`));
-      });
-      totalAwards += 1;
-    });
-    const stored = await Promise.all(writes);
-    if (!stored.every(Boolean)) {
-      toast.show('บันทึกกิจกรรมลงฐานข้อมูลไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่', 'error');
+    const targetUnits = filterUnlockedTargetUnits(accessibleUnits, getUnlockedUnits());
+    if (targetUnits.length === 0) {
+      toast.show('หน่วยของกิจกรรมนี้ยังไม่ปลดล็อก — เปิดทดลองใช้ได้แต่ยังไม่บันทึกคะแนน', 'info');
       return;
     }
 
-    // sync K/P/A ให้ครบ (P จะอัปเดต)
-    await syncStudentGradesFromProgress({
-      id: user.id,
-      name: user.name,
-      classroom: user.classroom,
-      studentNumber: user.studentNumber,
-    }, accessSettings);
-    if (partner) {
-      await syncStudentGradesFromProgress({
-        id: partner.id,
-        name: partner.name,
-        classroom: partner.classroom,
-        studentNumber: partner.studentNumber,
-      }, accessSettings);
-    }
+    try {
+      // บันทึก fun click ให้ทุก unit ที่ resource นี้ตรงกับ — รอเสร็จก่อน sync
+      const writes: Promise<boolean>[] = [];
+      targetUnits.forEach((tu) => {
+        ids.forEach((id) => {
+          writes.push(trackMediaClick(id, tu.gradeId, tu.unitNo, 'fun', `[Resource] ${r.title}`));
+        });
+      });
+      const stored = await Promise.all(writes);
+      if (!stored.every(Boolean)) {
+        toast.show('บันทึกกิจกรรมลงฐานข้อมูลไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่', 'error');
+        return;
+      }
 
-    toast.show(
-      `🎯 +5 XP · +1 ทักษะ (P) ใน ${totalAwards} หน่วย${partner ? ' (ทั้ง 2 คน)' : ''}`,
-      'success'
-    );
+      // sync K/P/A ให้ครบ (P จะอัปเดต)
+      await syncStudentGradesFromProgress({
+        id: user.id,
+        name: user.name,
+        classroom: user.classroom,
+        studentNumber: user.studentNumber,
+      }, accessSettings);
+      if (partner && isScoreEligibleUser(partner)) {
+        await syncStudentGradesFromProgress({
+          id: partner.id,
+          name: partner.name,
+          classroom: partner.classroom,
+          studentNumber: partner.studentNumber,
+        }, accessSettings);
+      }
+
+      toast.show(
+        `🎯 +5 XP · +1 ทักษะ (P) ใน ${targetUnits.length} หน่วย${partner && isScoreEligibleUser(partner) ? ' (ทั้ง 2 คน)' : ''}`,
+        'success'
+      );
+    } catch (error) {
+      console.warn('Resources activity tracking failed', error);
+      toast.show('บันทึกกิจกรรมลงฐานข้อมูลไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่', 'error');
+    }
   };
 
   const cats: (ResourceCategory | 'all')[] = ['all', 'basic', 'programming', 'computational', 'data', 'safety', 'ai', 'design'];

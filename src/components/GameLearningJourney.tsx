@@ -11,6 +11,7 @@ import {
   resetGameCustomConfigWithCloud,
 } from '../services/unifiedDatabaseService';
 import { useAuth } from '../context/AuthContext';
+import { isAdminPortalUser } from '../services/userAccessService';
 import {
   fetchGameReflectionsFromFirebase,
   loadStudentReflections,
@@ -27,6 +28,7 @@ const FULLSCREEN_GAMES = new Set(['tycoon']);
 
 export default function GameLearningJourney({ game, children }: { game: GameInfo; children: ReactNode }) {
   const { user } = useAuth();
+  const isTeacher = isAdminPortalUser(user);
   const [configVersion, setConfigVersion] = useState(0);
   const unifiedRecord = useMemo(() => {
     void configVersion;
@@ -41,6 +43,7 @@ export default function GameLearningJourney({ game, children }: { game: GameInfo
   const [answer, setAnswer] = useState<number | null>(null);
   const [reflection, setReflection] = useState('');
   const [reviewed, setReviewed] = useState(false);
+  const [savingReflection, setSavingReflection] = useState(false);
   const [challengeMode, setChallengeMode] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [teacherGuideOpen, setTeacherGuideOpen] = useState(false);
@@ -128,6 +131,7 @@ export default function GameLearningJourney({ game, children }: { game: GameInfo
     : mission.challenge;
 
   const handleSaveCustomConfig = async () => {
+    if (!isTeacher) return;
     await syncGameCustomConfigToCloud(game.id, {
       customObjective: customObjectiveInput.trim() || undefined,
       customQuestion: customQuestionInput.trim() || undefined,
@@ -141,6 +145,7 @@ export default function GameLearningJourney({ game, children }: { game: GameInfo
   };
 
   const handleResetCustomConfig = async () => {
+    if (!isTeacher) return;
     await resetGameCustomConfigWithCloud(game.id);
     setCustomObjectiveInput('');
     setCustomQuestionInput('');
@@ -218,14 +223,16 @@ export default function GameLearningJourney({ game, children }: { game: GameInfo
               >
                 🧑‍🏫 {teacherGuideOpen ? 'ซ่อนแผนสอน 10 นาที' : 'เปิดแผนสอน 10 นาที'}
               </button>
-              <button
-                type="button"
-                className="gbl-teacher-toggle gbl-customizer-toggle"
-                aria-expanded={customizerOpen}
-                onClick={() => setCustomizerOpen(!customizerOpen)}
-              >
-                ⚙️ {customizerOpen ? 'ซ่อนการปรับแต่ง' : 'ปรับแต่งความเร็ว/โจทย์'}
-              </button>
+              {isTeacher && (
+                <button
+                  type="button"
+                  className="gbl-teacher-toggle gbl-customizer-toggle"
+                  aria-expanded={customizerOpen}
+                  onClick={() => setCustomizerOpen(!customizerOpen)}
+                >
+                  ⚙️ {customizerOpen ? 'ซ่อนการปรับแต่ง' : 'ปรับแต่งความเร็ว/โจทย์'}
+                </button>
+              )}
             </div>
             {teacherGuideOpen && <div className="gbl-teacher-guide">
               <h2>ใช้เกมนี้สอนในหนึ่งช่วงกิจกรรม</h2>
@@ -235,7 +242,7 @@ export default function GameLearningJourney({ game, children }: { game: GameInfo
                 <li><strong>สรุป 3 นาที</strong><span>ให้นักเรียนตอบคำถามและเล่าวิธีคิด ระบบจะเก็บเป็นหลักฐานให้ครู</span></li>
               </ol>
             </div>}
-            {customizerOpen && (
+            {isTeacher && customizerOpen && (
               <div className="gbl-customizer-panel" aria-label="แผงปรับแต่งเกมและภารกิจ">
                 <h2>⚙️ ปรับแต่งเกมให้เหมาะกับผู้เรียน (ไม่ลบข้อมูลต้นฉบับ)</h2>
                 <div className="gbl-customizer-grid">
@@ -345,30 +352,43 @@ export default function GameLearningJourney({ game, children }: { game: GameInfo
             placeholder="เล่าสั้น ๆ หรืออธิบายกับครูแล้วให้ครูช่วยพิมพ์"
             onChange={(event) => { setReflection(event.target.value); setReviewed(false); }} />
           <div className="gbl-actions">
-            <button disabled={answer !== 0 || !reflection.trim()} onClick={async () => {
-              await saveGameReflection({
-                studentId: user?.id || 'guest',
-                studentCode: user?.studentCode || user?.id || 'guest',
-                studentName: user?.name || 'ผู้ทดลองเล่น',
-                classroom: user?.classroom || game.level || 'ทั่วไป',
-                gameId: game.id,
-                gameTitle: unifiedRecord?.effectiveTitle || game.title,
-                objective: mission.objective,
-                challengeMode,
-                challengeText: activeChallenge,
-                questionAnswered: answer === 0,
-                reflectionText: reflection.trim(),
-                learningStars: 3,
-                learnerStage: profile.stage,
-                recommendedNextStep: profile.nextStep,
-                attemptNumber: history.filter((item) => item.gameId === game.id).length + 1,
-              });
-              setReviewed(true);
-              setHistoryVersion((version) => version + 1);
-            }}>สรุปการฝึกครั้งนี้</button>
-            <button onClick={() => { setAnswer(null); setReviewed(false); setComplete(false); window.scrollTo({ top: 0 }); }}>กลับไปฝึกและปรับวิธี</button>
+            <button
+              type="button"
+              disabled={savingReflection || reviewed || answer !== 0 || !reflection.trim()}
+              onClick={async () => {
+                if (savingReflection || reviewed || answer !== 0 || !reflection.trim()) return;
+                setSavingReflection(true);
+                try {
+                  const earnedStars = getLearningStarCount(complete, answer === 0, reflection.trim());
+                  await saveGameReflection({
+                    studentId: user?.id || 'guest',
+                    studentCode: user?.studentCode || user?.id || 'guest',
+                    studentName: user?.name || 'ผู้ทดลองเล่น',
+                    classroom: user?.classroom || game.level || 'ทั่วไป',
+                    gameId: game.id,
+                    gameTitle: unifiedRecord?.effectiveTitle || game.title,
+                    objective: mission.objective,
+                    challengeMode,
+                    challengeText: activeChallenge,
+                    questionAnswered: answer === 0,
+                    reflectionText: reflection.trim(),
+                    learningStars: earnedStars,
+                    learnerStage: profile.stage,
+                    recommendedNextStep: profile.nextStep,
+                    attemptNumber: history.filter((item) => item.gameId === game.id).length + 1,
+                  });
+                  setReviewed(true);
+                  setHistoryVersion((version) => version + 1);
+                } finally {
+                  setSavingReflection(false);
+                }
+              }}
+            >
+              {savingReflection ? 'กำลังบันทึก...' : reviewed ? 'บันทึกการทบทวนแล้ว ✓' : 'สรุปการฝึกครั้งนี้'}
+            </button>
+            <button type="button" onClick={() => { setAnswer(null); setReviewed(false); setComplete(false); window.scrollTo({ top: 0 }); }}>กลับไปฝึกและปรับวิธี</button>
           </div>
-          {reviewed && <div role="status" className="gbl-celebration"><span aria-hidden="true">🏅</span><div><strong>ครบ 3 ดาว · นักทดลองผู้ไม่หยุดเรียนรู้</strong><p>ทบทวนแล้ว และบันทึกเป็นร่องรอยการเรียนรู้เรียบร้อย ✓ {profile.nextStep}</p><div className="gbl-earned-stars" aria-label="ได้รับสามดาว">★ ★ ★</div></div></div>}
+          {reviewed && <div role="status" className="gbl-celebration"><span aria-hidden="true">🏅</span><div><strong>{starCount === 3 ? 'ครบ 3 ดาว · นักทดลองผู้ไม่หยุดเรียนรู้' : `ได้รับ ${starCount}/3 ดาว · บันทึกวิธีคิดแล้ว`}</strong><p>{starCount === 3 ? 'ทบทวนแล้ว และบันทึกเป็นร่องรอยการเรียนรู้เรียบร้อย ✓' : 'บันทึกวิธีคิดแล้ว ลองเล่นเกมให้จบรอบเพื่อเก็บดาวครบ 3 ดาว ✓'} {profile.nextStep}</p><div className="gbl-earned-stars" aria-label={`ได้รับ ${starCount} จาก 3 ดาว`}>{'★ '.repeat(starCount).trim()}{' ☆'.repeat(Math.max(0, 3 - starCount))}</div></div></div>}
           <small>บันทึกทบทวนถูกจัดเก็บเป็นหลักฐานการเรียนรู้เชิงประจักษ์ (Portfolio) ของนักเรียน ใช้พูดคุยกับครู ไม่เพิ่มคะแนนวิชาอัตโนมัติ</small>
         </section>
       </>}

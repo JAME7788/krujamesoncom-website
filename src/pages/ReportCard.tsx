@@ -9,7 +9,8 @@ import {
   getGradingPeriodLabel, getExamPolicyLabel,
 } from '../services/gradeService';
 import type { Subject } from '../services/gradeService';
-import { getSummary } from '../services/progressService';
+import { fetchStudentProgress, getSummary } from '../services/progressService';
+import { syncStudentGradesFromProgress } from '../services/gameProgressService';
 import './ReportCard.css';
 import { isScoreEligibleUser } from '../services/userAccessService';
 
@@ -19,7 +20,10 @@ const ReportCard: React.FC = () => {
   const [loadingGrades, setLoadingGrades] = useState(true);
   const [localGradesVersion, setLocalGradesVersion] = useState(0);
 
-  const stats = useMemo(() => (user ? getSummary(user.id, user.classroom) : null), [user]);
+  const stats = useMemo(() => {
+    void localGradesVersion;
+    return user ? getSummary(user.id, user.classroom) : null;
+  }, [user, localGradesVersion]);
 
   useEffect(() => {
     if (!isScoreEligibleUser(user)) return;
@@ -32,17 +36,23 @@ const ReportCard: React.FC = () => {
     const syncGrades = async () => {
       setLoadingGrades(true);
       try {
-        const subjects = getSubjectsForClassroom(user.classroom);
+        // ดึง progress ล่าสุดของนักเรียนจากคลาวด์แล้วคำนวณพรีวิวคะแนน K/P/A (ใช้ได้ทุกเครื่องแม้คอลเลกชัน grades จำกัดเฉพาะครู)
+        await fetchStudentProgress(user.id).catch(() => null);
+        await syncStudentGradesFromProgress({
+          id: user.id,
+          name: user.name,
+          classroom: user.classroom,
+          studentNumber: user.studentNumber,
+        }).catch(() => {});
 
-        let updated = false;
+        const subjects = getSubjectsForClassroom(user.classroom);
         for (const subj of subjects) {
-          const remoteGrades = await fetchClassroomFromFirebase(user.classroom, subj.id);
-          if (remoteGrades) {
+          const remoteGrades = await fetchClassroomFromFirebase(user.classroom, subj.id).catch(() => null);
+          if (remoteGrades && remoteGrades.length > 0) {
             cacheGradesLocally(user.classroom, remoteGrades, subj.id);
-            updated = true;
           }
         }
-        if (updated && !cancelled) {
+        if (!cancelled) {
           setLocalGradesVersion((v) => v + 1);
         }
       } catch (e) {
@@ -53,7 +63,7 @@ const ReportCard: React.FC = () => {
       }
     };
 
-    syncGrades();
+    void syncGrades();
     return () => {
       cancelled = true;
       window.clearTimeout(safetyTimer);
@@ -256,7 +266,12 @@ const ReportCard: React.FC = () => {
                 <small>กิจกรรม/สื่อที่เล่น</small>
               </div>
               <div className="rc-stat-cell">
-                <strong>{stats.recentAttempts.length}</strong>
+                <strong>
+                  {Math.max(
+                    stats.recentAttempts.length,
+                    stats.units.reduce((sum, u) => sum + (u.quizAttempts || 0), 0),
+                  )}
+                </strong>
                 <small>แบบทดสอบที่ทำ</small>
               </div>
               <div className="rc-stat-cell">

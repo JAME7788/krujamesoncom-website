@@ -149,9 +149,13 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const workCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+  const scanningRef = useRef(false);
+  const flashTimerRef = useRef<number | null>(null);
   const lastSigRef = useRef<{ sig: string; streak: number }>({ sig: '', streak: 0 });
   const recentCapturesRef = useRef<Map<string, number>>(new Map());
-  const latestFrameRef = useRef<{ reading: SheetReading; exam: PaperExam | null } | null>(null);
+  const latestFrameRef = useRef<{ reading: SheetReading; exam: PaperExam | null; workW: number; workH: number } | null>(null);
 
   const propsRef = useRef({ currentExam, examsByCode, autoSave, soundOn, onCaptured });
   useEffect(() => {
@@ -159,6 +163,7 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
   }, [currentExam, examsByCode, autoSave, soundOn, onCaptured]);
 
   const stopCamera = useCallback(() => {
+    requestIdRef.current += 1;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -179,6 +184,7 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
       return;
     }
     stopCamera();
+    const reqId = ++requestIdRef.current;
     try {
       let stream: MediaStream;
       try {
@@ -194,30 +200,68 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
         // Fallback กรณีกล้องคอมพิวเตอร์ไม่มี facingMode environment
         stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       }
+      // Abort guard: ถ้าปิด modal หรือกดสลับ/ปิดกล้องระหว่างรอ getUserMedia ให้คืนสตรีมทันที
+      if (!mountedRef.current || requestIdRef.current !== reqId) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
+        // เรียก play() ทันทีใน gesture chain เดียวกัน (จำเป็นสำหรับ iOS Safari)
+        void video.play().catch(() => {});
+      }
       setActive(true);
       setStatusText('กำลังมองหาสี่เหลี่ยมดำทั้ง 4 มุมบนกระดาษคำตอบ…');
-      window.setTimeout(() => {
-        const video = videoRef.current;
-        if (video && streamRef.current) {
-          video.srcObject = streamRef.current;
-          void video.play().catch(() => {});
-        }
-      }, 30);
     } catch (error) {
+      if (!mountedRef.current || requestIdRef.current !== reqId) return;
       const msg = error instanceof Error ? error.message : String(error);
       setCameraError(`เปิดกล้องไม่ได้: ${msg} (ตรวจสิทธิ์การเข้าถึงกล้องในเบราว์เซอร์ หรือใช้การอัปโหลดรูปแทน)`);
     }
   }, [facingMode, stopCamera]);
 
-  useEffect(() => () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestIdRef.current += 1;
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
   }, []);
 
-  const emitCapture = useCallback((reading: SheetReading, exam: PaperExam | null, forceManual: boolean) => {
+  const scaleReadingToCanvas = (
+    reading: SheetReading,
+    srcW: number,
+    srcH: number,
+    dstW: number,
+    dstH: number,
+  ): SheetReading => {
+    if (!srcW || !srcH || (srcW === dstW && srcH === dstH)) return reading;
+    const sx = dstW / srcW;
+    const sy = dstH / srcH;
+    const sr = (sx + sy) / 2;
+    return {
+      ...reading,
+      pixelsPerMm: reading.pixelsPerMm * sr,
+      corners: reading.corners.map((pt) => ({ x: pt.x * sx, y: pt.y * sy })),
+      bubbles: reading.bubbles.map((b) => ({ ...b, x: b.x * sx, y: b.y * sy, r: b.r * sr })),
+    };
+  };
+
+  const emitCapture = useCallback((
+    reading: SheetReading,
+    exam: PaperExam | null,
+    forceManual: boolean,
+    sourceDims?: { width: number; height: number },
+  ) => {
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) return;
     const snapshot = document.createElement('canvas');
@@ -237,22 +281,33 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
       },
       { questionCount: curExam.questionCount, choiceCount: curExam.choiceCount },
     );
-    const finalReading = fullScan.sheets[0] ?? reading;
+    const fallbackScaled = sourceDims
+      ? scaleReadingToCanvas(reading, sourceDims.width, sourceDims.height, snapshot.width, snapshot.height)
+      : reading;
+    const finalReading = fullScan.sheets[0] ?? fallbackScaled;
     const matchedExam = finalReading.examCode !== null ? (byCode.get(finalReading.examCode) ?? exam) : exam;
+    const isDifferentExam = Boolean(matchedExam && matchedExam.id !== curExam.id);
     const student = matchedExam ? findRosterStudentByNo(matchedExam.classroom, finalReading.studentNo) : undefined;
     const result = matchedExam ? scorePaperAnswers(matchedExam, finalReading.answers) : null;
 
-    if (withSound) playBeepSound(Boolean(matchedExam && finalReading.studentNo !== null));
+    if (withSound) playBeepSound(Boolean(matchedExam && !isDifferentExam && finalReading.studentNo !== null));
     const label = matchedExam && result
-      ? `${student ? `เลขที่ ${student.no} ${student.name}` : finalReading.studentNo !== null ? `เลขที่ ${finalReading.studentNo}` : 'ไม่พบเลขที่'} • ${result.score}/${result.total} (${result.total ? Math.round((result.score / result.total) * 100) : 0}%)`
+      ? `${isDifferentExam ? `⚠️ ต่างชุด (${matchedExam.classroom} ${matchedExam.title}) • ` : ''}${student ? `เลขที่ ${student.no} ${student.name}` : finalReading.studentNo !== null ? `เลขที่ ${finalReading.studentNo}` : 'ไม่พบเลขที่'} • ${result.score}/${result.total} (${result.total ? Math.round((result.score / result.total) * 100) : 0}%)`
       : 'จับภาพกระดาษคำตอบแล้ว — ตรวจสอบรายละเอียดด้านล่าง';
     setFlashBanner(label);
     setScannedCount((c) => c + 1);
-    window.setTimeout(() => {
-      setFlashBanner((prev) => (prev === label ? null : prev));
+    if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => {
+      if (mountedRef.current) setFlashBanner((prev) => (prev === label ? null : prev));
     }, 2600);
 
-    const canAutoSave = !forceManual && allowAuto && Boolean(matchedExam) && finalReading.studentNo !== null && finalReading.issues.length === 0;
+    // ไม่ออโต้เซฟข้ามชุดข้อสอบเงียบ ๆ — ถ้าเจอกระดาษของชุดอื่นให้ครูตรวจยืนยันก่อน
+    const canAutoSave = !forceManual
+      && allowAuto
+      && Boolean(matchedExam)
+      && !isDifferentExam
+      && finalReading.studentNo !== null
+      && finalReading.issues.length === 0;
     emit({
       source: snapshot,
       reading: finalReading,
@@ -264,83 +319,90 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
   useEffect(() => {
     if (!active) return undefined;
     const timer = window.setInterval(() => {
+      if (scanningRef.current) return;
       const video = videoRef.current;
       const overlay = overlayRef.current;
       if (!video || !overlay || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
 
-      const scale = Math.min(1, MAX_VIDEO_SCAN_WIDTH / video.videoWidth);
-      const w = Math.round(video.videoWidth * scale);
-      const h = Math.round(video.videoHeight * scale);
-      if (!workCanvasRef.current) workCanvasRef.current = document.createElement('canvas');
-      const work = workCanvasRef.current;
-      if (work.width !== w || work.height !== h) {
-        work.width = w;
-        work.height = h;
-      }
-      const wCtx = work.getContext('2d', { willReadFrequently: true });
-      if (!wCtx) return;
-      wCtx.drawImage(video, 0, 0, w, h);
-      const { data } = wCtx.getImageData(0, 0, w, h);
-
-      const { examsByCode: byCode, currentExam: curExam } = propsRef.current;
-      const scan = scanAnswerSheets(
-        rgbaToGray(data, w, h),
-        (code) => {
-          const found = code === null ? undefined : byCode.get(code);
-          return found ? { questionCount: found.questionCount, choiceCount: found.choiceCount } : null;
-        },
-        { questionCount: curExam.questionCount, choiceCount: curExam.choiceCount },
-      );
-
-      if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
-        overlay.width = video.videoWidth;
-        overlay.height = video.videoHeight;
-      }
-      const oCtx = overlay.getContext('2d')!;
-      oCtx.clearRect(0, 0, overlay.width, overlay.height);
-
-      const sheet = scan.sheets[0];
-      drawGuideBrackets(oCtx, overlay.width, overlay.height, Boolean(sheet));
-
-      if (!sheet) {
-        latestFrameRef.current = null;
-        lastSigRef.current = { sig: '', streak: 0 };
-        setStatusText('จัดกระดาษให้อยู่ในกรอบ ให้เห็นสี่เหลี่ยมดำครบทั้ง 4 มุม');
-        return;
-      }
-
-      const matchedExam = sheet.examCode !== null ? (byCode.get(sheet.examCode) ?? null) : null;
-      latestFrameRef.current = { reading: sheet, exam: matchedExam };
-      drawReadingOverlay(oCtx, sheet, matchedExam, overlay.width / w, overlay.height / h);
-
-      const exam = matchedExam ?? curExam;
-      const result = scorePaperAnswers(exam, sheet.answers);
-      if (sheet.examCode !== null) {
-        setStatusText(
-          `ล็อกกระดาษแล้ว! รหัสชุด ${sheet.examCode} • เลขที่ ${sheet.studentNo ?? '?'} • ได้ ${result.score}/${result.total} คะแนน (นิ่งไว้ 0.5 วินาทีเพื่อสแกนอัตโนมัติ)`,
-        );
-      } else {
-        setStatusText('พบ 4 มุมแล้ว — ขยับกล้องให้เห็นแถวรหัสชุดข้อสอบด้านบนขวาให้ชัดขึ้น');
-      }
-
-      // นับความนิ่งของเฟรมติดต่อกัน (ZipGrade Auto-Lock)
-      if (sheet.examCode !== null && matchedExam) {
-        const sig = readingSignature(sheet);
-        if (lastSigRef.current.sig === sig) {
-          lastSigRef.current.streak += 1;
-        } else {
-          lastSigRef.current = { sig, streak: 1 };
+      scanningRef.current = true;
+      try {
+        const scale = Math.min(1, MAX_VIDEO_SCAN_WIDTH / Math.max(video.videoWidth, video.videoHeight));
+        const w = Math.round(video.videoWidth * scale);
+        const h = Math.round(video.videoHeight * scale);
+        if (!workCanvasRef.current) workCanvasRef.current = document.createElement('canvas');
+        const work = workCanvasRef.current;
+        if (work.width !== w || work.height !== h) {
+          work.width = w;
+          work.height = h;
         }
-        if (lastSigRef.current.streak >= LOCK_STREAK_REQUIRED) {
-          const key = `${sheet.examCode}_${sheet.studentNo ?? 'blank'}`;
-          const now = Date.now();
-          const lastAt = recentCapturesRef.current.get(key) ?? 0;
-          if (now - lastAt >= DUPLICATE_COOLDOWN_MS) {
-            recentCapturesRef.current.set(key, now);
-            lastSigRef.current = { sig: '', streak: 0 };
-            emitCapture(sheet, matchedExam, false);
+        const wCtx = work.getContext('2d', { willReadFrequently: true });
+        if (!wCtx) return;
+        wCtx.drawImage(video, 0, 0, w, h);
+        const { data } = wCtx.getImageData(0, 0, w, h);
+
+        const { examsByCode: byCode, currentExam: curExam } = propsRef.current;
+        const scan = scanAnswerSheets(
+          rgbaToGray(data, w, h),
+          (code) => {
+            const found = code === null ? undefined : byCode.get(code);
+            return found ? { questionCount: found.questionCount, choiceCount: found.choiceCount } : null;
+          },
+          { questionCount: curExam.questionCount, choiceCount: curExam.choiceCount },
+        );
+
+        if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
+          overlay.width = video.videoWidth;
+          overlay.height = video.videoHeight;
+        }
+        const oCtx = overlay.getContext('2d')!;
+        oCtx.clearRect(0, 0, overlay.width, overlay.height);
+
+        const sheet = scan.sheets[0];
+        drawGuideBrackets(oCtx, overlay.width, overlay.height, Boolean(sheet));
+
+        if (!sheet) {
+          latestFrameRef.current = null;
+          lastSigRef.current = { sig: '', streak: 0 };
+          setStatusText('จัดกระดาษให้อยู่ในกรอบ ให้เห็นสี่เหลี่ยมดำครบทั้ง 4 มุม');
+          return;
+        }
+
+        const matchedExam = sheet.examCode !== null ? (byCode.get(sheet.examCode) ?? null) : null;
+        latestFrameRef.current = { reading: sheet, exam: matchedExam, workW: w, workH: h };
+        drawReadingOverlay(oCtx, sheet, matchedExam, overlay.width / w, overlay.height / h);
+
+        const exam = matchedExam ?? curExam;
+        const result = scorePaperAnswers(exam, sheet.answers);
+        if (sheet.examCode !== null) {
+          setStatusText(
+            `ล็อกกระดาษแล้ว! รหัสชุด ${sheet.examCode} • เลขที่ ${sheet.studentNo ?? '?'} • ได้ ${result.score}/${result.total} คะแนน (นิ่งไว้ 0.5 วินาทีเพื่อสแกนอัตโนมัติ)`,
+          );
+        } else {
+          setStatusText('พบ 4 มุมแล้ว — ขยับกล้องให้เห็นแถวรหัสชุดข้อสอบด้านบนขวาให้ชัดขึ้น');
+        }
+
+        // นับความนิ่งของเฟรมติดต่อกัน (ZipGrade Auto-Lock)
+        if (sheet.examCode !== null && matchedExam) {
+          const sig = readingSignature(sheet);
+          if (lastSigRef.current.sig === sig) {
+            lastSigRef.current.streak += 1;
+          } else {
+            lastSigRef.current = { sig, streak: 1 };
+          }
+          if (lastSigRef.current.streak >= LOCK_STREAK_REQUIRED) {
+            const key = `${sheet.examCode}_${sheet.studentNo ?? 'blank'}_${sig}`;
+            const now = Date.now();
+            const lastAt = recentCapturesRef.current.get(key) ?? 0;
+            const cooldownMs = Math.max(DUPLICATE_COOLDOWN_MS, 8000);
+            if (now - lastAt >= cooldownMs) {
+              recentCapturesRef.current.set(key, now);
+              lastSigRef.current = { sig: '', streak: 0 };
+              emitCapture(sheet, matchedExam, false, { width: w, height: h });
+            }
           }
         }
+      } finally {
+        scanningRef.current = false;
       }
     }, SCAN_INTERVAL_MS);
 
@@ -350,7 +412,7 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
   const handleManualSnap = () => {
     const latest = latestFrameRef.current;
     if (latest) {
-      emitCapture(latest.reading, latest.exam, true);
+      emitCapture(latest.reading, latest.exam, true, { width: latest.workW, height: latest.workH });
       return;
     }
     // ถ้ายังไม่ล็อก 4 มุม ให้จับเฟรมปัจจุบันส่งเข้า pipeline ตรง ๆ
@@ -429,16 +491,14 @@ export const LiveOmrCameraScanner: React.FC<LiveOmrCameraScannerProps> = ({
 
       {cameraError && <div className="exam-error">{cameraError}</div>}
 
-      {active && (
-        <div className="exam-live-wrap">
-          <div className="exam-live">
-            <video ref={videoRef} playsInline muted autoPlay />
-            <canvas ref={overlayRef} aria-label="กรอบเล็งกระดาษคำตอบสด" />
-            {flashBanner && <div className="exam-live-flash" role="status">{flashBanner}</div>}
-          </div>
-          <div className="exam-live-status" aria-live="polite">{statusText}</div>
+      <div className="exam-live-wrap" style={{ display: active ? undefined : 'none' }}>
+        <div className="exam-live">
+          <video ref={videoRef} playsInline muted autoPlay />
+          <canvas ref={overlayRef} aria-label="กรอบเล็งกระดาษคำตอบสด" />
+          {flashBanner && <div className="exam-live-flash" role="status">{flashBanner}</div>}
         </div>
-      )}
+        <div className="exam-live-status" aria-live="polite">{statusText}</div>
+      </div>
     </div>
   );
 };

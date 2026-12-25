@@ -32,12 +32,14 @@ const MyGradeCard: React.FC<Props> = ({ classroom, studentNumber, name, studentI
   // ดึงความก้าวหน้าล่าสุดจาก Firebase (progress) แล้วคำนวณพรีวิว K/P/A สดทุกเครื่อง
   // (พร้อมดึง grades เพิ่มถ้าบัญชีมีสิทธิ์อ่าน เช่น บัญชีครู)
   const [revision, setRevision] = useState(0);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
   const resolvedStudentId = studentId || `${classroom}_${studentNumber}_${name.replace(/\s/g, '')}`;
 
   useEffect(() => {
     let cancelled = false;
     const subjects = getSubjectsForClassroom(classroom);
     const hydrate = async () => {
+      let progressSynced = true;
       try {
         await fetchStudentProgress(resolvedStudentId);
         await syncStudentGradesFromProgress({
@@ -46,13 +48,23 @@ const MyGradeCard: React.FC<Props> = ({ classroom, studentNumber, name, studentI
           classroom,
           studentNumber,
         });
-      } catch {
-        // ignore preview sync error
+      } catch (err) {
+        console.warn('MyGradeCard progress preview sync failed', err);
+        progressSynced = false;
       }
       await Promise.all(subjects.map((s) => fetchClassroomFromFirebase(classroom, s.id).then((data) => {
         if (!cancelled && data && data.length > 0) cacheGradesLocally(classroom, data, s.id);
-      }).catch(() => {})));
-      if (!cancelled) setRevision((r) => r + 1);
+      }).catch(() => {
+        // คอลเลกชัน grades จำกัดสิทธิ์อ่านเฉพาะครู — นักเรียนใช้ผลคำนวณจาก progress แทน
+      })));
+      if (!cancelled) {
+        setSyncWarning(
+          !progressSynced
+            ? 'ไม่สามารถซิงก์คะแนนล่าสุดจากคลาวด์ได้ — กำลังแสดงข้อมูลที่บันทึกในเครื่องนี้'
+            : null,
+        );
+        setRevision((r) => r + 1);
+      }
     };
     void hydrate();
     return () => { cancelled = true; };
@@ -113,11 +125,18 @@ const MyGradeCard: React.FC<Props> = ({ classroom, studentNumber, name, studentI
       background: 'linear-gradient(135deg, rgba(245, 158, 11,0.08), rgba(245, 158, 11,0.08))',
       border: '1px solid rgba(245, 158, 11,0.18)',
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <Award size={20} color="#B45309" />
-        <h3 style={{ margin: 0, fontSize: '1.05rem' }}>
-          คะแนนของฉัน — ภาคเรียนที่ {policy.term}/{policy.academicYear} (เต็ม {policy.TOTAL} คะแนน)
-        </h3>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Award size={20} color="#B45309" />
+          <h3 style={{ margin: 0, fontSize: '1.05rem' }}>
+            คะแนนของฉัน — ภาคเรียนที่ {policy.term}/{policy.academicYear} (เต็ม {policy.TOTAL} คะแนน)
+          </h3>
+        </div>
+        {syncWarning && (
+          <span style={{ fontSize: '0.75rem', color: '#92400e', background: '#fef3c7', padding: '2px 8px', borderRadius: 999 }}>
+            ⚠️ {syncWarning}
+          </span>
+        )}
       </div>
 
       <div style={{

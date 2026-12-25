@@ -116,7 +116,7 @@ const buildTeachingScheduleDocumentHtml = (
     </thead>
     <tbody>${lessonRows}</tbody>
   </table>
-  <div class="score-note"><strong>โครงสร้างคะแนน:</strong> คะแนนเก็บตามตัวชี้วัด 70 คะแนน + สอบปลายภาคของเทอม 30 คะแนน = 100 คะแนน (ประถมไม่มีช่องสอบกลางภาคในสมุดคะแนน)</div>
+  <div class="score-note"><strong>โครงสร้างคะแนนประถมศึกษา:</strong> คะแนนเก็บตามตัวชี้วัด 35 คะแนน + สอบปลายภาค 15 คะแนน = 50 คะแนนต่อภาคเรียน (รวม 2 ภาคเรียน = 100 คะแนนตลอดปี ประถมไม่มีช่องสอบกลางภาคในสมุดคะแนน)</div>
 </body>
 </html>`;
 };
@@ -148,7 +148,15 @@ const CoursePlan5: React.FC = () => {
   );
 
   useEffect(() => {
-    void fetchTeachingSessions(gradeId).then(setSessions);
+    let cancelled = false;
+    void fetchTeachingSessions(gradeId)
+      .then((items) => {
+        if (!cancelled) setSessions(items);
+      })
+      .catch((error) => {
+        console.warn('fetchTeachingSessions failed', error);
+      });
+    return () => { cancelled = true; };
   }, [gradeId]);
 
   const updateSession = async (
@@ -165,6 +173,8 @@ const CoursePlan5: React.FC = () => {
         getAdminSession()?.user || 'teacher',
       );
       setSessions((items) => items.map((item) => item.id === updated.id ? updated : item));
+    } catch (error) {
+      console.warn('saveTeachingSession failed', error);
     } finally {
       setSavingPeriod(null);
     }
@@ -285,7 +295,7 @@ const CoursePlan5: React.FC = () => {
         <div><FileText size={20} /><strong>40</strong><span>แผนรายชั่วโมง</span></div>
         <div><BookOpen size={20} /><strong>{schedule.units.length}</strong><span>หน่วยการเรียนรู้</span></div>
         <div><CalendarDays size={20} /><strong>20 + 20</strong><span>คาบต่อภาคเรียน</span></div>
-        <div><ClipboardCheck size={20} /><strong>70 + 15 + 15</strong><span>โครงสร้าง 100 คะแนน</span></div>
+        <div><ClipboardCheck size={20} /><strong>35 + 15</strong><span>50 คะแนน/ภาค (100/ปี)</span></div>
       </div>
 
       <section className="techschedule-section">
@@ -391,10 +401,10 @@ const CoursePlan5: React.FC = () => {
       </section>
 
       <section className="techschedule-score-note">
-        <strong>การวัดและประเมินผลประถม 100 คะแนน</strong>
-        <span>คะแนนเก็บตามตัวชี้วัด 70 คะแนน</span>
-        <span>สอบปลายภาคของเทอม 30 คะแนน</span>
-        <p>ประถมศึกษาไม่มีช่องสอบกลางภาคในสมุดคะแนน โดยหลักฐานรายคาบส่งต่อการเก็บคะแนน K/P/A ตามตัวชี้วัดในสมุดคะแนนของเว็บ</p>
+        <strong>การวัดและประเมินผลประถม 50 คะแนน/ภาค (100 คะแนนตลอดปี)</strong>
+        <span>คะแนนเก็บตามตัวชี้วัด 35 คะแนน/ภาค</span>
+        <span>สอบปลายภาคของเทอม 15 คะแนน/ภาค</span>
+        <p>ประถมศึกษาไม่มีช่องสอบกลางภาคในสมุดคะแนน (รวม 2 ภาคเรียน 70 + 30 = 100 คะแนนตลอดปี) โดยหลักฐานรายคาบส่งต่อการเก็บคะแนน K/P/A ตามตัวชี้วัดในสมุดคะแนนของเว็บ</p>
       </section>
     </div>
   );

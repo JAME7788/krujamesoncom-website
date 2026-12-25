@@ -1,19 +1,24 @@
 // ระบบฉลองเมื่อเด็กเล่นเกมจบ/ชนะ — เสียงแฟนแฟร์ + confetti (ไม่ใช้ไฟล์เสียง/ไลบรารี)
 // เคารพการปิดเสียง (mute) และ prefers-reduced-motion เพื่อใช้ในห้องเรียนได้
 
-const MUTE_KEY = 'krujames_sfx_muted';
+export const SFX_MUTE_STORAGE_KEY = 'krujames_sfx_muted';
+const LEGACY_GAME_AUDIO_MUTE_KEY = 'krujames_game_audio_muted_v1';
 
 export const isSfxMuted = (): boolean => {
   try {
-    return localStorage.getItem(MUTE_KEY) === '1';
+    const primary = localStorage.getItem(SFX_MUTE_STORAGE_KEY);
+    if (primary !== null) return primary === '1';
+    return localStorage.getItem(LEGACY_GAME_AUDIO_MUTE_KEY) === '1';
   } catch {
     return false;
   }
 };
 
 export const setSfxMuted = (muted: boolean): void => {
+  const value = muted ? '1' : '0';
   try {
-    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    localStorage.setItem(SFX_MUTE_STORAGE_KEY, value);
+    localStorage.setItem(LEGACY_GAME_AUDIO_MUTE_KEY, value);
   } catch {
     /* ignore */
   }

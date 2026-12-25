@@ -221,13 +221,21 @@ const LessonLockManager: React.FC = () => {
     }
   };
 
-  const getSubjectsFromOpenCourses = (classroom: string, openCourseIds: string[]): Subject[] => {
+  const getSubjectsFromOpenCourses = (
+    classroom: string,
+    openCourseIds: string[],
+    existingSubjects: Subject[] = [],
+  ): Subject[] => {
     if (classroom.startsWith('\u0e1b.')) return ['main'];
 
     const level = classroom.replace('\u0e21.', '');
     const subjects: Subject[] = [];
     if (openCourseIds.includes(`m${level}-cs`)) subjects.push('cs');
     if (openCourseIds.includes(`m${level}-design`)) subjects.push('dt');
+    // รักษาวิชาทักษะอาชีพ (is) ไว้ไม่ให้ถูกลบทิ้งเมื่อครูเปิด/ปิดคอร์สในชั้น ม.1–ม.3
+    if (existingSubjects.includes('is') || classroom === 'ม.1' || classroom === 'ม.2') {
+      subjects.push('is');
+    }
     return subjects.length > 0 ? subjects : ['cs'];
   };
 
@@ -251,7 +259,11 @@ const LessonLockManager: React.FC = () => {
         ...courseAccessSettings,
         activeSubjectsByClassroom: {
           ...courseAccessSettings.activeSubjectsByClassroom,
-          [classroom]: getSubjectsFromOpenCourses(classroom, nextOpenCourseIds),
+          [classroom]: getSubjectsFromOpenCourses(
+            classroom,
+            nextOpenCourseIds,
+            courseAccessSettings.activeSubjectsByClassroom[classroom] || [],
+          ),
         },
         openCourseIdsByClassroom: {
           ...courseAccessSettings.openCourseIdsByClassroom,
@@ -271,7 +283,11 @@ const LessonLockManager: React.FC = () => {
     CLASSROOMS.forEach((classroom) => {
       const courseIds = getCourseIdsForClassroom(classroom);
       nextOpenCourseIdsByClassroom[classroom] = courseIds;
-      nextActiveSubjectsByClassroom[classroom] = getSubjectsFromOpenCourses(classroom, courseIds);
+      nextActiveSubjectsByClassroom[classroom] = getSubjectsFromOpenCourses(
+        classroom,
+        courseIds,
+        courseAccessSettings.activeSubjectsByClassroom[classroom] || [],
+      );
     });
 
     await saveAccess(

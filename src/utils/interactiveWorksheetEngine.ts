@@ -232,9 +232,17 @@ export const getShuffledBlocks = (item: WorksheetBlockOrderItem): WorksheetBlock
     const j = Math.floor(nextRand() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  const sameAsAnswer = arr.every((b, idx) => b.id === item.correctOrder[idx]);
+  const labelById = new Map(item.blocks.map((b) => [b.id, normalizeText(b.label)]));
+  const sameAsAnswer = arr.every(
+    (b, idx) =>
+      b.id === item.correctOrder[idx] ||
+      normalizeText(b.label) === labelById.get(item.correctOrder[idx]),
+  );
   if (sameAsAnswer && arr.length >= 2) {
-    [arr[0], arr[arr.length - 1]] = [arr[arr.length - 1], arr[0]];
+    // หาคู่ที่ label ต่างกันเพื่อสลับไม่ให้เรียงตรงเฉลยตั้งแต่เปิดโจทย์
+    const swapIdx = arr.findIndex((b) => normalizeText(b.label) !== normalizeText(arr[0].label));
+    const targetIdx = swapIdx > 0 ? swapIdx : arr.length - 1;
+    [arr[0], arr[targetIdx]] = [arr[targetIdx], arr[0]];
   }
   return arr;
 };
@@ -379,7 +387,19 @@ export const gradeInteractiveWorksheet = (
       const totalSlots = item.correctOrder.length;
       let matchedSlots = 0;
       for (let i = 0; i < totalSlots; i += 1) {
-        if (order[i] === item.correctOrder[i]) matchedSlots += 1;
+        const studentId = order[i];
+        const expectedId = item.correctOrder[i];
+        const studentLabel = studentId ? blockLabelById.get(studentId) : undefined;
+        const expectedLabel = expectedId ? blockLabelById.get(expectedId) : undefined;
+        // เทียบทั้ง id และข้อความบล็อกที่เหมือนกัน (เช่น ป.2 มีบล็อก "เดินไปทางขวา 1 ช่อง" 2 อันที่หน้าตาเหมือนกัน)
+        if (
+          studentId === expectedId ||
+          (studentLabel !== undefined &&
+            expectedLabel !== undefined &&
+            normalizeText(studentLabel) === normalizeText(expectedLabel))
+        ) {
+          matchedSlots += 1;
+        }
       }
       const exact = matchedSlots === totalSlots && order.length === totalSlots;
       const earned = exact
@@ -426,7 +446,10 @@ export const gradeInteractiveWorksheet = (
       const earned = allCorrect
         ? item.points
         : item.items.length > 0
-          ? Math.round((item.points * correctEntries) / item.items.length)
+          ? Math.min(
+              Math.max(0, item.points - 1),
+              Math.floor((item.points * correctEntries) / item.items.length),
+            )
           : 0;
       addDomainScore(item.domain, earned, item.points);
       details.push({

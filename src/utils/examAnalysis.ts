@@ -8,6 +8,8 @@ export interface AnswerKeyItem {
   /** บิตมาสก์ตัวเลือกที่ถูก (บิต 0 = ก) */
   mask: number;
   choiceCount: number;
+  /** คะแนนเต็มของข้อนี้ (ค่าเริ่มต้น 1; ใช้คำนวณ KR-20 / Cronbach's alpha แบบถ่วงน้ำหนัก) */
+  points?: number;
 }
 
 export interface ItemStat extends AnswerKeyItem {
@@ -85,22 +87,24 @@ export const summarizeAttempts = (best: ExamAttempt[]): ExamSummary => ({
   passRate: best.length ? Math.round((best.filter((a) => a.percentage >= 50).length / best.length) * 100) : 0,
 });
 
-/** คำนวณค่าความเชื่อมั่นของแบบทดสอบด้วยสูตร Kuder-Richardson 20 (KR-20) */
+/** คำนวณค่าความเชื่อมั่นของแบบทดสอบด้วยสูตร Kuder-Richardson 20 (KR-20) — รองรับข้อสอบถ่วงน้ำหนักคะแนน */
 export const computeKr20 = (attempts: ExamAttempt[], key: AnswerKeyItem[]): number | null => {
   const k = key.length;
   const n = attempts.length;
   if (k < 2 || n < 2) return null;
+  const weights = key.map((item) => (Number.isFinite(item.points) && (item.points ?? 0) > 0 ? Number(item.points) : 1));
   const studentTotals = attempts.map((a) =>
-    key.reduce((sum, item) => sum + (accepted(item.mask, a.answers?.[item.key]) ? 1 : 0), 0),
+    key.reduce((sum, item, idx) => sum + (accepted(item.mask, a.answers?.[item.key]) ? weights[idx] : 0), 0),
   );
   const mean = studentTotals.reduce((sum, s) => sum + s, 0) / n;
   const variance = studentTotals.reduce((sum, s) => sum + (s - mean) ** 2, 0) / n;
   if (variance <= 1e-9) return null;
-  const sumPQ = key.reduce((sum, item) => {
+  const sumItemVar = key.reduce((sum, item, idx) => {
     const p = attempts.filter((a) => accepted(item.mask, a.answers?.[item.key])).length / n;
-    return sum + p * (1 - p);
+    const w = weights[idx];
+    return sum + w * w * p * (1 - p);
   }, 0);
-  const kr20 = (k / (k - 1)) * (1 - sumPQ / variance);
+  const kr20 = (k / (k - 1)) * (1 - sumItemVar / variance);
   return Math.max(-1, Math.min(1, Math.round(kr20 * 1000) / 1000));
 };
 

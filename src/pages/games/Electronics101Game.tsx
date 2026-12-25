@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as THREE from 'three';
+import { useAuth } from '../../context/AuthContext';
 import { useGameProgress } from '../../hooks/useGameProgress';
+import { isSfxMuted } from '../../utils/celebrate';
 import { frameDeltaSeconds } from '../../utils/gameTimers';
 import './Electronics101Game.css';
 import {
@@ -43,9 +45,13 @@ import {
 
 const COMPLETED_STORAGE_KEY = 'krujames_electronics101_completed_v1';
 
-function loadCompletedLessons(): Set<string> {
+function getElectronicsCompletedStorageKey(playerId?: string): string {
+  return `${COMPLETED_STORAGE_KEY}_${playerId || 'guest'}`;
+}
+
+function loadCompletedLessons(playerId?: string): Set<string> {
   try {
-    const raw = localStorage.getItem(COMPLETED_STORAGE_KEY);
+    const raw = localStorage.getItem(getElectronicsCompletedStorageKey(playerId));
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? new Set(parsed) : new Set();
@@ -54,9 +60,9 @@ function loadCompletedLessons(): Set<string> {
   }
 }
 
-function saveCompletedLessons(set: Set<string>): void {
+function saveCompletedLessons(set: Set<string>, playerId?: string): void {
   try {
-    localStorage.setItem(COMPLETED_STORAGE_KEY, JSON.stringify([...set]));
+    localStorage.setItem(getElectronicsCompletedStorageKey(playerId), JSON.stringify([...set]));
   } catch {
     // ignore storage errors
   }
@@ -67,7 +73,7 @@ type LabSoundKind = 'switch_on' | 'switch_off' | 'wire_plug' | 'burn_pop' | 'chi
 let sharedAudioCtx: AudioContext | null = null;
 
 function playLabSound(kind: LabSoundKind, enabled: boolean): void {
-  if (!enabled || typeof window === 'undefined') return;
+  if (!enabled || isSfxMuted() || typeof window === 'undefined') return;
   try {
     const Ctx =
       window.AudioContext ||
@@ -377,10 +383,11 @@ function updateDmmScreenTexture(
 const JUMPER_WIRE_COLORS = ['#d9483b', '#1f7a4c', '#2563eb', '#d97706', '#9333ea'];
 
 const Electronics101Game: React.FC = () => {
+  const { user } = useAuth();
+  const playerStorageId = user?.id || 'guest';
   const recordGame = useGameProgress(
     'electronics-101',
     'ห้องปฏิบัติการอิเล็กทรอนิกส์ 3D (Electronics 101)',
-    { recordOnce: false },
   );
 
   const [category, setCategory] = useState<ElectronicsCategoryKey>('basics');
@@ -433,9 +440,18 @@ const Electronics101Game: React.FC = () => {
   const [modalTab, setModalTab] = useState<ModalTab>('diagram');
   const [chartCollapsed, setChartCollapsed] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [completedLessons, setCompletedLessons] = useState<Set<string>>(() =>
-    loadCompletedLessons(),
+  const [completedLessonsState, setCompletedLessonsState] = useState(() => ({
+    key: playerStorageId,
+    lessons: loadCompletedLessons(playerStorageId),
+  }));
+  const completedLessons = useMemo(
+    () => (completedLessonsState.key === playerStorageId
+      ? completedLessonsState.lessons
+      : loadCompletedLessons(playerStorageId)),
+    [completedLessonsState, playerStorageId],
   );
+  const [savingLesson, setSavingLesson] = useState<boolean>(false);
+  const savingLessonRef = useRef<boolean>(false);
   const [clockTime, setClockTime] = useState<string>(
     () => new Date().toTimeString().split(' ')[0],
   );
@@ -1005,15 +1021,23 @@ const Electronics101Game: React.FC = () => {
     completedMissionCountRef.current = completedMissions.size;
   }, [completedMissions.size, soundEnabled]);
 
-  const handleMarkLessonComplete = useCallback(() => {
-    const next = new Set(completedLessons);
-    next.add(currentLesson.id);
-    setCompletedLessons(next);
-    saveCompletedLessons(next);
-    playLabSound('chime', soundEnabled);
-    const score = Math.min(600, next.size * 10);
-    void recordGame(score, `e101-${currentLesson.id}`, 600);
-  }, [completedLessons, currentLesson.id, recordGame, soundEnabled]);
+  const handleMarkLessonComplete = useCallback(async () => {
+    if (savingLessonRef.current || completedLessons.has(currentLesson.id)) return;
+    savingLessonRef.current = true;
+    setSavingLesson(true);
+    try {
+      const next = new Set(completedLessons);
+      next.add(currentLesson.id);
+      setCompletedLessonsState({ key: playerStorageId, lessons: next });
+      saveCompletedLessons(next, playerStorageId);
+      playLabSound('chime', soundEnabled);
+      const score = Math.min(600, next.size * 10);
+      await recordGame(score, `e101-${currentLesson.id}`, 600);
+    } finally {
+      savingLessonRef.current = false;
+      setSavingLesson(false);
+    }
+  }, [completedLessons, currentLesson.id, playerStorageId, recordGame, soundEnabled]);
 
   const handleSelectPartAndFocus = useCallback((partId: SelectablePartId) => {
     setSelectedPart(partId);
@@ -4366,11 +4390,14 @@ const Electronics101Game: React.FC = () => {
           <button
             type="button"
             className={`e101-complete-btn ${isCurrentCompleted ? 'is-done' : ''}`}
-            onClick={handleMarkLessonComplete}
+            disabled={isCurrentCompleted || savingLesson}
+            onClick={() => void handleMarkLessonComplete()}
           >
-            {isCurrentCompleted
-              ? `✓ ทดลองบทเรียนนี้แล้ว (${completedLessons.size}/60 บท)`
-              : '✅ บันทึกผลการทดลองบทเรียนนี้ (+10 คะแนน)'}
+            {savingLesson
+              ? '⏳ กำลังบันทึกผลการทดลอง...'
+              : isCurrentCompleted
+                ? `✓ ทดลองบทเรียนนี้แล้ว (${completedLessons.size}/60 บท)`
+                : '✅ บันทึกผลการทดลองบทเรียนนี้ (+10 คะแนน)'}
           </button>
         </div>
       </section>

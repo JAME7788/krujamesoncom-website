@@ -2,12 +2,21 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { GraduationCap, BookOpen, Award, TrendingUp, Calendar, Activity } from 'lucide-react';
 import { fetchStudentProgress, getSummary } from '../services/progressService';
-import { loadGrades, getSubjectsForClassroom, computeBreakdown, computeGrade, fetchClassroomFromFirebase, cacheGradesLocally } from '../services/gradeService';
+import {
+  loadGrades,
+  getSubjectsForClassroom,
+  computeBreakdown,
+  computeGrade,
+  fetchClassroomFromFirebase,
+  cacheGradesLocally,
+  getGradingPolicy,
+} from '../services/gradeService';
 import type { Subject } from '../services/gradeService';
+import { syncStudentGradesFromProgress } from '../services/gameProgressService';
 import { fetchRostersFromFirebase, loadRoster } from '../services/rosterService';
 import { fetchEventsFromFirebase, getUpcomingEvents, eventTypeInfo } from '../services/calendarService';
 import type { CalendarEvent } from '../services/calendarService';
-import { getAchievementStats } from '../services/achievementService';
+import { checkAchievements, getAchievementStats } from '../services/achievementService';
 import TrendChart from '../components/TrendChart';
 
 const ParentPortal: React.FC = () => {
@@ -15,10 +24,16 @@ const ParentPortal: React.FC = () => {
   const [rosterVersion, setRosterVersion] = useState(0);
   const [summary, setSummary] = useState(() => studentId ? getSummary(studentId) : null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [, setDataVersion] = useState(0);
+  const [dataVersion, setDataVersion] = useState(0);
 
   useEffect(() => {
-    fetchRostersFromFirebase().then(() => setRosterVersion((version) => version + 1));
+    let cancelled = false;
+    fetchRostersFromFirebase()
+      .then(() => {
+        if (!cancelled) setRosterVersion((version) => version + 1);
+      })
+      .catch((err) => console.warn('ParentPortal roster load failed', err));
+    return () => { cancelled = true; };
   }, []);
 
   const studentInfo = useMemo(() => {
@@ -37,27 +52,53 @@ const ParentPortal: React.FC = () => {
     return null;
   }, [rosterVersion, studentId]);
 
-  const achievements = useMemo(() => studentId ? getAchievementStats(studentId) : null, [studentId]);
+  const achievements = useMemo(() => {
+    void dataVersion;
+    return studentId ? getAchievementStats(studentId) : null;
+  }, [studentId, dataVersion]);
 
   useEffect(() => {
-    if (!studentId) return;
-    fetchStudentProgress(studentId).then(() => setSummary(getSummary(studentId, studentInfo?.classroom)));
-  }, [studentId, studentInfo?.classroom]);
-
-  useEffect(() => {
-    if (!studentInfo) return;
+    if (!studentId || !studentInfo) return;
+    let cancelled = false;
     const subjects = getSubjectsForClassroom(studentInfo.classroom);
-    Promise.all([
-      fetchEventsFromFirebase(),
-      ...subjects.map(async (subjectInfo) => {
-        const remote = await fetchClassroomFromFirebase(studentInfo.classroom, subjectInfo.id);
-        if (remote) cacheGradesLocally(studentInfo.classroom, remote, subjectInfo.id);
-      }),
-    ]).then(() => {
-      setEvents(getUpcomingEvents(studentInfo.classroom, 14));
-      setDataVersion((version) => version + 1);
-    });
-  }, [studentInfo]);
+
+    const hydrate = async () => {
+      try {
+        await fetchStudentProgress(studentId).catch(() => null);
+        if (cancelled) return;
+        checkAchievements(studentId);
+        setSummary(getSummary(studentId, studentInfo.classroom));
+
+        // คำนวณพรีวิว K/P/A จาก progress เพื่อให้ผู้ปกครองบนมือถือเห็นคะแนนจริงแม้ grades จำกัดสิทธิ์เฉพาะครู
+        await syncStudentGradesFromProgress({
+          id: studentId,
+          name: studentInfo.name,
+          classroom: studentInfo.classroom,
+          studentNumber: String(studentInfo.no),
+        }).catch(() => {});
+
+        await Promise.all([
+          fetchEventsFromFirebase().catch(() => null),
+          ...subjects.map(async (subjectInfo) => {
+            const remote = await fetchClassroomFromFirebase(studentInfo.classroom, subjectInfo.id).catch(() => null);
+            if (!cancelled && remote && remote.length > 0) {
+              cacheGradesLocally(studentInfo.classroom, remote, subjectInfo.id);
+            }
+          }),
+        ]);
+
+        if (!cancelled) {
+          setEvents(getUpcomingEvents(studentInfo.classroom, 14));
+          setDataVersion((version) => version + 1);
+        }
+      } catch (err) {
+        console.warn('ParentPortal hydrate failed', err);
+      }
+    };
+
+    void hydrate();
+    return () => { cancelled = true; };
+  }, [studentId, studentInfo]);
 
   if (!studentId || !studentInfo) {
     return (
@@ -120,8 +161,11 @@ const ParentPortal: React.FC = () => {
           <GraduationCap /> ผลการเรียน
         </h2>
         {subjects.map((sub) => {
+          void dataVersion;
+          const policy = getGradingPolicy(studentInfo.classroom);
+          const examMax = policy.MIDTERM + policy.FINAL;
           const grades = loadGrades(studentInfo.classroom, sub.id as Subject);
-          const grade = grades.find((g) => g.studentNo === studentInfo.no);
+          const grade = grades.find((g) => g.studentNo === studentInfo.no || g.name === studentInfo.name);
           if (!grade) return (
             <div key={sub.id} style={{ padding: '0.75rem 1rem', marginBottom: 8, background: '#f9fafb', borderRadius: 8 }}>
               <strong>{sub.emoji} {sub.title}</strong>
@@ -139,11 +183,13 @@ const ParentPortal: React.FC = () => {
               <div>
                 <strong>{sub.emoji} {sub.title}</strong>
                 <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>
-                  เก็บ {breakdown.collected.toFixed(1)}/70 • สอบ {breakdown.exam}/30
+                  เก็บ {breakdown.collected.toFixed(1)}/{policy.COLLECTED} • สอบ {breakdown.exam}/{examMax}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#B45309' }}>{breakdown.total.toFixed(1)}/100</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#B45309' }}>
+                  {breakdown.total.toFixed(1)}/{policy.TOTAL}
+                </div>
                 <div style={{
                   display: 'inline-block', padding: '2px 12px',
                   borderRadius: 999, fontSize: '0.78rem', fontWeight: 700,

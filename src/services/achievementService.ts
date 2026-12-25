@@ -107,7 +107,16 @@ export const allAchievements: Achievement[] = [
   {
     id: 'pair-learner', emoji: '👯', tier: 'silver', category: 'special',
     title: 'เพื่อนเรียนคู่', desc: 'login โหมดนั่งคู่ครั้งแรก',
-    check: () => !!localStorage.getItem('current_partner'),
+    check: () => {
+      try {
+        return Boolean(
+          sessionStorage.getItem('current_partner')
+          || localStorage.getItem('current_partner'),
+        );
+      } catch {
+        return false;
+      }
+    },
   },
   {
     id: 'all-rounder', emoji: '⭐', tier: 'gold', category: 'special',

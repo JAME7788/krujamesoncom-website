@@ -10,16 +10,77 @@ import {
 } from '../services/researchService';
 import {
   loadP1MouseRecords, calculateResearchStatistics, saveStudentMouseRecord,
-  buildP1MouseResearchReport, downloadMouseResearchDocx, downloadMouseResearchCsv,
+  buildP1MouseResearchReport, downloadMouseResearchCsv,
   MOUSE_RESEARCH_TITLE, type StudentMouseRecord,
 } from '../services/mouseResearchService';
 import {
-  buildPaAgreementDocument, downloadPaAgreementDocx,
+  buildPaAgreementDocument,
 } from '../services/paAgreementService';
+import { buildDocx, downloadBlob, type DocxParagraph } from '../utils/docxWriter';
 import { completeText } from '../services/aiTutorService';
 import { useToast } from './Toast';
 
 type ViewMode = 'car' | 'pa' | 'scores';
+
+const buildParagraphsFromText = (
+  text: string,
+  meta: ResearchMeta,
+  docKind: 'car' | 'pa',
+): Array<DocxParagraph | '__PAGEBREAK__'> => {
+  const paragraphs: Array<DocxParagraph | '__PAGEBREAK__'> = [
+    {
+      runs: [{ text: docKind === 'pa' ? 'แบบข้อตกลงในการพัฒนางาน (ว.PA) ส่วนที่ ๒: ประเด็นท้าทาย' : meta.title, bold: true }],
+      align: 'center',
+      fontSize: 18,
+      spaceAfter: 120,
+    },
+    {
+      runs: [{ text: `${meta.researcher} • ${meta.school} • ${meta.classroomLabel} • ปีการศึกษา ${meta.academicYear}` }],
+      align: 'center',
+      fontSize: 15,
+      spaceAfter: 200,
+    },
+  ];
+
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  lines.forEach((rawLine) => {
+    const line = rawLine.trimEnd();
+    if (/^[─━═-]{8,}$/.test(line.trim())) {
+      paragraphs.push('__PAGEBREAK__');
+      return;
+    }
+    if (!line.trim()) {
+      paragraphs.push({ runs: [{ text: '' }], spaceAfter: 40 });
+      return;
+    }
+    const isChapter = /^(บทที่\s*\d+|ส่วนที่\s*[๑-๙\d]+|รายการอ้างอิง)/.test(line.trim());
+    const isSubHeading = /^\d+\.\d+/.test(line.trim());
+    paragraphs.push({
+      runs: [{ text: line, bold: isChapter || isSubHeading }],
+      align: isChapter ? 'center' : 'left',
+      fontSize: isChapter ? 18 : 16,
+      spaceAfter: isChapter ? 120 : 60,
+    });
+  });
+
+  return paragraphs;
+};
+
+const formatSigned = (value: number, digits?: number): string => {
+  const formatted = digits === undefined ? String(value) : value.toFixed(digits);
+  return value > 0 ? `+${formatted}` : formatted;
+};
+
+const formatTTestSignificance = (tValue: number, n: number): string => {
+  if (!Number.isFinite(tValue) || n < 2) return 'ข้อมูลไม่เพียงพอคำนวณนัยสำคัญ';
+  const absT = Math.abs(tValue);
+  // Two-tailed critical values approximate for classroom df (default df=10 → 2.228 / 3.169)
+  const crit01 = n <= 5 ? 4.604 : n <= 12 ? 3.169 : 2.75;
+  const crit05 = n <= 5 ? 2.776 : n <= 12 ? 2.228 : 2.042;
+  if (absT >= crit01) return 'p < .01 (มีนัยสำคัญ)';
+  if (absT >= crit05) return 'p < .05 (มีนัยสำคัญ)';
+  return 'p ≥ .05 (ไม่มีนัยสำคัญ)';
+};
 
 const ResearchGenerator: React.FC = () => {
   const toast = useToast();
@@ -158,24 +219,23 @@ const ResearchGenerator: React.FC = () => {
     setTimeout(() => w.print(), 300);
   };
 
+  const downloadEditedDocx = (docKind: 'car' | 'pa') => {
+    const content = docKind === 'pa' ? paDoc : carDoc;
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const filename = docKind === 'pa'
+      ? `PA_Agreement_${meta.academicYear}_${dateStamp}.docx`
+      : `Research_5Chapters_${meta.academicYear}_${dateStamp}.docx`;
+    const blob = buildDocx(buildParagraphsFromText(content, meta, docKind));
+    downloadBlob(blob, filename);
+  };
+
   const downloadWordDocx = () => {
     if (viewMode === 'pa') {
-      downloadPaAgreementDocx(mouseStats, mouseRecords);
-      toast.show('⚡ ดาวน์โหลดแบบข้อตกลง ว.PA (.docx) เรียบร้อยแล้ว', 'success');
+      downloadEditedDocx('pa');
+      toast.show('⚡ ดาวน์โหลดแบบข้อตกลง ว.PA (.docx) ฉบับที่แก้ไขแล้วเรียบร้อย', 'success');
     } else {
-      if (isMousePreset) {
-        downloadMouseResearchDocx(mouseStats, mouseRecords);
-        toast.show('⚡ ดาวน์โหลดเล่มรายงานวิจัยในชั้นเรียน 5 บท (.docx) เรียบร้อยแล้ว', 'success');
-      } else {
-        const blob = new Blob(['\uFEFF' + carDoc], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `research_${meta.academicYear}_${new Date().toISOString().slice(0, 10)}.txt`;
-        a.click();
-        URL.revokeObjectURL(url);
-        toast.show('ดาวน์โหลดไฟล์งานวิจัยแล้ว', 'success');
-      }
+      downloadEditedDocx('car');
+      toast.show('⚡ ดาวน์โหลดเล่มรายงานวิจัยในชั้นเรียน 5 บท (.docx) ฉบับที่แก้ไขแล้วเรียบร้อย', 'success');
     }
   };
 
@@ -215,8 +275,8 @@ const ResearchGenerator: React.FC = () => {
               type="button"
               className="btn-primary"
               onClick={() => {
-                downloadPaAgreementDocx(mouseStats, mouseRecords);
-                downloadMouseResearchDocx(mouseStats, mouseRecords);
+                downloadEditedDocx('pa');
+                downloadEditedDocx('car');
                 toast.show('⚡ สั่งดาวน์โหลด Word (.docx) ทั้ง 2 เล่มพร้อมกันเรียบร้อย!', 'success');
               }}
               style={{
@@ -535,7 +595,7 @@ const ResearchGenerator: React.FC = () => {
               </p>
             </div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#047857', fontWeight: 700, fontSize: '0.85rem' }}>
-              <Award size={17} /> ผ่านเกณฑ์ 100% ({mouseStats.passedCount}/11 คน)
+              <Award size={17} /> ผ่านเกณฑ์ {mouseRecords.length > 0 ? Math.round((mouseStats.passedCount / mouseRecords.length) * 100) : 0}% ({mouseStats.passedCount}/{mouseRecords.length} คน)
             </div>
           </div>
 
@@ -558,14 +618,14 @@ const ResearchGenerator: React.FC = () => {
 
             <div style={{ padding: 12, borderRadius: 12, background: '#eff6ff', border: '1px solid #bfdbfe' }}>
               <span style={{ fontSize: '0.8rem', color: '#1e40af' }}>ความก้าวหน้าเฉลี่ย</span>
-              <strong style={{ display: 'block', fontSize: '1.3rem', color: '#2563eb' }}>+{mouseStats.meanDiff.toFixed(2)}</strong>
+              <strong style={{ display: 'block', fontSize: '1.3rem', color: '#2563eb' }}>{formatSigned(mouseStats.meanDiff, 2)}</strong>
               <small style={{ color: '#3b82f6' }}>% Gain = {mouseStats.gainPercentage.toFixed(2)}%</small>
             </div>
 
             <div style={{ padding: 12, borderRadius: 12, background: '#fef3c7', border: '1px solid #fde68a' }}>
               <span style={{ fontSize: '0.8rem', color: '#92400e' }}>t-test Dependent</span>
               <strong style={{ display: 'block', fontSize: '1.3rem', color: '#b45309' }}>t = {mouseStats.tValue.toFixed(3)}</strong>
-              <small style={{ color: '#d97706' }}>p &lt; .01 (มีนัยสำคัญ)</small>
+              <small style={{ color: '#d97706' }}>{formatTTestSignificance(mouseStats.tValue, mouseRecords.length)}</small>
             </div>
           </div>
 
@@ -615,7 +675,7 @@ const ResearchGenerator: React.FC = () => {
                         />
                       </td>
                       <td style={{ padding: '10px 12px', color: '#047857', fontWeight: 600 }}>{r.postTestAccuracy}%</td>
-                      <td style={{ padding: '10px 12px', color: '#2563eb', fontWeight: 700 }}>+{diff}</td>
+                      <td style={{ padding: '10px 12px', color: diff >= 0 ? '#2563eb' : '#b91c1c', fontWeight: 700 }}>{formatSigned(diff)}</td>
                       <td style={{ padding: '10px 12px' }}>
                         <span style={{
                           background: r.postTestScore >= 70 ? '#ecfdf5' : '#fef2f2',

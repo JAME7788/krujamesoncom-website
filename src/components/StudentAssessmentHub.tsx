@@ -372,13 +372,22 @@ const StudentAssessmentHub: React.FC = () => {
 
   useEffect(() => {
     if (!assessment || !dirtyRef.current) return;
+    const snapshotToSave = assessment;
     const timer = window.setTimeout(() => {
-      void persist(assessment, true);
+      if (dirtyRef.current) {
+        void persist(snapshotToSave, true);
+      }
     }, 900);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [assessment, persist]);
 
   const handleKindChange = (nextKind: StudentAssessmentKind) => {
+    if (assessment && dirtyRef.current) {
+      dirtyRef.current = false;
+      void persist(assessment, true);
+    }
     const nextTemplate = getStudentAssessmentTemplate(nextKind);
     const latestPlan = postLessonPlans[postLessonPlans.length - 1];
     if (nextKind === 'post-lesson' && latestPlan) {
@@ -398,7 +407,7 @@ const StudentAssessmentHub: React.FC = () => {
     setAssessment((current) => current ? { ...updater(current), ...(current.kind !== 'post-lesson' ? { confirmedByTeacher: false, provisional: true } : {}) } : current);
   }, []);
 
-  const updateEntry = useCallback((
+  const updateEntry = (
     studentCode: string,
     updater: (entry: StudentAssessmentEntry) => StudentAssessmentEntry,
   ) => {
@@ -410,7 +419,7 @@ const StudentAssessmentHub: React.FC = () => {
       },
       updatedBy: COURSE_TEACHER_NAME,
     }));
-  }, [changeAssessment]);
+  };
 
   const setScore = (studentCode: string, categoryId: string, value: number) => {
     updateEntry(studentCode, (entry) => ({
@@ -470,7 +479,7 @@ const StudentAssessmentHub: React.FC = () => {
       supportNames: roster
         .filter((student) => {
           const score = assessment?.entries[student.studentCode]?.scores[category.id];
-          return kind === 'post-lesson' ? score === 1 : score === 0;
+          return (kind === 'post-lesson' || kind === 'learner-analysis') ? score === 1 : score === 0;
         })
         .map((student) => `${student.no}. ${student.name}`),
     };

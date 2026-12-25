@@ -3,16 +3,23 @@ import type { StudentInfo } from '../data/students2569';
 import type { PrimaryGrade, PrimaryTechnologyCompetencyPlan } from '../data/primaryTechnologyCompetencyPlans';
 import { db } from './firebase';
 import {
-  ACADEMIC_YEAR,
   ensureStudentGrade,
   updateStudentScore,
 } from './gradeService';
+import {
+  getActiveGradingPeriod,
+  gradingPeriodKey,
+  isLegacyDefaultPeriod,
+  type GradingPeriod,
+} from './gradingPeriodService';
+import { loadGradebookWorkflow } from './gradebookWorkflowService';
 
 const STORAGE_KEY = 'krujames_primary_outcome5_assessments_v1';
 
 export interface PrimaryCompetencyAssessment {
   id: string;
   academicYear: string;
+  term?: string;
   planId: string;
   grade: PrimaryGrade;
   classroom: string;
@@ -39,8 +46,17 @@ export interface AssessmentInput {
 
 const safeId = (value: string) => value.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-const recordId = (planId: string, classroom: string, studentCode: string) => (
-  safeId(`${ACADEMIC_YEAR}_${planId}_${classroom}_${studentCode}`)
+const legacyRecordId = (academicYear: string, planId: string, classroom: string, studentCode: string) => (
+  safeId(`${academicYear}_${planId}_${classroom}_${studentCode}`)
+);
+
+const recordId = (
+  planId: string,
+  classroom: string,
+  studentCode: string,
+  period: GradingPeriod = getActiveGradingPeriod(),
+) => (
+  safeId(`${gradingPeriodKey(period)}_${planId}_${classroom}_${studentCode}`)
 );
 
 const readLocal = (): Record<string, PrimaryCompetencyAssessment> => {
@@ -52,7 +68,11 @@ const readLocal = (): Record<string, PrimaryCompetencyAssessment> => {
 };
 
 const writeLocal = (records: Record<string, PrimaryCompetencyAssessment>) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  } catch (error) {
+    console.warn('writeLocal primary competency assessment failed', error);
+  }
 };
 
 const normalizedScores = (scores: number[], size: number) => (
@@ -85,8 +105,10 @@ export const calculateAssessmentResult = (input: AssessmentInput) => {
 export const loadPrimaryCompetencyAssessment = async (
   plan: PrimaryTechnologyCompetencyPlan,
   studentCode: string,
+  period: GradingPeriod = getActiveGradingPeriod(),
 ): Promise<PrimaryCompetencyAssessment | null> => {
-  const id = recordId(plan.id, plan.grade, studentCode);
+  const id = recordId(plan.id, plan.grade, studentCode, period);
+  const legacyId = legacyRecordId(period.academicYear, plan.id, plan.grade, studentCode);
   try {
     const snapshot = await getDoc(doc(db, 'primaryCompetencyAssessments', id));
     if (snapshot.exists()) {
@@ -96,23 +118,36 @@ export const loadPrimaryCompetencyAssessment = async (
       writeLocal(records);
       return remote;
     }
+    if (isLegacyDefaultPeriod(period)) {
+      const legacySnap = await getDoc(doc(db, 'primaryCompetencyAssessments', legacyId));
+      if (legacySnap.exists()) {
+        const remote = legacySnap.data() as PrimaryCompetencyAssessment;
+        const records = readLocal();
+        records[id] = remote;
+        writeLocal(records);
+        return remote;
+      }
+    }
   } catch (error) {
     console.warn('load primary competency assessment from Firebase failed', error);
   }
-  return readLocal()[id] || null;
+  const local = readLocal();
+  return local[id] || (isLegacyDefaultPeriod(period) ? local[legacyId] : null) || null;
 };
 
 export const savePrimaryCompetencyAssessment = async (
   plan: PrimaryTechnologyCompetencyPlan,
   student: StudentInfo,
   input: AssessmentInput,
+  period: GradingPeriod = getActiveGradingPeriod(),
 ): Promise<PrimaryCompetencyAssessment> => {
   const result = calculateAssessmentResult(input);
-  const id = recordId(plan.id, plan.grade, student.studentCode);
+  const id = recordId(plan.id, plan.grade, student.studentCode, period);
   const linkedIndicatorIds = plan.subIndicators.map((indicator) => indicator.id);
   const record: PrimaryCompetencyAssessment = {
     id,
-    academicYear: ACADEMIC_YEAR,
+    academicYear: period.academicYear,
+    term: period.term,
     planId: plan.id,
     grade: plan.grade,
     classroom: plan.grade,
@@ -130,28 +165,31 @@ export const savePrimaryCompetencyAssessment = async (
     updatedAt: Date.now(),
   };
 
+  await setDoc(doc(db, 'primaryCompetencyAssessments', id), record, { merge: true });
+
   const records = readLocal();
   records[id] = record;
   writeLocal(records);
 
-  ensureStudentGrade(plan.grade, {
-    studentCode: student.studentCode,
-    studentNo: student.no,
-    name: student.name,
-    emoji: student.emoji,
-  });
-
-  const scoreNote = `ผลลัพธ์การเรียนรู้ข้อ 5: ${plan.title}${record.note ? ` | ${record.note}` : ''}`;
-  linkedIndicatorIds.forEach((indicatorId) => {
-    updateStudentScore(plan.grade, student.studentCode, indicatorId, {
-      k: result.kScore,
-      p: result.pLevel,
-      a: result.aPassed,
-      note: scoreNote,
+  if (loadGradebookWorkflow(plan.grade, 'main', period).state !== 'finalized') {
+    ensureStudentGrade(plan.grade, {
+      studentCode: student.studentCode,
+      studentNo: student.no,
+      name: student.name,
+      emoji: student.emoji,
     });
-  });
 
-  await setDoc(doc(db, 'primaryCompetencyAssessments', id), record, { merge: true });
+    const scoreNote = `ผลลัพธ์การเรียนรู้ข้อ 5: ${plan.title}${record.note ? ` | ${record.note}` : ''}`;
+    linkedIndicatorIds.forEach((indicatorId) => {
+      updateStudentScore(plan.grade, student.studentCode, indicatorId, {
+        k: result.kScore,
+        p: result.pLevel,
+        a: result.aPassed,
+        note: scoreNote,
+      });
+    });
+  }
+
   return record;
 };
 

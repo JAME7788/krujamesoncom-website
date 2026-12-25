@@ -41,10 +41,11 @@ const SlideManager: React.FC = () => {
     }
   }, [markdown]);
 
-  const loadSlidesData = useCallback(async () => {
+  const loadSlidesData = useCallback(async (isCancelled?: () => boolean) => {
     setLoading(true);
     try {
       const custom = await fetchCustomSlides(selectedGradeId, selectedUnitNo);
+      if (isCancelled?.()) return;
       if (custom && custom.length > 0) {
         setIsCustomized(true);
         const md = slidesToMarkdown(custom);
@@ -71,17 +72,22 @@ layout: cover
         }
       }
     } catch (e) {
+      if (isCancelled?.()) return;
       console.error(e);
       toast.show('โหลดข้อมูลสไลด์ผิดพลาด', 'error');
     }
-    setLoading(false);
+    if (!isCancelled?.()) setLoading(false);
   }, [selectedGradeId, selectedUnitNo, units, toast]);
 
   useEffect(() => {
+    let cancelled = false;
     const timer = setTimeout(() => {
-      loadSlidesData();
+      void loadSlidesData(() => cancelled);
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [loadSlidesData]);
 
   const handleResetToDefault = async () => {
@@ -202,7 +208,7 @@ layout: cover
               )}
               <button
                 type="button"
-                onClick={loadSlidesData}
+                onClick={() => void loadSlidesData()}
                 disabled={loading}
                 style={{ padding: '3px 8px', fontSize: '0.78rem', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
               >

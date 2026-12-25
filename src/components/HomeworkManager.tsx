@@ -151,7 +151,7 @@ const HomeworkManager: React.FC = () => {
   }));
 
   const [filterDifficulty, setFilterDifficulty] = useState<'all' | AssignmentDifficulty>('all');
-  const [filterTarget, setFilterTarget] = useState<'all' | AssignmentTargetType>('all');
+  const [filterTarget, setFilterTarget] = useState<'any' | AssignmentTargetType>('any');
   const [filterClassroom, setFilterClassroom] = useState<string>('all');
 
   const [viewing, setViewing] = useState<Assignment | null>(null);
@@ -315,6 +315,7 @@ const HomeworkManager: React.FC = () => {
         hints: cleanHints.length > 0 ? cleanHints : undefined,
         recommendedReason: draft.recommendedReason?.trim() || undefined,
         bonusPoints: draft.difficulty === 'advanced' ? Number(draft.bonusPoints) || 0 : undefined,
+        isDesignThinking: draft.isDesignThinking || undefined,
       });
 
       setDraft({
@@ -334,6 +335,7 @@ const HomeworkManager: React.FC = () => {
         hints: [''],
         recommendedReason: '',
         bonusPoints: 0,
+        isDesignThinking: false,
       });
       setShow(false);
       reload();
@@ -436,7 +438,7 @@ const HomeworkManager: React.FC = () => {
         const diff = a.difficulty || 'standard';
         if (diff !== filterDifficulty) return false;
       }
-      if (filterTarget !== 'all') {
+      if (filterTarget !== 'any') {
         const tgt = a.targetType || 'all';
         if (tgt !== filterTarget) return false;
       }
@@ -860,7 +862,21 @@ const HomeworkManager: React.FC = () => {
             </div>
             <div className="filter-group">
               <label>ห้อง</label>
-              <select value={draft.classroom} onChange={(e) => setDraft({ ...draft, classroom: e.target.value, targetStudentIds: [] })}>
+              <select
+                value={draft.classroom}
+                onChange={(e) => {
+                  const nextClassroom = e.target.value;
+                  const nextSubjects = nextClassroom ? getSubjectsForClassroom(nextClassroom) : [];
+                  setDraft({
+                    ...draft,
+                    classroom: nextClassroom,
+                    subject: nextSubjects[0]?.id,
+                    indicatorId: undefined,
+                    lessonPlanId: undefined,
+                    targetStudentIds: [],
+                  });
+                }}
+              >
                 <option value="">ทุกห้อง</option>
                 {allClassrooms2569.map(c => <option key={c}>{c}</option>)}
               </select>
@@ -1137,7 +1153,7 @@ const HomeworkManager: React.FC = () => {
           onChange={(e) => setFilterTarget(e.target.value as typeof filterTarget)}
           style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: '0.82rem' }}
         >
-          <option value="all">ทุกกลุ่มเป้าหมาย</option>
+          <option value="any">ทุกกลุ่มเป้าหมาย</option>
           <option value="all">👥 ทั้งห้อง (ทุกคน)</option>
           <option value="ability_tier">🎯 ตามกลุ่มศักยภาพ</option>
           <option value="specific_students">👤 เจาะจงรายคน</option>

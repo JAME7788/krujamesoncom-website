@@ -5,9 +5,11 @@ import {
   MousePointer, Zap, Layers, Award, Sparkles, CheckCircle2,
   Volume2, VolumeX
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useGameProgress } from '../../hooks/useGameProgress';
 import { useGameTimers } from '../../hooks/useGameTimers';
 import { mouseAudio } from '../../services/mouseAudioService';
+import { isSfxMuted } from '../../utils/celebrate';
 import { readGameRecord, writeGameRecord } from '../../utils/gameRecords';
 import './GameStyles.css';
 
@@ -51,6 +53,10 @@ const pickRandomDragItem = () =>
   DRAG_ITEMS_POOL[Math.floor(Math.random() * DRAG_ITEMS_POOL.length)];
 
 const MousePractice: React.FC = () => {
+  const { user } = useAuth();
+  const playerStorageId = user?.id || 'guest';
+  const bestScoreKey = `kj_mouse_best_${playerStorageId}`;
+  const historyKey = `kj_mouse_assessment_history_${playerStorageId}`;
   const [mode, setMode] = useState<PracticeMode>('single');
   const [speed, setSpeed] = useState<SpeedLevel>('easy');
   const [score, setScore] = useState(0);
@@ -62,12 +68,22 @@ const MousePractice: React.FC = () => {
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [targets, setTargets] = useState<TargetItem[]>([]);
-  const [soundOn, setSoundOn] = useState(true);
+  const [soundOn, setSoundOn] = useState(() => !isSfxMuted());
 
   // Drag & drop state
   const [currentDragItem, setCurrentDragItem] = useState<DragItem | null>(null);
 
-  const [bestScore, setBestScore] = useState(() => readGameRecord('kj_mouse_best'));
+  const [bestScoreState, setBestScoreState] = useState(() => ({
+    key: bestScoreKey,
+    value: readGameRecord(bestScoreKey),
+  }));
+  const bestScore = bestScoreState.key === bestScoreKey
+    ? bestScoreState.value
+    : readGameRecord(bestScoreKey);
+
+  useEffect(() => {
+    mouseAudio.setSoundEnabled(soundOn && !isSfxMuted());
+  }, [soundOn]);
 
   const arenaRef = useRef<HTMLDivElement>(null);
   const targetTimers = useGameTimers();
@@ -109,17 +125,18 @@ const MousePractice: React.FC = () => {
     const finalMisses = missesRef.current;
     const finalMaxCombo = maxComboRef.current;
 
-    setBestScore((currentBest) => {
+    setBestScoreState((current) => {
+      const currentBest = current.key === bestScoreKey ? current.value : readGameRecord(bestScoreKey);
       if (currentScore > currentBest) {
-        writeGameRecord('kj_mouse_best', currentScore);
-        return currentScore;
+        writeGameRecord(bestScoreKey, currentScore);
+        return { key: bestScoreKey, value: currentScore };
       }
-      return currentBest;
+      return { key: bestScoreKey, value: currentBest };
     });
 
     if (currentScore > 0) void recordGame(currentScore);
 
-    if (soundOnRef.current) mouseAudio.playVictory();
+    if (soundOnRef.current && !isSfxMuted()) mouseAudio.playVictory();
 
     // Save detailed assessment for PA report
     const accuracy = finalHits + finalMisses > 0 ? Math.round((finalHits / (finalHits + finalMisses)) * 100) : 100;
@@ -133,13 +150,13 @@ const MousePractice: React.FC = () => {
       timestamp: Date.now(),
     };
     try {
-      const history = JSON.parse(localStorage.getItem('kj_mouse_assessment_history') || '[]');
+      const history = JSON.parse(localStorage.getItem(historyKey) || '[]');
       history.push(assessmentData);
-      localStorage.setItem('kj_mouse_assessment_history', JSON.stringify(history.slice(-30)));
+      localStorage.setItem(historyKey, JSON.stringify(history.slice(-30)));
     } catch {
       // ignore
     }
-  }, [mode, recordGame, targetTimers]);
+  }, [bestScoreKey, historyKey, mode, recordGame, targetTimers]);
 
   // Timer Effect (depends only on running so rapid clicks never freeze the clock)
   useEffect(() => {

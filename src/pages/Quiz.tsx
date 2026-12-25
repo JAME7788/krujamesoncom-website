@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -32,6 +33,7 @@ import { isScoreEligibleUser } from '../services/userAccessService';
 import { recordMissedQuestion } from '../services/spacedRepetitionService';
 import {
   availableExamGrades,
+  curriculumExamSets,
   getExamSetsByGrade,
   getExamSetById,
   saveExamAttempt,
@@ -95,7 +97,10 @@ const defaultPracticeQuestions = [
   },
 ];
 
-const findExamSetFromParam = (param?: string): ExamSet | null => {
+export const getExamSubjectForGrade = (grade: string): 'cs' | 'main' =>
+  grade.trim().startsWith('ม.') ? 'cs' : 'main';
+
+export const findExamSetFromParam = (param?: string): ExamSet | null => {
   if (!param || param === 'all' || param === 'practice') return null;
   const direct = getExamSetById(param);
   if (direct) return direct;
@@ -105,7 +110,7 @@ const findExamSetFromParam = (param?: string): ExamSet | null => {
     p1: 'ป.1', p2: 'ป.2', p3: 'ป.3', p4: 'ป.4', p5: 'ป.5', p6: 'ป.6',
     m1: 'ม.1', m2: 'ม.2', m3: 'ม.3',
   };
-  const match = normalized.match(/(?:exam_)?([pm]\d)(?:_set|_)?(\d+)?/i);
+  const match = normalized.match(/(?:exam_)?([pm]\d)(?:-(?:cs|design))?(?:_set|_)?(\d+)?/i);
   if (match) {
     const gradeKey = match[1];
     const targetGrade = gradeMap[gradeKey];
@@ -122,7 +127,9 @@ const findExamSetFromParam = (param?: string): ExamSet | null => {
 const Quiz: React.FC = () => {
   const { id: paramId } = useParams<{ id?: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, partner } = useAuth();
+  const scoringPartner =
+    partner && user && partner.id !== user.id && isScoreEligibleUser(partner) ? partner : null;
 
   // Mode Selection: 'exam_bank' (คลังข้อสอบ 25 ชุด) หรือ 'practice' (ฝึกทั่วไป)
   const [activeMode, setActiveMode] = useState<'exam_bank' | 'practice'>('exam_bank');
@@ -195,56 +202,61 @@ const Quiz: React.FC = () => {
   // รายการชุดข้อสอบในชั้นที่เลือก
   const currentSets = useMemo(() => getExamSetsByGrade(selectedGrade), [selectedGrade]);
 
-  // ซิงค์บันทึกคะแนนใน Practice Mode (ดั้งเดิม)
+  // ซิงค์บันทึกคะแนนใน Practice Mode (ดั้งเดิม — รองรับโหมดนั่งคู่)
   useEffect(() => {
     if (activeMode !== 'practice' || !showScore || !user || savedRef.current) return;
+    if (!isScoreEligibleUser(user)) return;
     const gradeId = getDefaultProgressGradeIdForClassroom(user.classroom);
     if (!gradeId) return;
     savedRef.current = true;
+    const participants = [user, ...(scoringPartner ? [scoringPartner] : [])];
     // วิชาที่ครูยังไม่เปิดให้ห้องนี้: ฝึกทำได้ แต่ไม่บันทึกเป็นคะแนน K หรือหลักฐาน
     void fetchCourseAccessSettings()
       .catch(() => getCourseAccessSettings())
-      .then((settings) => (isCourseOpenForClassroom(user.classroom, gradeId, settings)
-        ? saveQuizAttempt(user.id, gradeId, 1, score, defaultPracticeQuestions.length, {})
-        : null))
-      .then(async (attempt) => {
-        if (!attempt) return;
-        if (!attempt.saved) {
-          savedRef.current = false;
-          return;
+      .then(async (settings) => {
+        if (!isCourseOpenForClassroom(user.classroom, gradeId, settings)) return;
+        let allSaved = true;
+        for (const p of participants) {
+          const pGradeId = getDefaultProgressGradeIdForClassroom(p.classroom, settings) || gradeId;
+          const attempt = await saveQuizAttempt(p.id, pGradeId, 1, score, defaultPracticeQuestions.length, {});
+          if (!attempt.saved) {
+            allSaved = false;
+            continue;
+          }
+          await syncStudentGradesFromProgress({
+            id: p.id,
+            name: p.name,
+            classroom: p.classroom,
+            studentNumber: p.studentNumber,
+          }, settings);
+          const subject = pGradeId.includes('design') ? 'dt' : pGradeId.startsWith('m') ? 'cs' : 'main';
+          const indicator = getLinkedUnitsForSubject(p.classroom, subject)
+            .find((entry) => entry.units.some((unit) => unit.gradeId === pGradeId && unit.unitNo === 1))
+            ?.indicator;
+          await recordLearningEvidence({
+            studentId: p.id,
+            studentCode: loadRoster(p.classroom).find((student) => (
+              student.no === Number(p.studentNumber) || student.name === p.name
+            ))?.studentCode,
+            studentName: p.name,
+            classroom: p.classroom,
+            subject,
+            indicatorId: indicator?.id,
+            indicatorCode: indicator?.code,
+            source: 'quiz',
+            domain: 'K',
+            title: 'แบบทดสอบวิทยาการคำนวณ',
+            detail: `ตอบถูก ${score} จาก ${defaultPracticeQuestions.length} ข้อ`,
+            score,
+            maxScore: defaultPracticeQuestions.length,
+            inClass: isInClassTime(Date.now(), p.classroom, loadSchedule()),
+            occurredAt: Date.now(),
+            dedupKey: `general-${new Date().toISOString().slice(0, 10)}`,
+          });
         }
-        await syncStudentGradesFromProgress({
-          id: user.id,
-          name: user.name,
-          classroom: user.classroom,
-          studentNumber: user.studentNumber,
-        });
-        const subject = gradeId.includes('design') ? 'dt' : gradeId.startsWith('m') ? 'cs' : 'main';
-        const indicator = getLinkedUnitsForSubject(user.classroom, subject)
-          .find((entry) => entry.units.some((unit) => unit.gradeId === gradeId && unit.unitNo === 1))
-          ?.indicator;
-        await recordLearningEvidence({
-          studentId: user.id,
-          studentCode: loadRoster(user.classroom).find((student) => (
-            student.no === Number(user.studentNumber) || student.name === user.name
-          ))?.studentCode,
-          studentName: user.name,
-          classroom: user.classroom,
-          subject,
-          indicatorId: indicator?.id,
-          indicatorCode: indicator?.code,
-          source: 'quiz',
-          domain: 'K',
-          title: 'แบบทดสอบวิทยาการคำนวณ',
-          detail: `ตอบถูก ${score} จาก ${defaultPracticeQuestions.length} ข้อ`,
-          score,
-          maxScore: defaultPracticeQuestions.length,
-          inClass: isInClassTime(Date.now(), user.classroom, loadSchedule()),
-          occurredAt: Date.now(),
-          dedupKey: `general-${new Date().toISOString().slice(0, 10)}`,
-        });
+        if (!allSaved) savedRef.current = false;
       });
-  }, [activeMode, score, showScore, user]);
+  }, [activeMode, score, showScore, user, scoringPartner]);
 
   // เริ่มทำชุดข้อสอบ
   const startExam = (set: ExamSet) => {
@@ -268,9 +280,12 @@ const Quiz: React.FC = () => {
     }));
   };
 
-  // ส่งแบบทดสอบ Exam Bank
+  // ส่งแบบทดสอบ Exam Bank (รองรับโหมดนั่งคู่)
   const submitExam = async () => {
     if (!activeExamSet) return;
+    const activeStudents = user && isScoreEligibleUser(user)
+      ? [user, ...(scoringPartner ? [scoringPartner] : [])]
+      : [];
     let earned = 0;
     activeExamSet.questions.forEach((q) => {
       const selected = examAnswers[q.id];
@@ -278,8 +293,9 @@ const Quiz: React.FC = () => {
         earned++;
       } else {
         // บันทึกข้อที่ตอบผิดลงคิวทบทวนความจำเว้นระยะห่าง (Ebbinghaus Spaced Repetition)
-        if (user) {
-          recordMissedQuestion(user.id, {
+        const reviewRecipients = activeStudents.length > 0 ? activeStudents : (user ? [user] : []);
+        reviewRecipients.forEach((recipient) => {
+          recordMissedQuestion(recipient.id, {
             id: q.id,
             text: q.text,
             options: q.options,
@@ -288,7 +304,7 @@ const Quiz: React.FC = () => {
             source: activeExamSet.title,
             grade: activeExamSet.grade,
           });
-        }
+        });
       }
     });
 
@@ -296,9 +312,10 @@ const Quiz: React.FC = () => {
     const pct = Math.round((earned / total) * 100);
     const passed = pct >= 50;
     const timeSpent = Math.max(1, Math.round((Date.now() - examStartTime) / 1000));
+    const now = Date.now();
 
     const attempt: ExamAttempt = {
-      id: `attempt_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: `attempt_${now}_${Math.random().toString(36).substring(2, 7)}`,
       studentId: user?.id || 'guest',
       studentName: user?.name || 'ผู้เรียน',
       classroom: user?.classroom || selectedGrade,
@@ -310,31 +327,42 @@ const Quiz: React.FC = () => {
       passed,
       answers: examAnswers,
       timeSpentSeconds: timeSpent,
-      timestamp: Date.now(),
+      timestamp: now,
     };
 
     setExamResult(attempt);
     await saveExamAttempt(attempt);
 
+    if (scoringPartner) {
+      await saveExamAttempt({
+        ...attempt,
+        id: `attempt_${now}_${Math.random().toString(36).substring(2, 7)}_p`,
+        studentId: scoringPartner.id,
+        studentName: scoringPartner.name,
+        classroom: scoringPartner.classroom,
+      });
+    }
+
     // ปลอดภัยและไม่ลบข้อมูลเดิม (Non-destructive): บันทึกลงร่องรอยหลักฐานการเรียนรู้ (Domain K)
-    if (user && isScoreEligibleUser(user)) {
+    const examSubject = getExamSubjectForGrade(activeExamSet.grade);
+    for (const participant of activeStudents) {
       try {
         await recordLearningEvidence({
-          studentId: user.id,
-          studentCode: loadRoster(user.classroom).find((student) => (
-            student.no === Number(user.studentNumber) || student.name === user.name
+          studentId: participant.id,
+          studentCode: loadRoster(participant.classroom).find((student) => (
+            student.no === Number(participant.studentNumber) || student.name === participant.name
           ))?.studentCode,
-          studentName: user.name,
-          classroom: user.classroom,
-          subject: activeExamSet.id.includes('m') ? 'cs' : 'main',
+          studentName: participant.name,
+          classroom: participant.classroom,
+          subject: examSubject,
           source: 'quiz',
           domain: 'K',
           title: `แบบทดสอบมาตรฐาน: ${activeExamSet.title}`,
           detail: `ทำได้ ${earned}/${total} ข้อ (${pct}%) - ${passed ? 'ผ่านเกณฑ์' : 'ทบทวนเพิ่มเติม'}`,
           score: earned,
           maxScore: total,
-          inClass: isInClassTime(Date.now(), user.classroom, loadSchedule()),
-          occurredAt: Date.now(),
+          inClass: isInClassTime(now, participant.classroom, loadSchedule()),
+          occurredAt: now,
           dedupKey: `exam-${activeExamSet.id}-${new Date().toISOString().slice(0, 10)}`,
         });
       } catch (err) {
@@ -383,7 +411,7 @@ const Quiz: React.FC = () => {
               onClick={() => setActiveMode('exam_bank')}
             >
               <BookOpen size={18} />
-              แบบทดสอบประจำชั้นเรียน (25 ชุด)
+              แบบทดสอบประจำชั้นเรียน ({curriculumExamSets.length} ชุด)
             </button>
             <button
               className={`quiz-mode-tab ${activeMode === 'practice' ? 'active' : ''}`}
@@ -426,7 +454,7 @@ const Quiz: React.FC = () => {
                       <div>
                         <div className="set-header">
                           <span className="set-badge">{set.grade}</span>
-                          <span style={{ fontSize: '0.8rem', color: '#64748b' }}>ชุดที่ {set.setNumber}</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>ชุดที่ {set.setNumber}</span>
                         </div>
                         <h3 className="set-title">{set.title}</h3>
                         <div className="set-meta">
@@ -669,7 +697,7 @@ const Quiz: React.FC = () => {
               {examResult.passed ? ' ผ่านเกณฑ์การประเมิน (≥ 50%)' : ' ควรทบทวนเนื้อหาเพิ่มเติม (< 50%)'}
               {' '}(ร้อยละ {examResult.percentage})
             </div>
-            <p style={{ color: '#64748b', fontSize: '0.9rem' }}>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
               ใช้เวลาทำ: {Math.floor(examResult.timeSpentSeconds / 60)} นาที {examResult.timeSpentSeconds % 60} วินาที
             </p>
           </div>
@@ -689,7 +717,7 @@ const Quiz: React.FC = () => {
           {/* รายการเฉลยและคำอธิบายเชิงการเรียนรู้ */}
           {showReview && (
             <div className="review-section">
-              <h3 style={{ marginBottom: '1.25rem', color: '#1e293b' }}>
+              <h3 style={{ marginBottom: '1.25rem', color: 'var(--text-main)' }}>
                 เฉลยและข้อเสนอแนะเชิงการเรียนรู้ (รายข้อ)
               </h3>
               {activeExamSet.questions.map((q, idx) => {

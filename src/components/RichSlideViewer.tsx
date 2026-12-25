@@ -1,7 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { RichSlide } from '../data/richSlides';
+import { getNextDriveImageFallbackUrl } from '../utils/googleDriveImage';
 import TTSButton from './TTSButton';
+
+const handleDriveImageError = (originalUrl: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
+  const img = e.currentTarget;
+  const nextUrl = getNextDriveImageFallbackUrl(img.currentSrc || img.src, originalUrl);
+  if (nextUrl && nextUrl !== img.src) {
+    img.src = nextUrl;
+  }
+};
 
 const themeColors: Record<string, { bg: string; accent: string; text: string }> = {
   blue:   { bg: 'linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%)', accent: '#3b82f6', text: '#1e3a8a' },
@@ -88,7 +97,13 @@ const RichSlideViewer: React.FC<Props> = ({ slide, current, total }) => {
 
       {slide.lessonArt && !slide.image && (
         <div className="rs-lesson-art" aria-hidden="true">
-          <img src={slide.lessonArt} alt="" loading="lazy" />
+          <img
+            src={slide.lessonArt}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={handleDriveImageError(slide.lessonArt)}
+          />
         </div>
       )}
 
@@ -97,7 +112,13 @@ const RichSlideViewer: React.FC<Props> = ({ slide, current, total }) => {
         <div className={`rs-cover ${slide.image ? 'has-image' : ''}`}>
           {slide.image && (
             <div className="rs-image-cover">
-              <img src={slide.image} alt={slide.imageCaption || displayTitle} loading="eager" referrerPolicy="no-referrer" />
+              <img
+                src={slide.image}
+                alt={slide.imageCaption || displayTitle}
+                loading="eager"
+                referrerPolicy="no-referrer"
+                onError={handleDriveImageError(slide.image)}
+              />
               {slide.imageCaption && <div className="rs-caption">{slide.imageCaption}</div>}
             </div>
           )}
@@ -131,7 +152,13 @@ const RichSlideViewer: React.FC<Props> = ({ slide, current, total }) => {
           </div>
           {slide.image && (
             <div className="rs-split-image">
-              <img src={slide.image} alt={slide.imageCaption || displayTitle} loading="lazy" />
+              <img
+                src={slide.image}
+                alt={slide.imageCaption || displayTitle}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={handleDriveImageError(slide.image)}
+              />
               {slide.imageCaption && <div className="rs-caption">{slide.imageCaption}</div>}
             </div>
           )}
@@ -202,7 +229,13 @@ const RichSlideViewer: React.FC<Props> = ({ slide, current, total }) => {
             </div>
             {slide.image && (
               <div className="rs-image-side">
-                <img src={slide.image} alt={slide.imageCaption || displayTitle} loading="lazy" referrerPolicy="no-referrer" />
+                <img
+                  src={slide.image}
+                  alt={slide.imageCaption || displayTitle}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={handleDriveImageError(slide.image)}
+                />
                 {slide.imageCaption && <div className="rs-caption">{slide.imageCaption}</div>}
               </div>
             )}

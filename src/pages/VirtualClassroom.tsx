@@ -50,6 +50,7 @@ import { useAuth } from '../context/AuthContext';
 import { findGrade } from '../data/curriculum';
 import { gamesCatalog } from '../data/gamesCatalog';
 import { celebrate } from '../utils/celebrate';
+import { getNextDriveImageFallbackUrl } from '../utils/googleDriveImage';
 import { getRichSlides } from '../data/richSlides';
 import type { RichSlide } from '../data/richSlides';
 import { unitExtras } from '../data/unitExtras';
@@ -208,8 +209,51 @@ const AVATAR_ACTIONS: Array<{ id: WorldMotion; icon: string; label: string; keyH
   { id: 'build', icon: '🔨', label: 'ท่าสร้างงาน', keyHint: 'V' },
 ];
 
+const WORLD_HEARTBEAT_INTERVAL_MS = 18_000;
+
+const readLocalSafe = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const writeLocalSafe = (key: string, value: string): void => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const readSessionSafe = (key: string): string | null => {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const writeSessionSafe = (key: string, value: string): void => {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const isEditableKeyboardTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
+    return true;
+  }
+  return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
+};
+
 const initialGraphicsQuality = (): GraphicsQuality => {
-  const saved = localStorage.getItem('kj_world_graphics');
+  const saved = readLocalSafe('kj_world_graphics');
   if (saved === 'low' || saved === 'medium' || saved === 'high') return saved;
   const device = navigator as Navigator & { deviceMemory?: number };
   if (window.matchMedia('(max-width: 720px)').matches || (device.deviceMemory || 4) <= 2) return 'low';
@@ -783,6 +827,18 @@ const VirtualClassroom: React.FC = () => {
   const [rescueProgram, setRescueProgram] = useState<Array<'F' | 'R' | 'L'>>(['F', 'F', 'R', 'F', 'F']);
   const [rescueStatusMsg, setRescueStatusMsg] = useState('จัดเรียงคำสั่งให้หุ่นยนต์สุนัขเดินจาก (0,0) ไปเก็บถังออกซิเจนที่ (2,2) โดยหลบหลุมอุกกาบาตที่ (0,1)');
   const [obbyBestStage, setObbyBestStage] = useState(0);
+  const obbyBestStageRef = useRef(0);
+  const [webglError, setWebglError] = useState<string | null>(null);
+  const topNavRef = useRef<HTMLElement>(null);
+  const [isCompactViewport, setIsCompactViewport] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches
+  ));
+  const [isMediumViewport, setIsMediumViewport] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 1120px)').matches
+  ));
+  const [topNavBottom, setTopNavBottom] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches ? 96 : 112
+  ));
   const teleportToCoordsRef = useRef<(x: number, y: number, z: number, label: string) => void>(() => undefined);
   const [visitedTechZones, setVisitedTechZones] = useState<string[]>(() => {
     try {
@@ -801,14 +857,15 @@ const VirtualClassroom: React.FC = () => {
   const [material, setMaterial] = useState<BlockMaterial>('grass');
   const [teacherRoom, setTeacherRoom] = useState(user?.classroom || 'ป.1');
   const [avatarColor, setAvatarColor] = useState(() => (
-    localStorage.getItem(`kj_world_avatar_${playerId}`) || playerColor(playerId)
+    readLocalSafe(`kj_world_avatar_${playerId}`) || playerColor(playerId)
   ));
   const [avatarTechClass, setAvatarTechClass] = useState<AvatarTechClass>(() => (
-    (localStorage.getItem(`kj_world_class_${playerId}`) as AvatarTechClass) || 'coder'
+    (readLocalSafe(`kj_world_class_${playerId}`) as AvatarTechClass) || 'coder'
   ));
   const [avatarFaceStyle, setAvatarFaceStyle] = useState<AvatarFaceStyle>(() => (
-    (localStorage.getItem(`kj_world_face_${playerId}`) as AvatarFaceStyle) || 'happy'
+    (readLocalSafe(`kj_world_face_${playerId}`) as AvatarFaceStyle) || 'happy'
   ));
+  const hydratedAvatarPlayerRef = useRef(playerId);
   const [activeEmote, setActiveEmote] = useState<WorldMotion | null>(null);
   const [thirdPerson, setThirdPerson] = useState(true);
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(initialGraphicsQuality);
@@ -836,7 +893,7 @@ const VirtualClassroom: React.FC = () => {
   const [editingSignBlock, setEditingSignBlock] = useState<WorldBlock | null>(null);
   const [signDraftText, setSignDraftText] = useState('');
   const [buildMissionIdx, setBuildMissionIdx] = useState(() => {
-    const v = parseInt(localStorage.getItem('kj_world_build_mission') || '0', 10);
+    const v = parseInt(readLocalSafe(`kj_world_build_mission_${playerId}`) || '0', 10);
     return Number.isFinite(v) ? Math.min(Math.max(v, 0), BUILD_MISSIONS.length) : 0;
   });
   const [customSlides, setCustomSlides] = useState<Record<number, RichSlide[]>>({});
@@ -1033,7 +1090,7 @@ const VirtualClassroom: React.FC = () => {
       roomClassroom,
       (next) => {
         setRoomState(next);
-        setGrantedCodeHash(sessionStorage.getItem(`kj_world_access_${roomId}_${playerId}`) || '');
+        setGrantedCodeHash(readSessionSafe(`kj_world_access_${roomId}_${playerId}`) || '');
       },
       setSyncMode,
     );
@@ -1061,8 +1118,42 @@ const VirtualClassroom: React.FC = () => {
   }, [canParticipate, joinStatus]);
 
   useEffect(() => {
-    localStorage.setItem('kj_world_graphics', graphicsQuality);
+    writeLocalSafe('kj_world_graphics', graphicsQuality);
   }, [graphicsQuality]);
+
+  useEffect(() => {
+    if (hydratedAvatarPlayerRef.current === playerId) return;
+    hydratedAvatarPlayerRef.current = playerId;
+    setAvatarColor(readLocalSafe(`kj_world_avatar_${playerId}`) || playerColor(playerId));
+    setAvatarTechClass((readLocalSafe(`kj_world_class_${playerId}`) as AvatarTechClass) || 'coder');
+    setAvatarFaceStyle((readLocalSafe(`kj_world_face_${playerId}`) as AvatarFaceStyle) || 'happy');
+    const savedMission = parseInt(readLocalSafe(`kj_world_build_mission_${playerId}`) || '0', 10);
+    setBuildMissionIdx(Number.isFinite(savedMission) ? Math.min(Math.max(savedMission, 0), BUILD_MISSIONS.length) : 0);
+  }, [playerId]);
+
+  useEffect(() => {
+    const updateViewportAndNav = () => {
+      setIsCompactViewport(window.matchMedia('(max-width: 720px)').matches);
+      setIsMediumViewport(window.matchMedia('(max-width: 1120px)').matches);
+      const nav = topNavRef.current;
+      if (nav) {
+        const rect = nav.getBoundingClientRect();
+        const bottom = Math.ceil(rect.bottom);
+        if (bottom > 0) setTopNavBottom(bottom);
+      }
+    };
+    updateViewportAndNav();
+    const nav = topNavRef.current;
+    const observer = typeof ResizeObserver !== 'undefined' && nav
+      ? new ResizeObserver(updateViewportAndNav)
+      : null;
+    if (observer && nav) observer.observe(nav);
+    window.addEventListener('resize', updateViewportAndNav);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateViewportAndNav);
+    };
+  }, [onlinePlayers.length, isTeacher]);
 
   useEffect(() => {
     if (!user || user.id === 'admin_teacher_account') return;
@@ -1278,7 +1369,7 @@ const VirtualClassroom: React.FC = () => {
       setStatus('รหัสห้องไม่ถูกต้อง');
       return;
     }
-    sessionStorage.setItem(`kj_world_access_${roomId}_${playerId}`, roomState.accessCodeHash);
+    writeSessionSafe(`kj_world_access_${roomId}_${playerId}`, roomState.accessCodeHash);
     setGrantedCodeHash(roomState.accessCodeHash);
     setJoinCodeInput('');
   };
@@ -1321,19 +1412,25 @@ const VirtualClassroom: React.FC = () => {
 
   useEffect(() => {
     avatarColorRef.current = avatarColor;
-    localStorage.setItem(`kj_world_avatar_${playerId}`, avatarColor);
+    if (hydratedAvatarPlayerRef.current === playerId) {
+      writeLocalSafe(`kj_world_avatar_${playerId}`, avatarColor);
+    }
     rebuildLocalAvatarRef.current();
   }, [avatarColor, playerId]);
 
   useEffect(() => {
     techClassRef.current = avatarTechClass;
-    localStorage.setItem(`kj_world_class_${playerId}`, avatarTechClass);
+    if (hydratedAvatarPlayerRef.current === playerId) {
+      writeLocalSafe(`kj_world_class_${playerId}`, avatarTechClass);
+    }
     rebuildLocalAvatarRef.current();
   }, [avatarTechClass, playerId]);
 
   useEffect(() => {
     faceStyleRef.current = avatarFaceStyle;
-    localStorage.setItem(`kj_world_face_${playerId}`, avatarFaceStyle);
+    if (hydratedAvatarPlayerRef.current === playerId) {
+      writeLocalSafe(`kj_world_face_${playerId}`, avatarFaceStyle);
+    }
     rebuildLocalAvatarRef.current();
   }, [avatarFaceStyle, playerId]);
 
@@ -1375,10 +1472,23 @@ const VirtualClassroom: React.FC = () => {
     let touchLook: { x: number; y: number } | null = null;
     const respawnTimers: number[] = [];
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: graphicsQuality !== 'low',
-      powerPreference: graphicsQuality === 'low' ? 'low-power' : 'high-performance',
-    });
+    let cancelled = false;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: graphicsQuality !== 'low',
+        powerPreference: graphicsQuality === 'low' ? 'low-power' : 'high-performance',
+      });
+    } catch {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setWebglError('เบราว์เซอร์หรือการ์ดจอของเครื่องนี้ไม่รองรับ WebGL 3D จึงไม่สามารถเปิดห้องเรียน 3 มิติได้');
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const pixelRatio = graphicsQuality === 'low'
       ? Math.min(window.devicePixelRatio, 0.8)
       : graphicsQuality === 'medium'
@@ -1392,14 +1502,21 @@ const VirtualClassroom: React.FC = () => {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.domElement.setAttribute('aria-label', 'ห้องเรียนออนไลน์สามมิติ');
+    const onWebglContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglError('การเชื่อมต่อกราฟิก WebGL 3D ขาดหาย กรุณารีเฟรชหน้าเว็บหรือปรับระดับภาพเป็น "เบา"');
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onWebglContextLost);
     mount.appendChild(renderer.domElement);
 
     let sceneDisposed = false;
     let envRenderTarget: THREE.WebGLRenderTarget | null = null;
     if (graphicsQuality !== 'low') {
       const pmrem = new THREE.PMREMGenerator(renderer);
-      envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+      const roomEnv = new RoomEnvironment();
+      envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
       scene.environment = envRenderTarget.texture;
+      roomEnv.dispose();
       pmrem.dispose();
     }
 
@@ -5334,16 +5451,19 @@ const VirtualClassroom: React.FC = () => {
       setStatus(label);
     };
 
-    // ส่งสถานะเข้าห้องทันทีที่โหลดฉาก และส่งซ้ำเป็นระยะแม้แท็บอยู่เบื้องหลัง
+    // ส่งสถานะเข้าห้องทันทีที่โหลดฉาก และส่งสัญญาณชีพแบบไม่บังคับเขียนซ้ำทุก 18 วินาทีเพื่อลดโควตา Firestore
     publishPresence(true, 'idle');
     const presenceHeartbeatTimer = window.setInterval(() => {
-      publishPresence(true, 'idle');
-    }, 3_500);
+      publishPresence(false, 'idle');
+    }, WORLD_HEARTBEAT_INTERVAL_MS);
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') publishPresence(true, 'idle');
+      if (document.visibilityState === 'visible') publishPresence(false, 'idle');
     };
     const onBeforeUnload = () => {
       void removeWorldPlayer(roomId, playerId);
+    };
+    const onWindowBlur = () => {
+      keysRef.current.clear();
     };
 
     const onPointerLock = () => setPointerLocked(document.pointerLockElement === renderer.domElement);
@@ -5355,6 +5475,7 @@ const VirtualClassroom: React.FC = () => {
     };
     let lastSpaceTapAt = 0;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isEditableKeyboardTarget(event.target)) return;
       keysRef.current.add(event.code);
       if (event.code === 'KeyE') interactRef.current();
       if (event.code === 'KeyQ') placeRef.current();
@@ -5450,6 +5571,7 @@ const VirtualClassroom: React.FC = () => {
     document.addEventListener('mousemove', onMouseMove);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('blur', onWindowBlur);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('resize', onResize);
@@ -5882,8 +6004,9 @@ const VirtualClassroom: React.FC = () => {
             && Math.abs((playerPosition.y - 1.7) - st.y) <= 0.35
           ) {
             const stageNum = idx + 1;
-            setObbyBestStage((prev) => {
-              if (stageNum <= prev) return prev;
+            if (stageNum > obbyBestStageRef.current) {
+              obbyBestStageRef.current = stageNum;
+              setObbyBestStage(stageNum);
               if (stageNum === 10) {
                 celebrate();
                 const unitNo = boards[0]?.unitNo || 1;
@@ -5901,8 +6024,7 @@ const VirtualClassroom: React.FC = () => {
               } else {
                 setStatus(`🏃‍♂️ Cyber Sky Obby: ผ่านด่านลอยฟ้าขั้นที่ ${stageNum}/10 แล้ว! กระโดดต่อไปให้ถึงยอดหอคอย!`);
               }
-              return stageNum;
-            });
+            }
             break;
           }
         }
@@ -5979,9 +6101,11 @@ const VirtualClassroom: React.FC = () => {
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('blur', onWindowBlur);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
+      renderer.domElement.removeEventListener('webglcontextlost', onWebglContextLost);
       renderer.domElement.removeEventListener('contextmenu', onContextMenu);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onTouchMove);
@@ -6049,17 +6173,56 @@ const VirtualClassroom: React.FC = () => {
     });
     const nextIdx = buildMissionIdx + 1;
     setBuildMissionIdx(nextIdx);
-    localStorage.setItem('kj_world_build_mission', String(nextIdx));
+    writeLocalSafe(`kj_world_build_mission_${playerId}`, String(nextIdx));
   };
 
   const selectedSlide = selectedBoard?.slides[slideIndex];
   const otherPlayers = onlinePlayers.filter((player) => player.id !== playerId && player.joinStatus !== 'blocked');
+  const hudTop = Math.max(isCompactViewport ? 56 : 118, topNavBottom + 8);
 
   return (
     <div className="virtual-classroom">
-      <div ref={mountRef} className="virtual-classroom-canvas" />
+      {webglError ? (
+        <div
+          className="virtual-classroom-canvas"
+          role="alert"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 14,
+            padding: 24,
+            textAlign: 'center',
+            background: 'linear-gradient(180deg, #0f172a, #1e293b)',
+            color: '#f8fafc',
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: '1.35rem' }}>ไม่สามารถเปิดห้องเรียน 3 มิติบนอุปกรณ์นี้ได้</h2>
+          <p style={{ margin: 0, maxWidth: 460, color: '#cbd5e1', lineHeight: 1.6 }}>{webglError}</p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Link to="/curriculum" className="world-nav-btn world-menu-btn" style={{ textDecoration: 'none' }}>
+              <BookOpen size={16} /> <span>ไปหน้าบทเรียน</span>
+            </Link>
+            <Link to="/games" className="world-nav-btn world-exit-btn" style={{ textDecoration: 'none' }}>
+              <Gamepad2 size={16} /> <span>ไปคลังเกม 2D</span>
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div ref={mountRef} className="virtual-classroom-canvas" />
+      )}
 
-      <header className="world-top-nav">
+      <header
+        ref={topNavRef}
+        className="world-top-nav"
+        style={{
+          right: isCompactViewport ? 10 : 18,
+          maxWidth: isCompactViewport ? 'calc(100vw - 20px)' : 'calc(100vw - 36px)',
+          flexWrap: 'wrap',
+          rowGap: isCompactViewport ? 6 : 8,
+        }}
+      >
         <button
           className="world-nav-btn world-exit-btn"
           onClick={() => {
@@ -6157,7 +6320,10 @@ const VirtualClassroom: React.FC = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              flexWrap: 'wrap',
+              flexWrap: 'nowrap',
+              overflowX: 'auto',
+              maxWidth: '100%',
+              whiteSpace: 'nowrap',
               padding: '5px 10px',
               borderRadius: 999,
               background: 'rgba(15, 23, 42, 0.85)',
@@ -6226,7 +6392,7 @@ const VirtualClassroom: React.FC = () => {
             gap: 5,
             flexWrap: 'nowrap',
             overflowX: 'auto',
-            maxWidth: 'calc(100vw - 36px)',
+            maxWidth: '100%',
             whiteSpace: 'nowrap',
             padding: '4px 9px',
             borderRadius: 999,
@@ -6332,7 +6498,12 @@ const VirtualClassroom: React.FC = () => {
       )}
 
 
-      <button className="world-avatar-badge" onClick={() => setAvatarPanelOpen((open) => !open)} aria-label="ปรับตัวละครและดูผู้เล่นในห้อง">
+      <button
+        className="world-avatar-badge"
+        style={{ top: hudTop }}
+        onClick={() => setAvatarPanelOpen((open) => !open)}
+        aria-label="ปรับตัวละครและดูผู้เล่นในห้อง"
+      >
         <span className="world-avatar-face" style={{ '--avatar': avatarColor, fontSize: '1.15rem' } as React.CSSProperties}>
           {TECH_CLASSES.find((c) => c.id === avatarTechClass)?.icon || <ScanFace size={22} />}
         </span>
@@ -6351,8 +6522,9 @@ const VirtualClassroom: React.FC = () => {
         <aside
           className="world-avatar-panel"
           style={{
+            top: hudTop + (isCompactViewport ? 52 : 58),
             width: 'min(360px, calc(100vw - 36px))',
-            maxHeight: 'calc(100dvh - 148px)',
+            maxHeight: `calc(100dvh - ${hudTop + 72}px)`,
             overflowY: 'auto',
           }}
         >
@@ -6590,7 +6762,13 @@ const VirtualClassroom: React.FC = () => {
       )}
 
       {isTeacher && teacherPanelOpen && (
-        <aside className="world-teacher-panel">
+        <aside
+          className="world-teacher-panel"
+          style={{
+            top: hudTop + (isCompactViewport ? 52 : 58),
+            maxHeight: `calc(100dvh - ${hudTop + 72}px)`,
+          }}
+        >
           <button className="world-panel-close" onClick={() => setTeacherPanelOpen(false)} aria-label="ปิดแผงควบคุมครู"><X size={18} /></button>
           <header>
             <Settings2 size={20} />
@@ -6728,6 +6906,7 @@ const VirtualClassroom: React.FC = () => {
 
       <div
         className="world-star-score"
+        style={{ top: isCompactViewport ? hudTop + 2 : hudTop + 58 }}
         title={
           gamificationStats
             ? `คะแนน XP จริงของระบบ: ${gamificationStats.xp} XP (${gamificationStats.title.name}) · ${inClassNow ? 'กำลังอยู่ในคาบเรียน (P 100% + นับวันเข้าเรียน A)' : 'นอกเวลาเรียน (P 40%)'}`
@@ -6754,7 +6933,11 @@ const VirtualClassroom: React.FC = () => {
       )}
 
       {mode === 'build' && currentBuildMission && (
-        <section className={`world-build-mission ${buildMissionOpen ? '' : 'is-folded'}`} aria-label="ภารกิจสร้าง">
+        <section
+          className={`world-build-mission ${buildMissionOpen ? '' : 'is-folded'}`}
+          style={{ top: isCompactViewport ? hudTop + 54 : hudTop + 58 }}
+          aria-label="ภารกิจสร้าง"
+        >
           <button
             type="button"
             className="world-build-mission-head"
@@ -6782,10 +6965,18 @@ const VirtualClassroom: React.FC = () => {
         </section>
       )}
       {mode === 'build' && !currentBuildMission && (
-        <div className="world-build-mission is-done">🎉 ทำภารกิจสร้างครบทุกข้อแล้ว! เก่งมาก</div>
+        <div
+          className="world-build-mission is-done"
+          style={{ top: isCompactViewport ? hudTop + 54 : hudTop + 58 }}
+        >🎉 ทำภารกิจสร้างครบทุกข้อแล้ว! เก่งมาก</div>
       )}
 
-      <div className="world-mode-control" role="group" aria-label="โหมดการใช้งาน">
+      <div
+        className="world-mode-control"
+        style={{ top: isCompactViewport ? hudTop + 2 : isMediumViewport ? hudTop + 98 : hudTop }}
+        role="group"
+        aria-label="โหมดการใช้งาน"
+      >
         <button className={mode === 'explore' ? 'active' : ''} onClick={() => setMode('explore')} title="โหมดสำรวจ" aria-label="โหมดสำรวจ" disabled={!canParticipate}>
           <Eye size={19} /><span>สำรวจ</span>
         </button>
@@ -6839,7 +7030,7 @@ const VirtualClassroom: React.FC = () => {
         ))}
       </div>
 
-      <div className="world-actions">
+      <div className="world-actions" style={isCompactViewport ? undefined : { top: hudTop }}>
         <button onClick={() => lockRef.current()} title="ควบคุมมุมมอง" aria-label="ควบคุมมุมมอง" disabled={!canParticipate}>
           <Maximize2 size={20} />
         </button>
@@ -6921,7 +7112,7 @@ const VirtualClassroom: React.FC = () => {
       {status && <div className="world-status">{status}</div>}
 
       {!isTeacher && missionBoard && (
-        <div className="world-mission-hint">
+        <div className="world-mission-hint" style={isCompactViewport ? { top: hudTop + 122 } : undefined}>
           <strong><Presentation size={17} /> ภารกิจหน่วยที่ {missionBoard.unitNo}</strong>
           <span className={missionCounts.slides >= Math.min(4, missionBoard.slides.length) ? 'done' : ''}>
             {missionCounts.slides >= Math.min(4, missionBoard.slides.length) ? <CheckCircle2 /> : <BookOpen />} สไลด์ {missionCounts.slides}/{Math.min(4, missionBoard.slides.length)}
@@ -7005,7 +7196,25 @@ const VirtualClassroom: React.FC = () => {
             </span>
             <h2>{selectedSlide.emoji && <span>{selectedSlide.emoji} </span>}{selectedSlide.title}</h2>
             <div className="world-slide-content">
-              {selectedSlide.image && <img src={selectedSlide.image} alt={selectedSlide.imageCaption || selectedSlide.title} />}
+              {selectedSlide.image && (
+                <img
+                  src={selectedSlide.image}
+                  alt={selectedSlide.imageCaption || selectedSlide.title}
+                  referrerPolicy="no-referrer"
+                  onError={(event) => {
+                    const img = event.currentTarget;
+                    const nextUrl = getNextDriveImageFallbackUrl(
+                      img.currentSrc || img.src,
+                      selectedSlide.image || '',
+                    );
+                    if (nextUrl) {
+                      img.src = nextUrl;
+                    } else {
+                      img.style.display = 'none';
+                    }
+                  }}
+                />
+              )}
               <div>
                 {selectedSlide.body && <p>{selectedSlide.body}</p>}
                 {selectedSlide.bullets && (

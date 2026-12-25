@@ -1,5 +1,5 @@
 // AI Tutor — Chat กับ AI ครู
-// ใช้ Claude API ผ่าน proxy / Anthropic SDK (ต้องมี API key)
+// ใช้ Claude API ผ่าน proxy ฝั่งเซิร์ฟเวอร์ (/api/ai-tutor) เท่านั้น ไม่เก็บ API key ฝั่งเบราว์เซอร์
 // fallback: คำตอบ canned response สำหรับ demo
 
 export interface ChatMessage {
@@ -12,9 +12,16 @@ export interface ChatMessage {
 const KEY = (userId: string) => `krujames_chat_${userId}`;
 const SETTINGS_KEY = 'krujames_ai_settings';
 
+export const ALLOWED_AI_MODELS = [
+  'claude-haiku-4-5-20251001',
+  'claude-sonnet-4-6',
+  'claude-opus-4-7',
+  'claude-opus-4-8',
+] as const;
+
 export interface AISettings {
-  apiKey?: string;        // Anthropic API key (ครูตั้ง)
-  apiUrl?: string;        // ถ้าใช้ proxy
+  /** ปลายทาง proxy ภายในเว็บเท่านั้น (ต้องขึ้นต้นด้วย /api/) */
+  apiUrl?: string;
   model: string;
   systemPrompt: string;
 }
@@ -35,15 +42,57 @@ const DEFAULT_SETTINGS: AISettings = {
 ตอบสั้นๆ ตรงประเด็น ไม่เกิน 4 ย่อหน้า`,
 };
 
+const sanitizeProxyUrl = (raw?: string): string | undefined => {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  // อนุญาตเฉพาะ relative proxy path ภายในโดเมนเดียวกัน เพื่อกัน SSRF/ขโมยข้อมูล
+  if (trimmed.startsWith('/api/') && !trimmed.startsWith('//')) return trimmed;
+  return undefined;
+};
+
+const sanitizeSettings = (raw: Partial<AISettings> & { apiKey?: unknown }): AISettings => {
+  const model = typeof raw.model === 'string' && (ALLOWED_AI_MODELS as readonly string[]).includes(raw.model)
+    ? raw.model
+    : DEFAULT_SETTINGS.model;
+  const systemPrompt = typeof raw.systemPrompt === 'string' && raw.systemPrompt.trim()
+    ? raw.systemPrompt.slice(0, 20_000)
+    : DEFAULT_SETTINGS.systemPrompt;
+  const apiUrl = sanitizeProxyUrl(raw.apiUrl);
+  return {
+    ...(apiUrl ? { apiUrl } : {}),
+    model,
+    systemPrompt,
+  };
+};
+
 export const loadSettings = (): AISettings => {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
-  } catch { return DEFAULT_SETTINGS; }
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw) as Partial<AISettings> & { apiKey?: unknown };
+    const clean = sanitizeSettings(parsed);
+    // ล้าง legacy apiKey (sk-ant-*) ออกจาก localStorage ทันทีหากยังหลงเหลืออยู่จากเวอร์ชันก่อน
+    if ('apiKey' in parsed && parsed.apiKey) {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean));
+      } catch {
+        // ignore storage write error
+      }
+    }
+    return clean;
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
 };
 
-export const saveSettings = (s: AISettings) => {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* ignore localStorage write errors */ }
+export const saveSettings = (s: AISettings & { apiKey?: unknown }) => {
+  // ห้ามเก็บ apiKey (sk-ant-*) ลง localStorage โดยเด็ดขาด
+  const clean = sanitizeSettings(s);
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean));
+  } catch {
+    /* ignore localStorage write errors */
+  }
 };
 
 export const loadHistory = (userId: string): ChatMessage[] => {
@@ -66,9 +115,8 @@ export const clearHistory = (userId: string) => {
 const uid = () => `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
 /**
- * ปลายทางเริ่มต้น = proxy ฝั่งเซิร์ฟเวอร์ (api/ai-tutor.js) ซึ่งถือ API key ไว้เอง
- * เบราว์เซอร์จึงไม่ต้องรู้ key เลย — ปลอดภัยกว่าเดิมที่เก็บ key ไว้ใน localStorage
- * (โหมดใส่ key ตรงยังใช้ได้ ถ้าครูตั้งค่าไว้ แต่ไม่แนะนำเพราะนักเรียนอ่าน key ได้)
+ * ปลายทางเดียว = proxy ฝั่งเซิร์ฟเวอร์ (api/ai-tutor.js) ซึ่งถือ ANTHROPIC_API_KEY ไว้เอง
+ * เบราว์เซอร์ไม่เคยถือหรือส่ง Anthropic API key โดยตรง
  */
 const DEFAULT_PROXY_URL = '/api/ai-tutor';
 
@@ -77,28 +125,45 @@ interface CallOptions {
   maxTokens?: number;
 }
 
-/** เรียก AI ผ่าน proxy (หรือผ่าน key ตรงถ้าครูตั้งไว้) — คืน null ถ้าเรียกไม่ได้ */
+const getTeacherBearerToken = async (): Promise<string | null> => {
+  try {
+    if (!import.meta.env.VITE_FIREBASE_API_KEY) return null;
+    const [{ getAuth }, { default: app }] = await Promise.all([
+      import('firebase/auth'),
+      import('./firebase'),
+    ]);
+    const current = getAuth(app).currentUser;
+    if (!current) return null;
+    return await current.getIdToken();
+  } catch {
+    return null;
+  }
+};
+
+/** เรียก AI ผ่าน proxy ฝั่งเซิร์ฟเวอร์ — คืน null ถ้าเรียกไม่ได้ */
 const callClaude = async (
   messages: Array<{ role: string; content: string }>,
   options: CallOptions = {},
 ): Promise<string | null> => {
   const settings = loadSettings();
-  const usingDirectKey = Boolean(settings.apiKey);
-  const url = settings.apiUrl || (usingDirectKey ? 'https://api.anthropic.com/v1/messages' : DEFAULT_PROXY_URL);
+  const url = sanitizeProxyUrl(settings.apiUrl) || DEFAULT_PROXY_URL;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (usingDirectKey) {
-    headers['x-api-key'] = settings.apiKey as string;
-    headers['anthropic-version'] = '2023-06-01';
-    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  const token = await getTeacherBearerToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
+
+  const maxTokens = typeof options.maxTokens === 'number' && Number.isFinite(options.maxTokens) && options.maxTokens > 0
+    ? Math.floor(options.maxTokens)
+    : 1024;
 
   const res = await fetch(url, {
     method: 'POST',
     headers,
     body: JSON.stringify({
       model: settings.model,
-      max_tokens: options.maxTokens ?? 1024,
+      max_tokens: maxTokens,
       system: options.system ?? settings.systemPrompt,
       messages,
     }),

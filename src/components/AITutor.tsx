@@ -9,6 +9,7 @@ import { syncStudentGradesFromProgress } from '../services/gameProgressService';
 import { getDefaultProgressGradeIdForClassroom } from '../services/courseAccessService';
 import './AITutor.css';
 import { appAlert, appConfirm } from '../services/appDialogService';
+import { validateAdminSession } from '../services/authAdmin';
 
 const AITutor: React.FC = () => {
   const { user } = useAuth();
@@ -18,14 +19,28 @@ const AITutor: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState<AISettings>(loadSettings());
+  const [isVerifiedTeacher, setIsVerifiedTeacher] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const userId = user?.id || 'guest';
 
   useEffect(() => {
     if (!open) return;
-    const timer = window.setTimeout(() => setMessages(loadHistory(userId)), 0);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setMessages(loadHistory(userId));
+      setSettings(loadSettings());
+    }, 0);
+    void validateAdminSession().then((session) => {
+      if (cancelled) return;
+      const verified = Boolean(session && (session.role === 'admin' || session.role === 'teacher'));
+      setIsVerifiedTeacher(verified);
+      if (!verified) setShowSettings(false);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [open, userId]);
 
   useEffect(() => {
@@ -105,11 +120,13 @@ const AITutor: React.FC = () => {
                 <Bot size={20} />
                 <strong>ครู AI</strong>
                 <span className="ai-status">●</span>
-                <small>{settings.apiKey ? 'API พร้อม' : 'โหมดทดลอง'}</small>
+                <small>Server Proxy</small>
               </div>
               <div className="ai-head-actions">
                 <button onClick={handleClear} title="ล้างประวัติ"><Trash2 size={16} /></button>
-                <button onClick={() => setShowSettings(true)} title="ตั้งค่า"><Settings size={16} /></button>
+                {isVerifiedTeacher && (
+                  <button onClick={() => setShowSettings(true)} title="ตั้งค่า (ครูเท่านั้น)"><Settings size={16} /></button>
+                )}
                 <button onClick={() => setOpen(false)}><X size={18} /></button>
               </div>
             </div>
@@ -160,29 +177,21 @@ const AITutor: React.FC = () => {
             </div>
           </div>
 
-          {/* Settings modal */}
-          {showSettings && (
+          {/* Settings modal — เฉพาะครูที่ยืนยันตัวตนกับ Firebase แล้วเท่านั้น (ไม่รับ API key ฝั่งเบราว์เซอร์) */}
+          {showSettings && isVerifiedTeacher && (
             <div className="ai-settings-overlay" onClick={() => setShowSettings(false)}>
               <div className="ai-settings-modal" onClick={(e) => e.stopPropagation()}>
-                <h3>⚙️ ตั้งค่า AI Tutor</h3>
+                <h3>⚙️ ตั้งค่า AI Tutor (สำหรับครู)</h3>
                 <p style={{ fontSize: '0.85rem', color: '#6b7280' }}>
-                  สำหรับครูเท่านั้น — ใส่ Anthropic API Key เพื่อใช้ AI ตอบจริง
+                  Anthropic API Key ถูกเก็บอย่างปลอดภัยฝั่งเซิร์ฟเวอร์ (Vercel Environment Variable: <code>ANTHROPIC_API_KEY</code>) เพื่อไม่ให้นักเรียนอ่านคีย์จากเบราว์เซอร์ได้
                 </p>
-                <div className="ai-settings-field">
-                  <label>Anthropic API Key</label>
-                  <input
-                    type="password"
-                    value={settings.apiKey || ''}
-                    onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })}
-                    placeholder="sk-ant-..."
-                  />
-                </div>
                 <div className="ai-settings-field">
                   <label>Model</label>
                   <select value={settings.model} onChange={(e) => setSettings({ ...settings, model: e.target.value })}>
                     <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (เร็ว ราคาถูก)</option>
                     <option value="claude-sonnet-4-6">Claude Sonnet 4.6 (สมดุล)</option>
                     <option value="claude-opus-4-7">Claude Opus 4.7 (ฉลาดสุด)</option>
+                    <option value="claude-opus-4-8">Claude Opus 4.8 (รุ่นใหม่ล่าสุด)</option>
                   </select>
                 </div>
                 <div className="ai-settings-field">

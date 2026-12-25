@@ -21,6 +21,8 @@ import {
 import { useGameProgress } from '../../hooks/useGameProgress';
 import { sfxCorrect, sfxWrong, sfxCoin } from '../../utils/gameSounds';
 import { playGameTone } from '../../utils/gameAudio';
+import { isSfxMuted } from '../../utils/celebrate';
+import { moveCorrectTo } from '../../utils/answerOrder';
 import { getUnifiedGameRecord } from '../../data/unifiedGameRegistry';
 import GameLearnCard from '../../components/GameLearnCard';
 import './GameStyles.css';
@@ -82,14 +84,14 @@ interface PlatformerQuiz {
 const TERMINAL_QUIZZES: PlatformerQuiz[] = [
   {
     question: 'หากระบบเซิร์ฟเวอร์โดนไวรัสและบั๊กแทรกซึม ควรใช้วิธีใดแก้ไขอย่างเป็นระบบ?',
-    choices: ['วิเคราะห์หาจุดเกิดเหตุ แล้วแก้ไขโค้ดที่ผิดพลาด', 'ทุบคอมพิวเตอร์ทิ้ง', 'เปิดเครื่องทิ้งไว้เฉย ๆ'],
-    correctIndex: 0,
+    choices: ['ทุบคอมพิวเตอร์ทิ้ง', 'วิเคราะห์หาจุดเกิดเหตุ แล้วแก้ไขโค้ดที่ผิดพลาด', 'เปิดเครื่องทิ้งไว้เฉย ๆ'],
+    correctIndex: 1,
     explanation: 'การตรวจสอบและ Debugging ทีละขั้นตอนช่วยระบุสาเหตุและแก้ปัญหาได้อย่างตรงจุด',
   },
   {
     question: 'อุปกรณ์ใดทำหน้าที่เป็น "หน่วยประมวลผลกลาง" คอยคำนวณและประมวลผลข้อมูลในเซิร์ฟเวอร์?',
-    choices: ['CPU (Central Processing Unit)', 'Mouse', 'Monitor'],
-    correctIndex: 0,
+    choices: ['Mouse', 'Monitor', 'CPU (Central Processing Unit)'],
+    correctIndex: 2,
     explanation: 'CPU คือสมองกลที่ทำหน้าที่ประมวลผลคำสั่งทั้งหมดของระบบคอมพิวเตอร์',
   },
   {
@@ -100,20 +102,20 @@ const TERMINAL_QUIZZES: PlatformerQuiz[] = [
   },
   {
     question: 'รหัสลับ OTP ที่ส่งมายังโทรศัพท์มือถือ มีไว้เพื่อวัตถุประสงค์ใด?',
-    choices: ['ยืนยันตัวตนความปลอดภัย 2 ชั้น (Two-Factor Authentication)', 'ส่งโฆษณาซื้อของ', 'ล้างข้อมูลโทรศัพท์'],
-    correctIndex: 0,
+    choices: ['ส่งโฆษณาซื้อของ', 'ยืนยันตัวตนความปลอดภัย 2 ชั้น (Two-Factor Authentication)', 'ล้างข้อมูลโทรศัพท์'],
+    correctIndex: 1,
     explanation: 'OTP คือรหัสผ่านใช้ครั้งเดียวเพื่อยืนยันว่าผู้ใช้งานเป็นเจ้าของบัญชีจริง',
   },
   {
     question: 'สัญลักษณ์รูปสี่เหลี่ยมขนมเปียกปูนในผังงาน (Flowchart) ใช้แสดงขั้นตอนใด?',
-    choices: ['การตัดสินใจ หรือตรวจสอบเงื่อนไข (Decision)', 'การเริ่มต้นการทำงาน', 'การป้อนข้อมูลทางแป้นพิมพ์'],
-    correctIndex: 0,
+    choices: ['การเริ่มต้นการทำงาน', 'การป้อนข้อมูลทางแป้นพิมพ์', 'การตัดสินใจ หรือตรวจสอบเงื่อนไข (Decision)'],
+    correctIndex: 2,
     explanation: 'Decision ใช้ตรวจสอบเงื่อนไข เช่น ถ้าคะแนน >= 50 ให้ผ่าน',
   },
   {
     question: 'ข้อมูลประเภทใดจัดเป็น "ข้อมูลส่วนบุคคลอ่อนไหว" ที่ต้องเก็บเป็นความลับสูงสุด?',
-    choices: ['รหัสผ่าน และประวัติการรักษาพยาบาล', 'สีดอกไม้ที่ชอบ', 'ชื่อสัตว์เลี้ยง'],
-    correctIndex: 0,
+    choices: ['สีดอกไม้ที่ชอบ', 'รหัสผ่าน และประวัติการรักษาพยาบาล', 'ชื่อสัตว์เลี้ยง'],
+    correctIndex: 1,
     explanation: 'รหัสผ่านและข้อมูลสุขภาพเป็นข้อมูลส่วนบุคคลที่อาจก่อให้เกิดความเสียหายร้ายแรงหากรั่วไหล',
   },
 ];
@@ -271,11 +273,12 @@ const ClawPlatformerGame: React.FC = () => {
   const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
+  const [maxLives, setMaxLives] = useState(3);
   const [chipsCollected, setChipsCollected] = useState(0);
   const [activeQuiz, setActiveQuiz] = useState<PlatformerQuiz | null>(null);
   const [quizAnswered, setQuizAnswered] = useState<number | null>(null);
   const [starPowerDuration, setStarPowerDuration] = useState(0);
-  const [isSoundMuted, setIsSoundMuted] = useState(false);
+  const [isSoundMuted, setIsSoundMuted] = useState(() => isSfxMuted());
 
   // High score tracking
   const [highScore, setHighScore] = useState<number>(() => {
@@ -410,6 +413,7 @@ const ClawPlatformerGame: React.FC = () => {
     setSelectedHero(hero);
     setScore(0);
     setLives(startingLives);
+    setMaxLives(startingLives);
     setChipsCollected(0);
     starPowerFramesRef.current = 0;
     setStarPowerDuration(0);
@@ -508,7 +512,7 @@ const ClawPlatformerGame: React.FC = () => {
         // Ignored
       }
     }
-    void recordGame(currScore);
+    if (currScore > 0) void recordGame(currScore);
   }, [highScore, recordGame]);
 
   // Handle Level Clear / Victory
@@ -688,9 +692,18 @@ const ClawPlatformerGame: React.FC = () => {
 
           if (plat.type === 'terminal' && !plat.used) {
             plat.used = true;
-            // Pop up question!
+            // Pop up question with shuffled answer slot!
             const randomQ = TERMINAL_QUIZZES[Math.floor(Math.random() * TERMINAL_QUIZZES.length)];
-            setActiveQuiz(randomQ);
+            const shuffled = moveCorrectTo(
+              randomQ.choices,
+              randomQ.correctIndex,
+              Math.floor(Math.random() * randomQ.choices.length),
+            );
+            setActiveQuiz({
+              ...randomQ,
+              choices: shuffled.options,
+              correctIndex: shuffled.answer,
+            });
             setQuizAnswered(null);
             playBeep(520, 0.15, 'triangle', 0.12);
             popupsRef.current.push({
@@ -1443,11 +1456,11 @@ const ClawPlatformerGame: React.FC = () => {
         </div>
 
         <div className="cg-hud-item cg-lives">
-          {Array.from({ length: 3 }).map((_, i) => (
+          {Array.from({ length: gameState === 'idle' ? (selectedHero.id === 'ceo-lobster' ? 4 : 3) : maxLives }).map((_, i) => (
             <Heart
               key={i}
               size={18}
-              className={i < lives ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}
+              className={i < (gameState === 'idle' ? (selectedHero.id === 'ceo-lobster' ? 4 : 3) : lives) ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}
             />
           ))}
         </div>

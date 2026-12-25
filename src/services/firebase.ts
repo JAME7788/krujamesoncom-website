@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 // เว็บไซต์นี้ใช้ฐานข้อมูลแยกจากเว็บโรงเรียน (Dedicated Learning Portal Database)
@@ -17,8 +17,16 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-// Firestore = หัวใจของแอป — getFirestore ไม่ throw ตอน init แม้ config ไม่ครบ
-export const db = getFirestore(app);
+// Firestore = หัวใจของแอป — เปิด ignoreUndefinedProperties เพื่อกัน field optional ที่เป็น undefined
+// ทำการเขียนล้มทั้งเอกสาร และ fallback เป็น getFirestore(app) หากถูก init แล้ว (เช่น HMR/test)
+const initDb = () => {
+  try {
+    return initializeFirestore(app, { ignoreUndefinedProperties: true });
+  } catch {
+    return getFirestore(app);
+  }
+};
+export const db = initDb();
 
 // Storage — ใช้เฉพาะ assignmentService — getStorage ไม่ throw ตอน init (lazy)
 export const storage = getStorage(app);

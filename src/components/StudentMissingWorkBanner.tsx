@@ -21,14 +21,21 @@ const StudentMissingWorkBanner: React.FC<Props> = ({
   studentName,
 }) => {
   const [version, setVersion] = useState(0);
+  const [syncWarning, setSyncWarning] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([fetchAssignmentsFromFirebase(), fetchSubmissionsFromFirebase()])
       .then(() => {
-        if (!cancelled) setVersion((v) => v + 1);
+        if (!cancelled) {
+          setSyncWarning(false);
+          setVersion((v) => v + 1);
+        }
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn('StudentMissingWorkBanner cloud sync failed', err);
+        if (!cancelled) setSyncWarning(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -147,6 +154,11 @@ const StudentMissingWorkBanner: React.FC<Props> = ({
                 ? 'คลิกที่งานด้านล่างเพื่อเปิดส่งงานได้ทันที หรือไปที่หน้าการบ้านเพื่อดูคำใบ้ช่วยเหลือ'
                 : `ส่งการบ้านแล้ว ${overview.completedCount} ชิ้น (ตรวจแล้ว ${overview.gradedCount} ชิ้น) • ไม่มีงานค้างในระบบ`}
             </p>
+            {syncWarning && (
+              <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#92400e' }}>
+                ⚠️ เชื่อมต่อคลาวด์ไม่สำเร็จ — กำลังแสดงข้อมูลงานจากแคชในเครื่องนี้
+              </p>
+            )}
           </div>
         </div>
 

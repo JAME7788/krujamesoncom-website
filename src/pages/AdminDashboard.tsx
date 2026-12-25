@@ -62,7 +62,7 @@ import type { ClassSlot } from '../data/schedule';
 import type { ActivityLog } from '../services/progressService';
 import './AdminDashboard.css';
 import { useToast } from '../components/Toast';
-import { appAlert, appConfirm } from '../services/appDialogService';
+import { appAlert, appConfirm, appPrompt } from '../services/appDialogService';
 
 type Tab = 'today' | 'overview' | 'world' | 'roster' | 'external-visitors' | 'attendance' | 'quick-att' | 'scores' | 'gradebook' | 'export-grades' | 'media-reports' | 'assessments' | 'question-bank' | 'exam-results' | 'paper-exam' | 'skill' | 'bonus' | 'daily' | 'research' | 'pa-portfolio' | 'reflections' | 'development' | 'schedule' | 'courses' | 'p1-plan' | 'teaching-schedule' | 'course-plan5' | 'locks' | 'slides' | 'announcements' | 'calendar' | 'homework' | 'theme' | 'audit' | 'errors' | 'site';
 
@@ -395,9 +395,12 @@ const AdminDashboardInner: React.FC = () => {
     return new Date(y, m - 1, d, 12).getTime();
   }, [date]);
 
+  const allClassrooms = ['ป.1','ป.2','ป.3','ป.4','ป.5','ป.6','ม.1','ม.2','ม.3'];
+  const attendanceClassroom = classroom === 'all' ? allClassrooms[0] : classroom;
+
   const attendance: AttendanceRecord[] = useMemo(
-    () => computeAttendance(students, classroom, schedule, dateMs),
-    [students, classroom, schedule, dateMs]
+    () => computeAttendance(students, attendanceClassroom, schedule, dateMs),
+    [students, attendanceClassroom, schedule, dateMs]
   );
 
   const [activityFilter, setActivityFilter] = useState<'all' | 'activeNow' | 'activeToday'>('all');
@@ -465,7 +468,7 @@ const AdminDashboardInner: React.FC = () => {
     attendance.forEach((a) => {
       csv += `${a.studentNumber},${a.studentName},${statusLabel(a.status)},${a.inClassEvents},${a.outClassEvents},${fmtTime(a.firstSeen)},${fmtTime(a.lastSeen)}\n`;
     });
-    download(csv, `เช็คชื่อ_${classroom}_${date}.csv`);
+    download(csv, `เช็คชื่อ_${attendanceClassroom}_${date}.csv`);
   };
 
   const exportScoresCSV = () => {
@@ -483,7 +486,6 @@ const AdminDashboardInner: React.FC = () => {
     download(csv, `คะแนน_${classroom}_${date}.csv`);
   };
 
-  const allClassrooms = ['ป.1','ป.2','ป.3','ป.4','ป.5','ป.6','ม.1','ม.2','ม.3'];
 
   return (
     <div className="admin2 page-transition">
@@ -774,7 +776,7 @@ const AdminDashboardInner: React.FC = () => {
                 <div className="filter-row">
                   <div className="filter-group">
                     <label>ชั้นเรียน</label>
-                    <select value={classroom} onChange={(e) => setClassroom(e.target.value)}>
+                    <select value={attendanceClassroom} onChange={(e) => setClassroom(e.target.value)}>
                       {allClassrooms.map((c) => <option key={c}>{c}</option>)}
                     </select>
                   </div>
@@ -809,7 +811,7 @@ const AdminDashboardInner: React.FC = () => {
                     <tbody>
                       {attendance.length === 0 ? (
                         <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>
-                          ไม่มีข้อมูลนักเรียนในห้อง {classroom} — รอนักเรียนเข้าระบบก่อน
+                          ไม่มีข้อมูลนักเรียนในห้อง {attendanceClassroom} — รอนักเรียนเข้าระบบก่อน
                         </td></tr>
                       ) : attendance.map((a) => (
                         <tr key={a.studentId}>
@@ -1063,15 +1065,18 @@ const AdminDashboardInner: React.FC = () => {
                   </div>
                 </div>
 
-                {selectedStudent ? (
-                  <StudentDetail student={students.find((s) => s.id === selectedStudent)!} />
-                ) : (
-                  <div className="empty-state-card">
-                    <TrendingUp size={48} style={{ color: '#B45309' }} />
-                    <h3>เลือกนักเรียนเพื่อดูพัฒนาการ</h3>
-                    <p>คุณจะเห็นกราฟคะแนนตามวัน รายการกิจกรรม และความก้าวหน้าทุกหน่วย</p>
-                  </div>
-                )}
+                {(() => {
+                  const activeStudent = selectedStudent ? students.find((s) => s.id === selectedStudent) : undefined;
+                  return activeStudent ? (
+                    <StudentDetail student={activeStudent} />
+                  ) : (
+                    <div className="empty-state-card">
+                      <TrendingUp size={48} style={{ color: '#B45309' }} />
+                      <h3>เลือกนักเรียนเพื่อดูพัฒนาการ</h3>
+                      <p>คุณจะเห็นกราฟคะแนนตามวัน รายการกิจกรรม และความก้าวหน้าทุกหน่วย</p>
+                    </div>
+                  );
+                })()}
               </motion.div>
             )}
 
@@ -2021,23 +2026,49 @@ const SiteInfo: React.FC<{ stats: ReturnType<typeof getSiteStats>; students: Stu
   };
 
   // Database Cleaner handlers
-  const clearStudentProgress = async () => {
-    if (!await appConfirm('⚠️ ยืนยันที่จะล้างข้อมูลความก้าวหน้า (Progress) ของนักเรียน "ทุกคน" บน Firebase ใช่ไหม?\n\nการลบนี้จะส่งผลกับทุกเครื่อง (ไม่ใช่แค่เครื่องนี้)\nสถิติสไลด์ ควิซ และประวัติเข้าเรียนของนักเรียนทุกคนจะหายถาวร')) return;
+  const clearLocalProgressCache = async () => {
+    if (!await appConfirm('ล้างแคชความก้าวหน้าในเบราว์เซอร์เครื่องนี้เท่านั้น?\n\nข้อมูลจริงบน Firebase จะยังอยู่ครบ และโหลดกลับมาใหม่ได้เมื่อรีเฟรช')) return;
+    const { clearProgressCache } = await import('../services/progressService');
+    let count = 0;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('krujames_progress_')) keysToRemove.push(k);
+    }
+    keysToRemove.forEach((k) => {
+      localStorage.removeItem(k);
+      count += 1;
+    });
+    clearProgressCache();
+    toast.show(`ล้างแคชความก้าวหน้าในเบราว์เซอร์นี้แล้ว (${count} รายการ — ข้อมูลบน Firebase ยังอยู่ครบ)`, 'success');
+  };
+
+  const clearCloudStudentProgress = async () => {
+    if (!await appConfirm('🚨 คำเตือนขั้นสูง (ลบฐานข้อมูลกลาง Firebase):\nยืนยันที่จะลบเอกสารความก้าวหน้า (progress) ของนักเรียนทุกคนบน Firebase ถาวรใช่ไหม?\n\nการลบนี้มีผลกับทุกเครื่องทันที (ไม่ใช่แค่เบราว์เซอร์นี้)')) return;
+    const confirmWord = await appPrompt('พิมพ์คำว่า DELETE เพื่อยืนยันการลบข้อมูล progress บน Firebase ทั้งหมด');
+    if (confirmWord?.trim() !== 'DELETE') {
+      toast.show('ยกเลิกการลบข้อมูลบน Firebase แล้ว', 'info');
+      return;
+    }
     const { db } = await import('../services/firebase');
-    const { collection, getDocs, deleteDoc } = await import('firebase/firestore');
+    const { collection, getDocs, writeBatch } = await import('firebase/firestore');
     const { clearProgressCache } = await import('../services/progressService');
     let count = 0;
     try {
       const snap = await getDocs(collection(db, 'progress'));
-      for (const d of snap.docs) {
-        await deleteDoc(d.ref);
-        count += 1;
+      const docs = snap.docs;
+      const BATCH_LIMIT = 400;
+      for (let i = 0; i < docs.length; i += BATCH_LIMIT) {
+        const batch = writeBatch(db);
+        docs.slice(i, i + BATCH_LIMIT).forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        count += Math.min(BATCH_LIMIT, docs.length - i);
       }
       clearProgressCache();
-      toast.show(`ล้างข้อมูลความก้าวหน้าจาก Firebase แล้ว (${count} รายการ)`, 'success');
+      toast.show(`ลบข้อมูลความก้าวหน้าบน Firebase ถาวรแล้ว (${count} รายการ)`, 'success');
       setTimeout(() => window.location.reload(), 1500);
     } catch (e) {
-      toast.show(`ล้างไม่สำเร็จ: ${e instanceof Error ? e.message : String(e)}`, 'error');
+      toast.show(`ลบบน Firebase ไม่สำเร็จ (ลบไปแล้ว ${count} รายการ): ${e instanceof Error ? e.message : String(e)}`, 'error');
     }
   };
 
@@ -2071,6 +2102,7 @@ const SiteInfo: React.FC<{ stats: ReturnType<typeof getSiteStats>; students: Stu
   const clearAnnouncementsAndEvents = async () => {
     if (await appConfirm('⚠️ ยืนยันที่จะลบประกาศและปฏิทินกิจกรรมทั้งหมดใช่ไหม?\n\nการดำเนินการนี้จะลบประกาศด่วนและกิจกรรม/วันสอบทั้งหมดในระบบ')) {
       localStorage.removeItem('krujames_announcements_v1');
+      localStorage.removeItem('krujames_calendar_v1');
       localStorage.removeItem('krujames_calendar_events_v1');
       toast.show('ลบประกาศและกิจกรรมเรียบร้อยแล้ว', 'success');
       setTimeout(() => window.location.reload(), 1500);
@@ -2160,18 +2192,29 @@ const SiteInfo: React.FC<{ stats: ReturnType<typeof getSiteStats>; students: Stu
 
       <h3 style={{ marginTop: '2rem' }}>🧹 จัดการและล้างข้อมูลระบบ (Database Management & Cleaner)</h3>
       <p style={{ fontSize: '0.85rem', color: '#ef4444', marginBottom: '1rem', fontWeight: 600 }}>
-        ⚠️ คำเตือน: การลบข้อมูลด้านล่างนี้จะทำลายข้อมูลถาวรในเบราว์เซอร์นี้ กรุณาส่งออกไฟล์สำรองก่อนลบข้อมูลเสมอ
+        ⚠️ คำเตือน: ปุ่มสีอ่อนจะล้างเฉพาะแคชในเบราว์เซอร์นี้ ส่วนปุ่มลบข้อมูลบน Firebase (ป้ายสีแดงเข้ม) จะลบข้อมูลจริงบนคลาวด์ถาวรทุกเครื่อง กรุณาส่งออกไฟล์สำรองก่อนเสมอ
       </p>
       <div className="database-cleaner-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         
-        {/* Card 1: Clear Progress */}
-        <div style={{ background: '#fff', border: '1px solid #fee2e2', borderRadius: '12px', padding: '1.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(239, 68, 68, 0.03)' }}>
+        {/* Card 1A: Clear Local Cache Only */}
+        <div style={{ background: '#fff', border: '1px solid #fde68a', borderRadius: '12px', padding: '1.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(245, 158, 11, 0.05)' }}>
           <div>
-            <h4 style={{ margin: '0 0 0.5rem', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '6px' }}><Activity size={18} /> ล้างข้อมูลความก้าวหน้านักเรียน</h4>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: '#6b7280', lineHeight: 1.4 }}>ล้างข้อมูลการเรียนทั้งหมด ได้แก่ คะแนนสอบควิซ (K), สถิติการเข้าอ่านสไลด์, สถิติการคลิกดูวิดีโอ, กิจกรรม และประวัติเช็คชื่อของนักเรียนทุกคน</p>
+            <h4 style={{ margin: '0 0 0.5rem', color: '#b45309', display: 'flex', alignItems: 'center', gap: '6px' }}><Activity size={18} /> ล้างแคชความก้าวหน้าในเบราว์เซอร์นี้</h4>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: '#6b7280', lineHeight: 1.4 }}>ล้างเฉพาะแคชในเครื่องนี้เพื่อให้ดึงข้อมูลใหม่จากคลาวด์ (ปลอดภัย: ไม่ลบข้อมูลจริงบน Firebase)</p>
           </div>
-          <button className="btn-secondary" onClick={clearStudentProgress} style={{ color: '#ef4444', border: '1px solid #fecaca', background: '#fef2f2', marginTop: '1.25rem', width: '100%', fontWeight: 700 }}>
-            ล้างข้อมูลความก้าวหน้า
+          <button className="btn-secondary" onClick={clearLocalProgressCache} style={{ color: '#b45309', border: '1px solid #fcd34d', background: '#fffbeb', marginTop: '1.25rem', width: '100%', fontWeight: 700 }}>
+            ล้างแคชในเบราว์เซอร์นี้
+          </button>
+        </div>
+
+        {/* Card 1B: Destructive Cloud Firestore Delete */}
+        <div style={{ background: '#fff', border: '2px solid #ef4444', borderRadius: '12px', padding: '1.25rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(239, 68, 68, 0.08)' }}>
+          <div>
+            <h4 style={{ margin: '0 0 0.5rem', color: '#b91c1c', display: 'flex', alignItems: 'center', gap: '6px' }}><Activity size={18} /> ลบความก้าวหน้าบน Firebase ถาวร (ทุกเครื่อง)</h4>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: '#7f1d1d', lineHeight: 1.4 }}>ลบเอกสาร progress ของนักเรียนทุกคนบนฐานข้อมูลกลาง Firebase ถาวร (มีผลกับทุกเครื่อง ต้องพิมพ์ยืนยัน DELETE)</p>
+          </div>
+          <button className="btn-secondary" onClick={clearCloudStudentProgress} style={{ color: '#ffffff', border: '1px solid #b91c1c', background: '#dc2626', marginTop: '1.25rem', width: '100%', fontWeight: 700 }}>
+            ลบข้อมูลบน Firebase ถาวร
           </button>
         </div>
 

@@ -179,19 +179,20 @@ export const saveLessonRecord = async (
     createdAt: current?.createdAt || Date.now(),
     updatedAt: Date.now(),
   };
-  await setDoc(doc(db, COLLECTION, id), record, { merge: true });
-  const records = [record, ...loadLessonRecords().filter((item) => item.id !== id)]
+  const cleanRecord = JSON.parse(JSON.stringify(record)) as LessonRecord;
+  await setDoc(doc(db, COLLECTION, id), cleanRecord, { merge: true });
+  const records = [cleanRecord, ...loadLessonRecords().filter((item) => item.id !== id)]
     .sort((a, b) => b.updatedAt - a.updatedAt);
   cacheRecords(records);
   await writeAuditLog({
     action: current ? 'update' : 'create',
     entityType: 'lessonRecord',
-    entityId: record.id,
-    classroom: record.classroom,
-    subject: record.subject,
-    summary: `บันทึกหลังสอนแผนที่ ${record.planNo} วันที่ ${record.teachingDate}`,
+    entityId: cleanRecord.id,
+    classroom: cleanRecord.classroom,
+    subject: cleanRecord.subject,
+    summary: `บันทึกหลังสอนแผนที่ ${cleanRecord.planNo} วันที่ ${cleanRecord.teachingDate}`,
     before: current,
-    after: record,
+    after: cleanRecord,
   });
-  return record;
+  return cleanRecord;
 };

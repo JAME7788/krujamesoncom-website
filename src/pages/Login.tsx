@@ -341,7 +341,12 @@ const Login: React.FC = () => {
                     <button
                       key={c}
                       className={`class-card ${classroom === c ? 'selected' : ''}`}
-                      onClick={() => setClassroom(c)}
+                      onClick={() => {
+                        setClassroom(c);
+                        setSelected([]);
+                        setSearch('');
+                        setLoginError('');
+                      }}
                     >
                       <div className="class-name">{c}</div>
                       <div className="class-count">{count} คน</div>
@@ -369,7 +374,15 @@ const Login: React.FC = () => {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
             >
-              <button className="back-btn" onClick={() => setStep('classroom')}>
+              <button
+                className="back-btn"
+                onClick={() => {
+                  setSelected([]);
+                  setSearch('');
+                  setLoginError('');
+                  setStep('classroom');
+                }}
+              >
                 <ChevronLeft size={16} /> กลับไปเลือกห้อง
               </button>
 

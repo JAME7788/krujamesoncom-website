@@ -116,6 +116,7 @@ const CourseBuilder: React.FC = () => {
     a.href = url;
     a.download = `kru-james-courses-${Date.now()}.json`;
     a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleImport = () => {

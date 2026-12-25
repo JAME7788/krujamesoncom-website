@@ -173,12 +173,33 @@ const roomKey = (roomId: string) => `kj_virtual_room_state_${roomId}`;
 const eventKey = (roomId: string) => `kj_virtual_events_${roomId}`;
 const channelName = (roomId: string) => `kj-virtual-world-${roomId}`;
 
-const emitWorldBlocks = (roomId: string, weekKey = getWorldWeekKey()) => {
+const openBroadcastChannel = (name: string): BroadcastChannel | null => {
+  if (typeof BroadcastChannel === 'undefined') return null;
   try {
-    const channel = new BroadcastChannel(`${channelName(roomId)}-${weekKey}`);
-    channel.postMessage({ type: 'blocks_changed', at: Date.now() });
+    return new BroadcastChannel(name);
+  } catch {
+    return null;
+  }
+};
+
+const safeCloseChannel = (channel: BroadcastChannel | null) => {
+  if (!channel) return;
+  try {
     channel.close();
+  } catch {
+    // ignore close error
+  }
+};
+
+const emitWorldBlocks = (roomId: string, weekKey = getWorldWeekKey()) => {
+  const channel = openBroadcastChannel(`${channelName(roomId)}-${weekKey}`);
+  if (!channel) return;
+  try {
+    channel.postMessage({ type: 'blocks_changed', at: Date.now() });
   } catch { /* channel optional */ }
+  finally {
+    safeCloseChannel(channel);
+  }
 };
 
 const readLocal = <T>(key: string, fallback: T): T => {
@@ -193,11 +214,14 @@ const writeLocal = <T>(key: string, value: T) => {
 };
 
 const emit = (roomId: string) => {
+  const channel = openBroadcastChannel(channelName(roomId));
+  if (!channel) return;
   try {
-    const channel = new BroadcastChannel(channelName(roomId));
     channel.postMessage({ type: 'changed', at: Date.now() });
-    channel.close();
   } catch { /* same-tab use still works */ }
+  finally {
+    safeCloseChannel(channel);
+  }
 };
 
 const safeDocId = (value: string) => (
@@ -289,11 +313,13 @@ export const subscribeVirtualRoomState = (
 ): (() => void) => {
   onChange(getLocalVirtualRoomState(roomId, classroom));
   onSyncMode?.('connecting');
-  const channel = new BroadcastChannel(channelName(roomId));
-  channel.onmessage = () => onChange(getLocalVirtualRoomState(roomId, classroom));
+  const channel = openBroadcastChannel(channelName(roomId));
+  if (channel) {
+    channel.onmessage = () => onChange(getLocalVirtualRoomState(roomId, classroom));
+  }
   if (!firebaseAvailable()) {
     onSyncMode?.('local');
-    return () => channel.close();
+    return () => safeCloseChannel(channel);
   }
   const unsubscribe = onSnapshot(
     doc(db, ROOM_COLLECTION, roomId),
@@ -309,7 +335,7 @@ export const subscribeVirtualRoomState = (
     },
   );
   return () => {
-    channel.close();
+    safeCloseChannel(channel);
     unsubscribe();
   };
 };
@@ -436,10 +462,12 @@ export const subscribeWorldBlocks = (
   const channelKey = `${channelName(roomId)}-${weekKey}`;
 
   onChange(getLocalWorldBlocks(roomId, weekKey));
-  const channel = new BroadcastChannel(channelKey);
-  channel.onmessage = () => onChange(getLocalWorldBlocks(roomId, weekKey));
+  const channel = openBroadcastChannel(channelKey);
+  if (channel) {
+    channel.onmessage = () => onChange(getLocalWorldBlocks(roomId, weekKey));
+  }
   if (!firebaseAvailable()) {
-    return () => channel.close();
+    return () => safeCloseChannel(channel);
   }
 
   const shardsQuery = query(
@@ -461,7 +489,7 @@ export const subscribeWorldBlocks = (
   );
 
   return () => {
-    channel.close();
+    safeCloseChannel(channel);
     unsubscribe();
   };
 };
@@ -796,11 +824,13 @@ export const subscribeWorldPlayers = (
 
   onChange(getLocalPlayers(roomId));
   onSyncMode?.('connecting');
-  const channel = new BroadcastChannel(channelName(roomId));
-  channel.onmessage = () => onChange(mergeWithLocal(tracker.getActivePlayers()));
+  const channel = openBroadcastChannel(channelName(roomId));
+  if (channel) {
+    channel.onmessage = () => onChange(mergeWithLocal(tracker.getActivePlayers()));
+  }
   if (!firebaseAvailable()) {
     onSyncMode?.('local');
-    return () => channel.close();
+    return () => safeCloseChannel(channel);
   }
 
   const playersQuery = query(collection(db, PLAYER_COLLECTION), where('roomId', '==', roomId));
@@ -828,7 +858,7 @@ export const subscribeWorldPlayers = (
 
   return () => {
     clearInterval(sweepInterval);
-    channel.close();
+    safeCloseChannel(channel);
     unsubscribe();
   };
 };
@@ -865,10 +895,12 @@ export const subscribeWorldActivityEvents = (
   onChange: (events: WorldActivityEvent[]) => void,
 ): (() => void) => {
   onChange(getLocalEvents(roomId));
-  const channel = new BroadcastChannel(channelName(roomId));
-  channel.onmessage = () => onChange(getLocalEvents(roomId));
+  const channel = openBroadcastChannel(channelName(roomId));
+  if (channel) {
+    channel.onmessage = () => onChange(getLocalEvents(roomId));
+  }
   if (!firebaseAvailable()) {
-    return () => channel.close();
+    return () => safeCloseChannel(channel);
   }
   const eventsQuery = query(collection(db, EVENT_COLLECTION), where('roomId', '==', roomId));
   const unsubscribe = onSnapshot(
@@ -885,7 +917,7 @@ export const subscribeWorldActivityEvents = (
     (error) => console.warn('virtual classroom analytics unavailable; using local events', error),
   );
   return () => {
-    channel.close();
+    safeCloseChannel(channel);
     unsubscribe();
   };
 };

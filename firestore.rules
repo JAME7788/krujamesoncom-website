@@ -1,12 +1,13 @@
 // ===================================================================
 // Firestore Security Rules — krujamesoncom-website
 //
-// ระบบคะแนนและ audit ใช้ Firebase Auth + บทบาทครู; ระบบ legacy อื่นยังต้องย้ายสิทธิ์
+// ระบบคะแนนและ audit ใช้ Firebase Auth + บทบาทครู; ระบบนักเรียนใช้ session ฝั่งห้องเรียน
 //
-// คะแนนและ audit: Firebase Auth + teacherProfiles/custom claims เป็นขอบเขตสิทธิ์
-// เกมส่ง progress/learningEvidence; ครูนำเข้าหลักฐานเข้าสมุดคะแนน
-// App Check เสริมการตรวจแอป ไม่ทดแทนสิทธิ์ผู้ใช้
-// collection legacy อื่นยังมีสิทธิ์กว้างและต้องย้ายแยกต่างหาก
+// หมายเหตุขอบเขตสิทธิ์ (Auth Boundary):
+// - คะแนน, ปพ.5, บันทึกหลังสอน, audit, คลังข้อสอบ, การตั้งค่า: บังคับ Firebase Auth ครู (`isTeacher()`) + active != false
+// - นักเรียน ป.1–ม.3 เข้าเรียนด้วยรหัสโรงเรียน + รายชื่อในห้องเรียน (ไม่มี Firebase Auth -> request.auth == null)
+//   จึงยังคงอนุญาตการเขียนของนักเรียนบน collection ที่ใช้งานจริงพร้อมจำกัดขนาด/จำนวนฟิลด์/ชนิดข้อมูลอย่างเข้มงวด
+// - App Check เสริมการตรวจแอป ไม่ทดแทนสิทธิ์ผู้ใช้
 // ===================================================================
 
 rules_version = '2';
@@ -38,8 +39,13 @@ service cloud.firestore {
         && id != 'admin_teacher_account'
         && !id.matches('^external_visitor_.*');
     }
+    function isNotSuspendedTeacher() {
+      return !exists(/databases/$(database)/documents/teacherProfiles/$(request.auth.uid))
+        || get(/databases/$(database)/documents/teacherProfiles/$(request.auth.uid)).data.active != false;
+    }
     function isTeacher() {
       return request.auth != null
+        && isNotSuspendedTeacher()
         && (
           (('role' in request.auth.token) && (request.auth.token.role == 'admin' || request.auth.token.role == 'teacher'))
           || (
@@ -256,9 +262,16 @@ service cloud.firestore {
                    || (isAcademicStudentId(resource.data.studentId)
                      && request.resource.data.studentId == resource.data.studentId
                      && !('reviewedAt' in resource.data)
+                     && strOk('assignmentId', 200)
+                     && strOk('contentUrl', 3000)
+                     && strOk('comment', 5000)
                      && strOk('contentData', 750000)
+                     && strOk('attachmentFileName', 300)
+                     && strOk('attachmentMimeType', 150)
+                     && strOk('workstationNo', 100)
+                     && strOk('submissionMethod', 60)
                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                       'contentUrl', 'comment', 'submittedAt', 'designThinkingSteps',
+                       'assignmentId', 'contentUrl', 'comment', 'submittedAt', 'designThinkingSteps',
                        'contentData', 'attachmentFileName', 'attachmentMimeType',
                        'workstationNo', 'submissionMethod'
                      ]));
@@ -289,10 +302,35 @@ service cloud.firestore {
       allow write: if isTeacher() && baseWrite(60);
     }
 
-    // ====== Site Settings (รหัสเข้าระบบ ฯลฯ) ======
+    // ====== Site Settings (รหัสเข้าระบบ, รายชื่อ rosters2569, การปรับแต่งเกม unified_game_config) ======
     match /settings/{id} {
       allow read: if true;
       allow write: if isTeacher() && baseWrite(15) && strOk('accessCode', 100);
+    }
+
+    // ====== Exit Tickets (ตั๋วบอกลาคาบเรียน) ======
+    // นักเรียนส่งได้โดยไม่มี Firebase Auth จึงตรวจ format studentId + ขอบเขตฟิลด์/คะแนน; ครูเท่านั้นที่อ่าน/ลบได้
+    match /exitTickets/{ticketId} {
+      allow read: if isTeacher();
+      allow create, update: if isAcademicStudentId(request.resource.data.studentId)
+                   && baseWrite(20)
+                   && strOk('id', 300)
+                   && strOk('studentId', 300)
+                   && strOk('studentName', 300)
+                   && strOk('classroom', 20)
+                   && strOk('studentNumber', 20)
+                   && strOk('subject', 30)
+                   && strOk('date', 20)
+                   && strOk('mood', 30)
+                   && strOk('learnedKeyword', 500)
+                   && strOk('questions', 2000)
+                   && request.resource.data.selfScore is number
+                   && request.resource.data.selfScore >= 1
+                   && request.resource.data.selfScore <= 5
+                   && request.resource.data.earnedScoreA is number
+                   && request.resource.data.earnedScoreA >= 1
+                   && request.resource.data.earnedScoreA <= 3;
+      allow delete: if isTeacher();
     }
 
     // ====== Manual Attendance (เช็คชื่อ Quick) ======
@@ -366,12 +404,15 @@ service cloud.firestore {
     // ====== Live Quiz Rooms ======
     match /liveQuizzes/{code} {
       allow read: if true;
-      allow create, update: if baseWrite(25);
+      allow create, update: if isTeacher() && baseWrite(25)
+                    && strOk('code', 6)
+                    && strOk('title', 300)
+                    && strOk('hostId', 300);
       allow delete: if isTeacher();
     }
 
     match /liveQuizJoinRequests/{requestId} {
-      allow read, delete: if true;
+      allow read, delete: if isTeacher();
       allow create: if baseWrite(10)
                     && strOk('code', 6)
                     && strOk('studentId', 300)
@@ -380,12 +421,16 @@ service cloud.firestore {
     }
 
     match /liveQuizAnswerRequests/{requestId} {
-      allow read, delete: if true;
+      allow read, delete: if isTeacher();
       allow create: if baseWrite(10)
                     && strOk('code', 6)
                     && strOk('studentId', 300)
                     && request.resource.data.questionIndex is int
-                    && request.resource.data.choice is int;
+                    && request.resource.data.questionIndex >= 0
+                    && request.resource.data.questionIndex <= 200
+                    && request.resource.data.choice is int
+                    && request.resource.data.choice >= 0
+                    && request.resource.data.choice <= 10;
       allow update: if false;
     }
 
@@ -403,8 +448,11 @@ service cloud.firestore {
     // ====== Virtual 3D Classroom ======
     match /virtualWorlds/{roomId} {
       allow read: if true;
-      allow create, update: if baseWrite(10);
-      allow delete: if isTeacher() || roomId.matches('.*-qa-.*');
+      allow create, update: if baseWrite(10)
+                   && strOk('roomId', 100)
+                   && strOk('weekKey', 20)
+                   && strOk('ownerId', 300);
+      allow delete: if isTeacher();
     }
 
     match /virtualPlayers/{playerId} {
@@ -417,10 +465,10 @@ service cloud.firestore {
       allow delete: if true;
     }
 
-    // สถานะห้องที่ครูควบคุม: ล็อกการเดิน/สร้าง, สไลด์ร่วม, รหัสห้อง และการอนุมัติ
+    // สถานะห้องที่ครูควบคุม: ล็อกการเดิน/สร้าง, สไลด์ร่วม, รหัสห้อง และการอนุมัติ (ครูเท่านั้น ไม่มี QA bypass บน production)
     match /virtualRooms/{roomId} {
       allow read: if true;
-      allow create, update: if (isTeacher() || roomId.matches('.*-qa-.*'))
+      allow create, update: if isTeacher()
                    && baseWrite(40)
                    && strOk('roomId', 100)
                    && strOk('classroom', 20)
@@ -428,7 +476,7 @@ service cloud.firestore {
                    && strOk('activeGamePath', 300)
                    && strOk('activeGameTitle', 300)
                    && strOk('updatedBy', 300);
-      allow delete: if isTeacher() || roomId.matches('.*-qa-.*');
+      allow delete: if isTeacher();
     }
 
     // เหตุการณ์หลักฐานในห้อง 3D ใช้ document id คงที่เพื่อไม่บันทึกซ้ำ
@@ -441,7 +489,7 @@ service cloud.firestore {
                    && strOk('playerName', 300)
                    && strOk('classroom', 20)
                    && strOk('detail', 1000);
-      allow delete: if isTeacher() || resource.data.roomId.matches('.*-qa-.*');
+      allow delete: if isTeacher();
     }
 
     // ====== ผลสอบ: คลังข้อสอบออนไลน์ (/quiz) และข้อสอบกระดาษที่ครูสแกนตรวจ ======

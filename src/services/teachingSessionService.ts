@@ -208,20 +208,22 @@ export const saveTeachingSession = async (
     updatedAt: Date.now(),
     updatedBy: actor,
   };
+  const cleanForFirestore = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+  const cleaned = cleanForFirestore(updated);
   const local = loadTeachingSessions();
-  cacheSessions([updated, ...local.filter((item) => item.id !== updated.id)]);
+  cacheSessions([cleaned, ...local.filter((item) => item.id !== cleaned.id)]);
   if (firebaseAvailable()) {
-    await setDoc(doc(db, COLLECTION, updated.id), updated, { merge: true });
+    await setDoc(doc(db, COLLECTION, cleaned.id), cleaned, { merge: true });
   }
   await writeAuditLog({
     action: 'session',
     entityType: 'teachingSession',
-    entityId: updated.id,
-    classroom: updated.classroom,
-    subject: updated.subject,
-    summary: `${updated.lessonTitle}: ${updated.status}`,
+    entityId: cleaned.id,
+    classroom: cleaned.classroom,
+    subject: cleaned.subject,
+    summary: `${cleaned.lessonTitle}: ${cleaned.status}`,
     before: session,
-    after: updated,
+    after: cleaned,
   });
-  return updated;
+  return cleaned;
 };

@@ -35,6 +35,35 @@ const escapeHtml = (value: string | number | undefined | null): string => {
     .replaceAll('"', '&quot;');
 };
 
+const isFemalePrefix = (prefix: string | undefined): boolean => {
+  const p = (prefix || '').trim();
+  return p.includes('หญิง') || p.includes('นาง') || p.includes('ด.ญ.');
+};
+
+const formatQualScore = (score: 3 | 2 | 1 | 0 | null): string => (
+  score === null ? '-' : String(score)
+);
+
+const formatQualLabel = (score: 3 | 2 | 1 | 0 | null, withScore = false): string => {
+  if (score === null) return '-';
+  const base = score === 3 ? 'ดีเยี่ยม' : score === 2 ? 'ดี' : score === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
+  return withScore ? `${base} (${score})` : base;
+};
+
+const qualColorHex = (score: 3 | 2 | 1 | 0 | null): string => (
+  score === null ? '#64748b' : score >= 1 ? '#15803d' : '#b91c1c'
+);
+
+const qualXmlStyle = (score: 3 | 2 | 1 | 0 | null): string => (
+  score === null ? 'CellBorder' : score >= 1 ? 'CellGradePass' : 'CellGradeFail'
+);
+
+const xmlScoreCell = (score: 3 | 2 | 1 | 0 | null, styleId = 'CellBorder'): string => (
+  score === null
+    ? `<Cell ss:StyleID="${styleId}"><Data ss:Type="String">-</Data></Cell>`
+    : `<Cell ss:StyleID="${styleId}"><Data ss:Type="Number">${score}</Data></Cell>`
+);
+
 /**
  * 1. สร้างเอกสารเล่ม ปพ.5 สมบูรณ์ในรูปแบบ Word (.doc / .docx)
  * จัดหน้า A4 แนวตั้ง ฟอนต์ TH SarabunPSK 16pt มีหน้าปก เส้นขอบตาราง และแบ่งหน้าเป็นสัดส่วน
@@ -43,16 +72,16 @@ export const generatePp5CompleteDocxHtml = (summary: ClassroomExportSummary): st
   const isPrimary = summary.classroom.startsWith('ป.');
   const gradeLevels = ['4', '3.5', '3', '2.5', '2', '1.5', '1', '0'] as const;
   const totalStudents = summary.rows.length;
-  const maleCount = summary.rows.filter((r) => !r.prefix.includes('หญิง') && !r.prefix.includes('นางสาว')).length;
-  const femaleCount = totalStudents - maleCount;
+  const femaleCount = summary.rows.filter((r) => isFemalePrefix(r.prefix)).length;
+  const maleCount = totalStudents - femaleCount;
   const charCounts = {
-    3: summary.rows.filter((r) => (r.characteristicsScore ?? 3) === 3).length,
+    3: summary.rows.filter((r) => r.characteristicsScore === 3).length,
     2: summary.rows.filter((r) => r.characteristicsScore === 2).length,
     1: summary.rows.filter((r) => r.characteristicsScore === 1).length,
     0: summary.rows.filter((r) => r.characteristicsScore === 0).length,
   };
   const readCounts = {
-    3: summary.rows.filter((r) => (r.readingThinkingScore ?? 3) === 3).length,
+    3: summary.rows.filter((r) => r.readingThinkingScore === 3).length,
     2: summary.rows.filter((r) => r.readingThinkingScore === 2).length,
     1: summary.rows.filter((r) => r.readingThinkingScore === 1).length,
     0: summary.rows.filter((r) => r.readingThinkingScore === 0).length,
@@ -380,7 +409,7 @@ th {
 <!-- ========================================== -->
 <div class="page-break"></div>
 <h2 class="section-title">หมวดที่ ๓: สรุปคะแนนผลการเรียนรู้และตัดสินผลการเรียน</h2>
-<p class="section-desc">สัดส่วนคะแนน: คะแนนเก็บระหว่างภาค ${isPrimary ? '๓๕' : '๕๕'} คะแนน + กลางภาค ${isPrimary ? '-' : '๑๕'} คะแนน + ปลายภาค ${isPrimary ? '๑๕' : '๓๐'} คะแนน = รวม ๑๐๐ คะแนน</p>
+<p class="section-desc">สัดส่วนคะแนน: คะแนนเก็บระหว่างภาค ${isPrimary ? '๓๕' : '๕๕'} คะแนน + กลางภาค ${isPrimary ? '-' : '๑๕'} คะแนน + ปลายภาค ${isPrimary ? '๑๕' : '๓๐'} คะแนน = รวม ${isPrimary ? '๕๐' : '๑๐๐'} คะแนน</p>
 
 <table class="compact-table">
   <thead>
@@ -392,7 +421,7 @@ th {
       <th rowspan="2" style="width: 9%;">รวมเก็บ</th>
       ${!isPrimary ? '<th rowspan="2" style="width: 8%;">กลางภาค</th>' : ''}
       <th rowspan="2" style="width: 8%;">ปลายภาค</th>
-      <th rowspan="2" style="width: 9%;">รวมทั้งสิ้น<br>(100)</th>
+      <th rowspan="2" style="width: 9%;">รวมทั้งสิ้น<br>(${isPrimary ? 50 : 100})</th>
       <th rowspan="2" style="width: 9%;" class="th-highlight">ระดับเกรด</th>
       <th rowspan="2" style="width: 9%;">ผลตัดสิน</th>
     </tr>
@@ -448,19 +477,19 @@ th {
   </thead>
   <tbody>
     ${summary.rows.map((r) => {
-      const charLabel = r.characteristicsScore === 3 ? 'ดีเยี่ยม' : r.characteristicsScore === 2 ? 'ดี' : r.characteristicsScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
-      const readLabel = r.readingThinkingScore === 3 ? 'ดีเยี่ยม' : r.readingThinkingScore === 2 ? 'ดี' : r.readingThinkingScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
-      const compLabel = r.competencyScore === 3 ? 'ดีเยี่ยม' : r.competencyScore === 2 ? 'ดี' : r.competencyScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
+      const charLabel = formatQualLabel(r.characteristicsScore);
+      const readLabel = formatQualLabel(r.readingThinkingScore);
+      const compLabel = formatQualLabel(r.competencyScore);
       return `
         <tr>
           <td class="text-center">${r.studentNo}</td>
           <td class="text-center">${escapeHtml(r.studentCode)}</td>
           <td class="text-left">${escapeHtml(r.fullName)}</td>
-          <td class="text-center bold">${r.characteristicsScore ?? 3}</td>
-          <td class="text-center bold" style="color: #15803d;">${charLabel}</td>
-          <td class="text-center bold">${r.readingThinkingScore ?? 3}</td>
-          <td class="text-center bold" style="color: #15803d;">${readLabel}</td>
-          <td class="text-center bold">${compLabel}</td>
+          <td class="text-center bold">${formatQualScore(r.characteristicsScore)}</td>
+          <td class="text-center bold" style="color: ${qualColorHex(r.characteristicsScore)};">${charLabel}</td>
+          <td class="text-center bold">${formatQualScore(r.readingThinkingScore)}</td>
+          <td class="text-center bold" style="color: ${qualColorHex(r.readingThinkingScore)};">${readLabel}</td>
+          <td class="text-center bold" style="color: ${qualColorHex(r.competencyScore)};">${compLabel}</td>
         </tr>
       `;
     }).join('')}
@@ -862,7 +891,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Cell ss:StyleID="ThYellow"><Data ss:Type="String">รวมเก็บ</Data></Cell>
     ${!isPrimary ? '<Cell ss:StyleID="ThYellow"><Data ss:Type="String">กลางภาค</Data></Cell>' : ''}
     <Cell ss:StyleID="ThYellow"><Data ss:Type="String">ปลายภาค</Data></Cell>
-    <Cell ss:StyleID="ThYellow"><Data ss:Type="String">รวม 100</Data></Cell>
+    <Cell ss:StyleID="ThYellow"><Data ss:Type="String">รวม ${isPrimary ? 50 : 100}</Data></Cell>
     <Cell ss:StyleID="ThYellow"><Data ss:Type="String">เกรด</Data></Cell>
     <Cell ss:StyleID="ThYellow"><Data ss:Type="String">ผลตัดสิน</Data></Cell>
    </Row>
@@ -930,23 +959,24 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
    </Row>
 
    ${summary.rows.map((r) => {
-     const score = r.characteristicsScore ?? 3;
-     const label = score === 3 ? 'ดีเยี่ยม' : score === 2 ? 'ดี' : score === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
+     const score = r.characteristicsScore;
+     const label = formatQualLabel(score);
+     const style = qualXmlStyle(score);
      return `
    <Row ss:Height="20">
     <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${r.studentNo}</Data></Cell>
     <Cell ss:StyleID="CellText"><Data ss:Type="String">${escapeXml(r.studentCode)}</Data></Cell>
     <Cell ss:StyleID="CellLeft"><Data ss:Type="String">${escapeXml(r.fullName)}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBold"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellGradePass"><Data ss:Type="String">${label}</Data></Cell>
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score, 'CellBold')}
+    <Cell ss:StyleID="${style}"><Data ss:Type="String">${label}</Data></Cell>
    </Row>
      `;
    }).join('')}
@@ -991,20 +1021,21 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
    </Row>
 
    ${summary.rows.map((r) => {
-     const score = r.readingThinkingScore ?? 3;
-     const label = score === 3 ? 'ดีเยี่ยม' : score === 2 ? 'ดี' : score === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
+     const score = r.readingThinkingScore;
+     const label = formatQualLabel(score);
+     const style = qualXmlStyle(score);
      return `
    <Row ss:Height="20">
     <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${r.studentNo}</Data></Cell>
     <Cell ss:StyleID="CellText"><Data ss:Type="String">${escapeXml(r.studentCode)}</Data></Cell>
     <Cell ss:StyleID="CellLeft"><Data ss:Type="String">${escapeXml(r.fullName)}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellBold"><Data ss:Type="Number">${score}</Data></Cell>
-    <Cell ss:StyleID="CellGradePass"><Data ss:Type="String">${label}</Data></Cell>
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score)}
+    ${xmlScoreCell(score, 'CellBold')}
+    <Cell ss:StyleID="${style}"><Data ss:Type="String">${label}</Data></Cell>
    </Row>
      `;
    }).join('')}
@@ -1076,7 +1107,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
    </Row>
    <Row ss:Height="22"><Cell ss:MergeAcross="2" ss:StyleID="CellLeft"><Data ss:Type="String">1. บันทึกข้อมูลเกี่ยวกับตัวนักเรียนตามทะเบียนนักเรียน (DMC โรงเรียนบ้านคลองมดแดง)</Data></Cell></Row>
    <Row ss:Height="22"><Cell ss:MergeAcross="2" ss:StyleID="CellLeft"><Data ss:Type="String">2. บันทึกการตรวจสอบการผ่านผลการเรียนตามตัวชี้วัด/ผลการเรียนรู้ ของนักเรียนรายบุคคล</Data></Cell></Row>
-   <Row ss:Height="22"><Cell ss:MergeAcross="2" ss:StyleID="CellLeft"><Data ss:Type="String">3. บันทึกผลการประเมินระหว่างเรียนและปลายภาค/ปลายปี รวม 100 คะแนน</Data></Cell></Row>
+   <Row ss:Height="22"><Cell ss:MergeAcross="2" ss:StyleID="CellLeft"><Data ss:Type="String">3. บันทึกผลการประเมินระหว่างเรียนและปลายภาค/ปลายปี รวม ${isPrimary ? 50 : 100} คะแนน</Data></Cell></Row>
    <Row ss:Height="22"><Cell ss:MergeAcross="2" ss:StyleID="CellLeft"><Data ss:Type="String">4. เกณฑ์การตัดสินระดับผลการเรียน 8 ระดับ ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พ.ศ. 2551 (ฉบับปรับปรุง 2560)</Data></Cell></Row>
    <Row ss:Height="14"><Cell ss:MergeAcross="2"><Data ss:Type="String"></Data></Cell></Row>
 
@@ -1317,18 +1348,18 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
    </Row>
 
    ${summary.rows.map((r) => {
-     const charScore = r.characteristicsScore ?? 3;
-     const readScore = r.readingThinkingScore ?? 3;
-     const charLabel = charScore === 3 ? 'ดีเยี่ยม' : charScore === 2 ? 'ดี' : charScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
-     const readLabel = readScore === 3 ? 'ดีเยี่ยม' : readScore === 2 ? 'ดี' : readScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
+     const charScore = r.characteristicsScore;
+     const readScore = r.readingThinkingScore;
+     const charLabel = formatQualLabel(charScore);
+     const readLabel = formatQualLabel(readScore);
      return `
    <Row ss:Height="20">
     <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${r.studentNo}</Data></Cell>
     <Cell ss:StyleID="CellText"><Data ss:Type="String">${escapeXml(r.studentCode)}</Data></Cell>
     <Cell ss:StyleID="CellLeft"><Data ss:Type="String">${escapeXml(r.fullName)}</Data></Cell>
-    <Cell ss:StyleID="CellGradePass"><Data ss:Type="String">${charLabel}</Data></Cell>
-    <Cell ss:StyleID="CellGradePass"><Data ss:Type="String">${readLabel}</Data></Cell>
-    <Cell ss:StyleID="CellGradePass"><Data ss:Type="String">ผ่าน</Data></Cell>
+    <Cell ss:StyleID="${qualXmlStyle(charScore)}"><Data ss:Type="String">${charLabel}</Data></Cell>
+    <Cell ss:StyleID="${qualXmlStyle(readScore)}"><Data ss:Type="String">${readLabel}</Data></Cell>
+    <Cell ss:StyleID="CellBorder"><Data ss:Type="String">-</Data></Cell>
    </Row>
      `;
    }).join('')}
@@ -1347,10 +1378,9 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
    <Column ss:Index="7" ss:Width="95"/>
 
    ${summary.rows.map((r) => {
-     const charScore = r.characteristicsScore ?? 3;
-     const readScore = r.readingThinkingScore ?? 3;
-     const charLabel = charScore === 3 ? 'ดีเยี่ยม' : charScore === 2 ? 'ดี' : charScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
-     const readLabel = readScore === 3 ? 'ดีเยี่ยม' : readScore === 2 ? 'ดี' : readScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
+     const charLabel = formatQualLabel(r.characteristicsScore);
+     const readLabel = formatQualLabel(r.readingThinkingScore);
+     const gradeStyle = r.grade === '0' ? 'CellGradeFail' : r.grade === 'ร' || r.grade === '-' ? 'CellBorder' : 'CellGradePass';
      return `
    <Row ss:Height="26">
     <Cell ss:MergeAcross="6" ss:StyleID="HeaderTitle"><Data ss:Type="String">แบบรายงานผลการพัฒนาคุณภาพผู้เรียนรายบุคคล (ปพ.6)</Data></Cell>
@@ -1377,7 +1407,7 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${summary.credit}</Data></Cell>
     <Cell ss:StyleID="CellBorder"><Data ss:Type="Number">${r.totalCollected}</Data></Cell>
     <Cell ss:StyleID="CellBold"><Data ss:Type="Number">${r.totalScore}</Data></Cell>
-    <Cell ss:StyleID="CellGradePass"><Data ss:Type="String">${escapeXml(r.grade)}</Data></Cell>
+    <Cell ss:StyleID="${gradeStyle}"><Data ss:Type="String">${escapeXml(r.grade)}</Data></Cell>
    </Row>
    <Row ss:Height="22">
     <Cell ss:MergeAcross="2" ss:StyleID="CellLeft"><Data ss:Type="String">คุณลักษณะอันพึงประสงค์: ${charLabel}</Data></Cell>
@@ -1453,12 +1483,9 @@ th {
 </head>
 <body>
 ${rows.map((r, idx) => {
-  const charScore = r.characteristicsScore ?? 3;
-  const readScore = r.readingThinkingScore ?? 3;
-  const compScore = r.competencyScore ?? 3;
-  const charLabel = charScore === 3 ? 'ดีเยี่ยม (3)' : charScore === 2 ? 'ดี (2)' : charScore === 1 ? 'ผ่าน (1)' : 'ไม่ผ่าน (0)';
-  const readLabel = readScore === 3 ? 'ดีเยี่ยม (3)' : readScore === 2 ? 'ดี (2)' : readScore === 1 ? 'ผ่าน (1)' : 'ไม่ผ่าน (0)';
-  const compLabel = compScore === 3 ? 'ดีเยี่ยม (3)' : compScore === 2 ? 'ดี (2)' : compScore === 1 ? 'ผ่าน (1)' : 'ไม่ผ่าน (0)';
+  const charLabel = formatQualLabel(r.characteristicsScore, true);
+  const readLabel = formatQualLabel(r.readingThinkingScore, true);
+  const compLabel = formatQualLabel(r.competencyScore, true);
   return `
   ${idx > 0 ? '<div class="page-break"></div>' : ''}
   <div style="border: 1.5pt solid #0f172a; padding: 14pt;">

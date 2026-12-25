@@ -1,8 +1,37 @@
+/* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Target, BookOpen, Activity, ExternalLink } from 'lucide-react';
-import { findGrade } from '../data/curriculum';
+import { findGrade, type Grade, type Indicator, type Lesson } from '../data/curriculum';
 import './IndicatorDetail.css';
+
+/**
+ * Normalize 0-based vs 1-based lesson indexing across all courses:
+ * - Primary courses (p1–p6) reference grade.lessons with 1-based numbers (1..N)
+ * - Middle school & elective courses (including ai-vibe-coding) use 0-based indices (0..N-1)
+ */
+export const resolveIndicatorLessons = (
+  grade: Pick<Grade, 'indicators' | 'lessons'>,
+  indicator: Pick<Indicator, 'lessons'>,
+): Array<{ idx: number; lesson: Lesson }> => {
+  const isZeroBased = grade.indicators.some((ind) => ind.lessons.includes(0));
+  const out: Array<{ idx: number; lesson: Lesson }> = [];
+  const seen = new Set<number>();
+
+  for (const n of indicator.lessons) {
+    const arrayIndex = isZeroBased
+      ? (n < grade.lessons.length ? n : n - 1)
+      : n - 1;
+    const lesson = grade.lessons[arrayIndex];
+    if (lesson && !seen.has(arrayIndex)) {
+      seen.add(arrayIndex);
+      out.push({ idx: arrayIndex, lesson });
+    }
+  }
+  return out;
+};
+
+const isInternalRoute = (url?: string): boolean => Boolean(url && url.startsWith('/'));
 
 const IndicatorDetail: React.FC = () => {
   const { gradeId, idx } = useParams();
@@ -20,9 +49,11 @@ const IndicatorDetail: React.FC = () => {
     );
   }
 
-  const mappedLessons = indicator.lessons
-    .map((n) => ({ idx: n, lesson: grade.lessons[n - 1] }))
-    .filter((x) => x.lesson);
+  const mappedLessons = resolveIndicatorLessons(grade, indicator);
+  const effectiveCourseUrl =
+    !grade.courseUrl || grade.courseUrl === '#'
+      ? `/curriculum/${grade.id}/unit/1`
+      : grade.courseUrl;
 
   return (
     <div className="indicator-page container section-padding">
@@ -62,9 +93,15 @@ const IndicatorDetail: React.FC = () => {
               {mappedLessons.map(({ idx: ln, lesson }) => (
                 <li key={ln}>
                   {lesson.url ? (
-                    <a href={lesson.url} target="_blank" rel="noreferrer">
-                      {lesson.name} <ExternalLink size={14} />
-                    </a>
+                    isInternalRoute(lesson.url) ? (
+                      <Link to={lesson.url}>
+                        {lesson.name}
+                      </Link>
+                    ) : (
+                      <a href={lesson.url} target="_blank" rel="noreferrer">
+                        {lesson.name} <ExternalLink size={14} />
+                      </a>
+                    )
                   ) : (
                     <span>{lesson.name}</span>
                   )}
@@ -74,9 +111,15 @@ const IndicatorDetail: React.FC = () => {
           ) : (
             <p className="muted">— ตัวชี้วัดนี้เน้นกิจกรรมในชั้นเรียน ไม่ผูกบทเรียน Code.org โดยตรง —</p>
           )}
-          <a className="btn-primary ind-cta" href={grade.courseUrl} target="_blank" rel="noreferrer">
-            เปิดห้องเรียน {grade.title} <ExternalLink size={16} />
-          </a>
+          {isInternalRoute(effectiveCourseUrl) ? (
+            <Link className="btn-primary ind-cta" to={effectiveCourseUrl}>
+              เปิดห้องเรียน {grade.title}
+            </Link>
+          ) : (
+            <a className="btn-primary ind-cta" href={effectiveCourseUrl} target="_blank" rel="noreferrer">
+              เปิดห้องเรียน {grade.title} <ExternalLink size={16} />
+            </a>
+          )}
         </section>
       </div>
 

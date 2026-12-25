@@ -187,7 +187,7 @@ const FileOrganizerGame: React.FC = () => {
   );
 
   useEffect(() => {
-    if (completed) void recordGame(score);
+    if (completed && score > 0) void recordGame(score);
   }, [completed, recordGame, score]);
 
   const chooseFolder = (folderId: string) => {

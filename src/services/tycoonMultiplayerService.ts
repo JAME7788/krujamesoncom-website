@@ -126,13 +126,33 @@ const removeLocalRoom = (code: string) => {
   }
 };
 
-const emitRoom = (code: string) => {
+const openChannel = (name: string): BroadcastChannel | null => {
+  if (typeof BroadcastChannel === 'undefined') return null;
   try {
-    const channel = new BroadcastChannel(channelName(code));
+    return new BroadcastChannel(name);
+  } catch {
+    return null;
+  }
+};
+
+const safeCloseChannel = (channel: BroadcastChannel | null) => {
+  if (!channel) return;
+  try {
+    channel.close();
+  } catch {
+    // ignore close error
+  }
+};
+
+const emitRoom = (code: string) => {
+  const channel = openChannel(channelName(code));
+  if (!channel) return;
+  try {
     channel.postMessage({ type: 'changed', at: Date.now() });
-    window.setTimeout(() => channel.close(), 0);
   } catch {
     // Same-device synchronization is optional when BroadcastChannel is unavailable.
+  } finally {
+    safeCloseChannel(channel);
   }
 };
 
@@ -785,8 +805,10 @@ export const subscribeTycoonRoom = (
   onChange(readLocalRoom(cleanCode));
   onSyncMode?.('connecting');
 
-  const channel = new BroadcastChannel(channelName(cleanCode));
-  channel.onmessage = () => onChange(readLocalRoom(cleanCode));
+  const channel = openChannel(channelName(cleanCode));
+  if (channel) {
+    channel.onmessage = () => onChange(readLocalRoom(cleanCode));
+  }
   const onStorage = (event: StorageEvent) => {
     if (event.key === localKey(cleanCode)) onChange(readLocalRoom(cleanCode));
   };
@@ -812,7 +834,7 @@ export const subscribeTycoonRoom = (
   );
 
   return () => {
-    channel.close();
+    safeCloseChannel(channel);
     window.removeEventListener('storage', onStorage);
     unsubscribe();
   };

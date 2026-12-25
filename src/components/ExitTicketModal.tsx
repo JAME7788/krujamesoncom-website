@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Send, CheckCircle, Award } from 'lucide-react';
 import {
@@ -8,25 +9,60 @@ import {
   type ExitTicket,
 } from '../services/exitTicketService';
 import type { Subject } from '../services/gradeService';
+import { isScoreEligibleUser } from '../services/userAccessService';
 import { sfxCoin } from '../utils/gameSounds';
 import { fireConfetti } from '../utils/celebrate';
 import { useToast } from './Toast';
 import './ExitTicketModal.css';
 
+interface StudentParticipant {
+  id: string;
+  name: string;
+  classroom: string;
+  studentNumber: string;
+}
+
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  student: {
-    id: string;
-    name: string;
-    classroom: string;
-    studentNumber: string;
-  };
+  student: StudentParticipant;
+  partner?: StudentParticipant | null;
   subject?: Subject;
   unitId?: string;
   unitTitle?: string;
   onSuccess?: (ticket: ExitTicket) => void;
 }
+
+const resolveSessionPartner = (studentId: string): StudentParticipant | null => {
+  try {
+    const rawStudent = sessionStorage.getItem('current_student');
+    const rawPartner = sessionStorage.getItem('current_partner');
+    if (!rawStudent || !rawPartner) return null;
+    const currentStudent = JSON.parse(rawStudent) as { id?: string };
+    const partner = JSON.parse(rawPartner) as Partial<StudentParticipant>;
+    if (
+      currentStudent?.id === studentId &&
+      partner?.id &&
+      partner?.name &&
+      partner?.classroom &&
+      partner.id !== studentId &&
+      isScoreEligibleUser({ id: partner.id, classroom: partner.classroom })
+    ) {
+      return {
+        id: partner.id,
+        name: partner.name,
+        classroom: partner.classroom,
+        studentNumber: partner.studentNumber || '0',
+      };
+    }
+  } catch {
+    // ignore storage access issues
+  }
+  return null;
+};
+
+export const defaultExitTicketSubject = (classroom?: string): Subject =>
+  classroom && classroom.trim().startsWith('ม.') ? 'cs' : 'main';
 
 const COMMON_CHIPS = [
   'เข้าใจขั้นตอนการทำงาน',
@@ -49,7 +85,8 @@ export const ExitTicketModal: React.FC<Props> = ({
   isOpen,
   onClose,
   student,
-  subject = 'cs',
+  partner,
+  subject,
   unitId,
   unitTitle,
   onSuccess,
@@ -60,8 +97,41 @@ export const ExitTicketModal: React.FC<Props> = ({
   const [selfScore, setSelfScore] = useState<number>(5);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedTicket, setSubmittedTicket] = useState<ExitTicket | null>(null);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const closeTimerRef = useRef<number | null>(null);
+
+  if (prevIsOpen !== isOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen && submittedTicket !== null) {
+      setSubmittedTicket(null);
+    }
+  }
 
   const toast = useToast();
+  const activePartner = partner !== undefined ? partner : resolveSessionPartner(student.id);
+  const resolvedSubject: Subject = subject ?? defaultExitTicketSubject(student.classroom);
+
+  const clearAutoCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      clearAutoCloseTimer();
+    }
+    return () => {
+      clearAutoCloseTimer();
+    };
+  }, [isOpen]);
+
+  const handleClose = () => {
+    clearAutoCloseTimer();
+    setSubmittedTicket(null);
+    onClose();
+  };
 
   const handleChipClick = (chip: string) => {
     setLearnedKeyword((prev) => {
@@ -85,20 +155,33 @@ export const ExitTicketModal: React.FC<Props> = ({
       const today = new Date();
       const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-      const ticket = await submitExitTicket({
-        studentId: student.id,
-        studentName: student.name,
-        classroom: student.classroom,
-        studentNumber: student.studentNumber,
-        subject,
-        unitId,
-        unitTitle,
+      const participants: StudentParticipant[] = [student];
+      if (
+        activePartner &&
+        activePartner.id !== student.id &&
+        isScoreEligibleUser({ id: activePartner.id, classroom: activePartner.classroom })
+      ) {
+        participants.push(activePartner);
+      }
+
+      const trimmedQuestion = questions.trim();
+      const buildPayload = (p: StudentParticipant) => ({
+        studentId: p.id,
+        studentName: p.name,
+        classroom: p.classroom,
+        studentNumber: p.studentNumber,
+        subject: subject ?? defaultExitTicketSubject(p.classroom),
+        ...(unitId ? { unitId } : {}),
+        ...(unitTitle ? { unitTitle } : {}),
         date: dateStr,
         mood,
         learnedKeyword: learnedKeyword.trim(),
-        questions: questions.trim() || undefined,
+        ...(trimmedQuestion ? { questions: trimmedQuestion } : {}),
         selfScore,
       });
+
+      const tickets = await Promise.all(participants.map((p) => submitExitTicket(buildPayload(p))));
+      const ticket = tickets[0];
 
       // SFX + Confetti
       try {
@@ -109,11 +192,14 @@ export const ExitTicketModal: React.FC<Props> = ({
       }
 
       setSubmittedTicket(ticket);
-      toast.show(`🎉 ส่งตั๋วบอกลาสำเร็จ! ได้รับคะแนนจิตพิสัย +${ticket.earnedScoreA} คะแนน`, 'success');
+      const pairNote = participants.length > 1 ? ' (บันทึกทั้ง 2 คน)' : '';
+      toast.show(`🎉 ส่งตั๋วบอกลาสำเร็จ! ได้รับคะแนนจิตพิสัย +${ticket.earnedScoreA} คะแนน${pairNote}`, 'success');
       onSuccess?.(ticket);
 
-      // Auto close after 2.5s
-      setTimeout(() => {
+      // Auto close after 2.5s (cleaned up if closed manually or unmounted)
+      clearAutoCloseTimer();
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
         setSubmittedTicket(null);
         onClose();
       }, 2500);
@@ -127,7 +213,7 @@ export const ExitTicketModal: React.FC<Props> = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="exit-modal-overlay" onClick={onClose}>
+        <div className="exit-modal-overlay" onClick={handleClose}>
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -139,7 +225,7 @@ export const ExitTicketModal: React.FC<Props> = ({
             <button
               type="button"
               className="exit-modal-close-btn"
-              onClick={onClose}
+              onClick={handleClose}
               title="ปิด"
             >
               <X size={20} />
@@ -150,19 +236,20 @@ export const ExitTicketModal: React.FC<Props> = ({
                 <div className="exit-success-icon">🎉</div>
                 <h3 className="exit-success-title">ส่งตั๋วบอกลาคาบเรียนสำเร็จ!</h3>
                 <p className="exit-success-desc">
-                  ครูเจมส์ได้รับข้อความสะท้อนคิดของ {student.name} แล้ว ขอบคุณที่ตั้งใจเรียนในวันนี้นะครับ
+                  ครูเจมส์ได้รับข้อความสะท้อนคิดของ {student.name}
+                  {activePartner ? ` และ ${activePartner.name}` : ''} แล้ว ขอบคุณที่ตั้งใจเรียนในวันนี้นะครับ
                 </p>
 
                 <div className="exit-reward-box">
                   <strong>+ {submittedTicket.earnedScoreA} คะแนนจิตพิสัย (A) 🌟</strong>
-                  <p>บันทึกลงสมุดคะแนนและหลักฐานการเรียนรู้อัตโนมัติแล้ว</p>
+                  <p>บันทึกลงสมุดคะแนนและหลักฐานการเรียนรู้อัตโนมัติแล้ว ({resolvedSubject === 'main' ? 'ประถมศึกษา' : resolvedSubject.toUpperCase()})</p>
                 </div>
 
                 <button
                   type="button"
                   className="exit-btn-submit"
                   style={{ margin: '0 auto', maxWidth: 200 }}
-                  onClick={onClose}
+                  onClick={handleClose}
                 >
                   <CheckCircle size={18} /> เยี่ยมมาก!
                 </button>
@@ -176,6 +263,7 @@ export const ExitTicketModal: React.FC<Props> = ({
                   <h2>ตั๋วบอกลาคาบเรียน (Exit Ticket)</h2>
                   <p>
                     {student.name} • เลขที่ {student.studentNumber} • {student.classroom}
+                    {activePartner ? ` + ${activePartner.name}` : ''}
                     {unitTitle ? ` • ${unitTitle}` : ''}
                   </p>
                 </div>

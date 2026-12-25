@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
-import { recordGameProgress } from '../services/gameProgressService';
+import { clampGameScore, recordGameProgress } from '../services/gameProgressService';
 import type { GameProgressId } from '../services/gameProgressService';
 import { celebrate } from '../utils/celebrate';
 import { addCoins, coinsForGameScore } from '../services/coinService';
@@ -25,11 +25,19 @@ export const useGameProgress = (
 
   return useCallback(
     async (score?: number, activityKey?: string, maxScore?: number) => {
+      const safeScore = clampGameScore(score, maxScore);
+      if (
+        typeof score === 'number'
+        && typeof safeScore === 'number'
+        && safeScore !== score
+      ) {
+        console.warn(`Clamped out-of-range game score for ${gameId}: ${score}/${maxScore} -> ${safeScore}`);
+      }
       window.dispatchEvent(new CustomEvent('game-learning-complete', { detail: { gameId } }));
-      recordUnifiedPlayHistory(user?.id, gameId, gameTitle, score, maxScore, activityKey);
+      recordUnifiedPlayHistory(user?.id, gameId, gameTitle, safeScore, maxScore, activityKey);
       const scoringPartner = isScoreEligibleUser(partner) ? partner : null;
       if (scoringPartner?.id) {
-        recordUnifiedPlayHistory(scoringPartner.id, gameId, gameTitle, score, maxScore, activityKey);
+        recordUnifiedPlayHistory(scoringPartner.id, gameId, gameTitle, safeScore, maxScore, activityKey);
       }
       const completionKey = JSON.stringify([user?.id, scoringPartner?.id, gameId, activityKey?.trim() || 'complete']);
       if (recordOnce && recordedRef.current.has(completionKey)) return;
@@ -41,14 +49,20 @@ export const useGameProgress = (
           gameId,
           gameTitle,
           [user, scoringPartner],
-          score,
+          safeScore,
           activityKey,
           maxScore,
         ));
         if (result.saved > 0) {
-          const earned = coinsForGameScore(score);
+          const earned = coinsForGameScore(safeScore);
           addCoins(earned, user.id);
-          showToast(`💰 ได้ ${earned} เหรียญ ไปสะสมซื้อตัวละครได้`, 'info');
+          if (scoringPartner?.id && scoringPartner.id !== user.id) {
+            addCoins(earned, scoringPartner.id);
+          }
+          showToast(
+            `💰 ได้ ${earned} เหรียญ${scoringPartner?.id && scoringPartner.id !== user.id ? ' (ทั้ง 2 คน)' : ''} ไปสะสมซื้อตัวละครได้`,
+            'info',
+          );
           showToast(
             `บันทึกคะแนนกิจกรรมเกมแล้ว${result.students === 2 ? ' ให้ทั้ง 2 คน' : ''}`,
             'success'

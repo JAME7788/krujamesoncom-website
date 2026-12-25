@@ -642,7 +642,7 @@ const CyberRacerGame: React.FC = () => {
       }
     }
 
-    void recordGame(finalScore);
+    if (finalScore > 0) void recordGame(finalScore);
   }, [highScore, recordGame]);
 
   // Main Render & Simulation Loop

@@ -8,7 +8,9 @@ import { buildDocx, downloadBlob, type DocxParagraph } from './docxWriter';
 
 export interface LessonRecordDocData {
   courseName: string;
-  gradeLabel: string;        // เช่น "1" สำหรับ ป.1
+  gradeLabel: string;        // เช่น "1" สำหรับ ป.1 หรือ "ม.1" สำหรับ ม.1
+  classroom?: string;        // เช่น "ป.1", "ม.1" — ใช้ระบุระดับประถม/มัธยมให้ถูกต้อง
+  levelLabel?: string;       // กำหนดคำนำหน้าระดับชั้นเองได้ เช่น "ชั้นมัธยมศึกษาปีที่"
   unitNo: number | string;
   unitTitle: string;
   planNo: number | string;
@@ -61,12 +63,24 @@ const blank = (value: string | number | undefined, dots = 20) => {
 
 const label = (text: string, bold = false) => ({ text, bold });
 
+const resolveGradeLevel = (data: LessonRecordDocData): { prefix: string; gradeNo: string } => {
+  const rawClassroom = (data.classroom || '').trim();
+  const rawGrade = (data.gradeLabel || '').trim();
+  const isSecondary = data.levelLabel
+    ? data.levelLabel.includes('มัธยม')
+    : rawClassroom.startsWith('ม.') || rawGrade.startsWith('ม.');
+  const prefix = data.levelLabel || (isSecondary ? 'ชั้นมัธยมศึกษาปีที่' : 'ชั้นประถมศึกษาปีที่');
+  const gradeNo = rawGrade.replace(/^(ป\.|ม\.)\s*/, '') || rawClassroom.replace(/^(ป\.|ม\.)\s*/, '');
+  return { prefix, gradeNo };
+};
+
 export const buildLessonRecordParagraphs = (
   data: LessonRecordDocData,
 ): Array<DocxParagraph | '__PAGEBREAK__'> => {
   const failed = Math.max(0, data.totalStudents - data.passedCount);
   const passPct = percentOf(data.passedCount, data.totalStudents);
   const failPct = percentOf(failed, data.totalStudents);
+  const { prefix: gradePrefix, gradeNo } = resolveGradeLevel(data);
 
   return [
     {
@@ -78,7 +92,7 @@ export const buildLessonRecordParagraphs = (
     {
       runs: [
         label('รายวิชา'), blank(data.courseName, 30),
-        label(' ชั้นประถมศึกษาปีที่ '), blank(data.gradeLabel, 8),
+        label(` ${gradePrefix} `), blank(gradeNo, 8),
       ],
     },
     {

@@ -95,6 +95,7 @@ import { getClassroomExportSummary } from '../services/gradeExportService';
 import RosterSpinner from './tools/RosterSpinner';
 import { StudentGradeSlipPrintLayout } from './StudentGradeSlipPrintLayout';
 import LiveClassroomRadar from './LiveClassroomRadar';
+import { appConfirm } from '../services/appDialogService';
 import { useToast } from './Toast';
 import './TeacherClassroomHub.css';
 
@@ -175,8 +176,9 @@ const recordFormDefault = {
 
 const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
   const [gradeId, setGradeId] = useState<TechnologyGradeId>(initialGrade);
+  const [secondarySubject, setSecondarySubject] = useState<'cs' | 'dt'>('cs');
   const classroom = classroomFromGrade(gradeId);
-  const subject: Subject = gradeId.startsWith('m') ? 'cs' : 'main';
+  const subject: Subject = gradeId.startsWith('m') ? secondarySubject : 'main';
   const [sessions, setSessions] = useState<TeachingSession[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState(1);
   const [teachingDate, setTeachingDate] = useState(today());
@@ -218,9 +220,12 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
     hasResult: hasPostTeachingResult(selectedRecord?.snapshot),
   });
 
-  const loadClassroomData = async (nextGradeId: TechnologyGradeId = gradeId) => {
+  const loadClassroomData = async (
+    nextGradeId: TechnologyGradeId = gradeId,
+    nextSecondarySubject: 'cs' | 'dt' = secondarySubject,
+  ) => {
     const nextClassroom = classroomFromGrade(nextGradeId);
-    const nextSubject: Subject = nextGradeId.startsWith('m') ? 'cs' : 'main';
+    const nextSubject: Subject = nextGradeId.startsWith('m') ? nextSecondarySubject : 'main';
     setLoading(true);
     try {
       const [
@@ -264,12 +269,12 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void loadClassroomData(gradeId);
+      void loadClassroomData(gradeId, secondarySubject);
     }, 0);
     return () => window.clearTimeout(timer);
-    // Reload only when class changes. Date has its own explicit handler.
+    // Reload when class or secondary subject changes. Date has its own explicit handler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gradeId]);
+  }, [gradeId, secondarySubject]);
 
   useEffect(() => {
     let active = true;
@@ -335,7 +340,7 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
         .map(([, score]) => score);
       return scores.length > 0 && scores.every((score) => (
         score.k >= Math.ceil((score.maxK || 15) * 0.6)
-        && (score.pScore || 0) >= 15
+        && (score.pScore || 0) >= 12
         && score.a
       ));
     }).length;
@@ -398,7 +403,7 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
       ))
     )).length;
     const lowK = scores.some((score) => score.k < Math.ceil((score.maxK || 15) * 0.6));
-    const lowP = scores.some((score) => (score.pScore || 0) < 15);
+    const lowP = scores.some((score) => (score.pScore || 0) < 12);
     const absent = attendance.records[student.studentCode] === 'absent';
     return {
       student,
@@ -445,18 +450,40 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
   };
 
   const setAllPresent = async () => {
+    const unmarkedCount = roster.filter((student) => !attendance.records[student.studentCode]).length;
+    const preservedAbsentOrSick = roster.filter((student) => {
+      const st = attendance.records[student.studentCode];
+      return st === 'absent' || st === 'sick';
+    }).length;
+    if (unmarkedCount === 0) {
+      toast.show(
+        preservedAbsentOrSick > 0
+          ? `นักเรียนที่ยังไม่ติ๊กครบแล้ว (คงสถานะขาด/ลาไว้ ${preservedAbsentOrSick} คน)`
+          : `นักเรียนห้อง ${classroom} ถูกเช็กชื่อครบแล้ว`,
+        'info',
+      );
+      return;
+    }
+    const ok = await appConfirm(
+      `ยืนยันเช็กชื่อ "มาเรียน" ให้คนที่ยังไม่ติ๊ก ${unmarkedCount} คนในห้อง ${classroom}?\n${preservedAbsentOrSick > 0 ? `(จะไม่เขียนทับนักเรียนที่ติ๊กขาด/ลาไว้แล้ว ${preservedAbsentOrSick} คน)` : ''}`,
+    );
+    if (!ok) return;
     setBusy(true);
     try {
-      await markAllPresent(
+      const res = await markAllPresent(
         teachingDate,
         classroom,
         roster.map((student) => ({
           studentCode: student.studentCode,
           studentId: studentIdFromRoster(classroom, student),
         })),
+        { overwriteExisting: false },
       );
       setAttendanceState(await fetchAttendance(teachingDate, classroom));
-      toast.show(`เช็กชื่อ ${classroom} ว่ามาเรียนครบแล้ว`, 'success');
+      toast.show(
+        `เช็กชื่อมาเรียนเพิ่ม ${res.markedCount} คน${res.skippedExisting > 0 ? ` (คงสถานะขาด/ลา ${res.skippedExisting} คน)` : ''}`,
+        'success',
+      );
     } catch (error) {
       toast.show(`เช็กชื่อทั้งห้องไม่สำเร็จ: ${error instanceof Error ? error.message : String(error)}`, 'error');
     } finally {
@@ -517,6 +544,7 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
     const row = schedule.rows.find((item) => item.period === selectedPeriod);
     downloadLessonRecordDocx([{
       courseName: schedule.courseName,
+      classroom,
       gradeLabel: gradeId.slice(1),
       unitNo: row?.unitNo ?? '',
       unitTitle: row?.unitTitle ?? '',
@@ -545,6 +573,10 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
   const handleOneClickAutoRecord = async () => {
     if (!selectedSession) {
       toast.show('กรุณาเลือกคาบเรียนที่ต้องการบันทึกก่อน', 'info');
+      return;
+    }
+    if (!postTeachingReady) {
+      toast.show('ต้องกด “เริ่มคาบ” หรือมีผลการสอนจริงก่อน จึงจะสร้างบันทึกหลังสอนได้', 'info');
       return;
     }
     setBusy(true);
@@ -746,6 +778,18 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
             ))}
           </select>
         </label>
+        {gradeId.startsWith('m') && (
+          <label>
+            รายวิชา
+            <select
+              value={secondarySubject}
+              onChange={(event) => setSecondarySubject(event.target.value as 'cs' | 'dt')}
+            >
+              <option value="cs">วิทยาการคำนวณ (ว 4.2)</option>
+              <option value="dt">ออกแบบและเทคโนโลยี (ว 4.1)</option>
+            </select>
+          </label>
+        )}
         <label>
           วันที่สอน
           <input type="date" value={teachingDate} onChange={(event) => void changeDate(event.target.value)} />
@@ -811,7 +855,13 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
             <button type="button" className="action-spinner" onClick={() => setShowSpinner(true)} title="สุ่มรายชื่อนักเรียนห้องนี้มาตอบคำถามหน้าห้อง">
               <Sparkles size={17} /> วงล้อสุ่มชื่อ
             </button>
-            <button type="button" className="action-auto-record" onClick={() => void handleOneClickAutoRecord()} disabled={busy} title="คำนวณผลจริง บันทึกปิดคาบ และโหลด Word (.docx) ทันที">
+            <button
+              type="button"
+              className="action-auto-record"
+              onClick={() => void handleOneClickAutoRecord()}
+              disabled={busy || !postTeachingReady}
+              title={postTeachingReady ? 'คำนวณผลจริง บันทึกปิดคาบ และโหลด Word (.docx) ทันที' : 'กรุณากด “เริ่มคาบ” ก่อนสร้างบันทึกหลังสอน'}
+            >
               <Zap size={17} /> บันทึกหลังสอน 1 คลิก
             </button>
             <button type="button" className="action-slips" onClick={() => setShowGradeSlips(true)} title="พิมพ์ใบแจ้งผลการเรียนรายบุคคล (ปพ.6) ทั้งห้อง 2 คน/แผ่น">
@@ -835,6 +885,7 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
       <LiveClassroomRadar
         classroom={classroom}
         gradeId={gradeId}
+        subject={subject}
         unitNo={selectedSession?.unitNo}
         roster={roster}
         assignments={assignments}

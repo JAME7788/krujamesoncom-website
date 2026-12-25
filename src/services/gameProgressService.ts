@@ -336,6 +336,15 @@ export const syncStudentGradesFromProgress = async (
   }));
 };
 
+export const clampGameScore = (score?: number, maxScore?: number): number | undefined => {
+  if (score === undefined || !Number.isFinite(score)) return score;
+  const nonNegative = Math.max(0, score);
+  if (maxScore !== undefined && Number.isFinite(maxScore) && maxScore > 0) {
+    return Math.min(nonNegative, maxScore);
+  }
+  return nonNegative;
+};
+
 export const recordGameProgress = async (
   gameId: GameProgressId,
   gameTitle: string,

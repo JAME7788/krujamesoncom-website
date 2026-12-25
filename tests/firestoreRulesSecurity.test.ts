@@ -58,10 +58,33 @@ describe('Firestore security rule regression checks', () => {
     expect(block).not.toMatch(/allow\s+read[^;]*:\s*if\s+true/);
   });
 
-  it('restricts virtualRooms teacher controls to teachers (or QA rooms)', () => {
+  it('restricts virtualRooms teacher controls to teachers only without QA prod bypass', () => {
     const block = collectionBlock('virtualRooms/{roomId}');
-    expect(block).toContain("allow create, update: if (isTeacher() || roomId.matches('.*-qa-.*'))");
-    expect(block).toContain("allow delete: if isTeacher() || roomId.matches('.*-qa-.*');");
+    expect(block).toContain('allow create, update: if isTeacher()');
+    expect(block).toContain('allow delete: if isTeacher();');
+    expect(block).not.toContain('.*-qa-.*');
+  });
+
+  it('has no production QA room bypass anywhere in firestore.rules', () => {
+    expect(rules).not.toContain('.*-qa-.*');
+  });
+
+  it('enforces active != false for suspended teachers even with custom claims', () => {
+    expect(rules).toContain('function isNotSuspendedTeacher()');
+    expect(rules).toContain('data.active != false');
+    expect(rules).toContain('isNotSuspendedTeacher()');
+  });
+
+  it('allows exitTickets writes with validation and restricts reads to teachers', () => {
+    const block = collectionBlock('exitTickets/{ticketId}');
+    expect(block).toContain('allow read: if isTeacher();');
+    expect(block).toContain('isAcademicStudentId(request.resource.data.studentId)');
+    expect(block).toContain('allow delete: if isTeacher();');
+  });
+
+  it('allows assignmentId in unreviewed homeworkSubmissions updates for 3-tier swaps', () => {
+    const block = collectionBlock('homeworkSubmissions/{id}');
+    expect(block).toContain("'assignmentId'");
   });
 
   it('keeps the default rule closed', () => {

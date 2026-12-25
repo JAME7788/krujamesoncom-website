@@ -1,9 +1,22 @@
 // Backup/Restore ระบบทั้งหมด — Export/Import JSON
 //
-// เก็บข้อมูล localStorage ทั้งหมดที่ขึ้นต้นด้วย 'krujames_'
-// + current_student, current_partner
+// เก็บเฉพาะข้อมูลการเรียน/การสอน (ไม่รวม session, token, API settings หรือ secret ใดๆ)
 
-const PREFIXES = ['krujames_', 'current_student', 'current_partner', 'kj_'];
+const PREFIXES = ['krujames_', 'kj_'];
+
+const SENSITIVE_EXACT_KEYS = new Set([
+  'krujames_admin_session_v1',
+  'krujames_ai_settings',
+  'krujames_gdrive_bridge_config_v1',
+  'current_student',
+  'current_partner',
+]);
+
+const SENSITIVE_KEY_PATTERN = /(admin_session|ai_settings|gdrive_bridge|secret|token|apikey|api_key|password)/i;
+
+export const isSensitiveBackupKey = (key: string): boolean => (
+  SENSITIVE_EXACT_KEYS.has(key) || SENSITIVE_KEY_PATTERN.test(key)
+);
 
 export interface BackupData {
   version: string;
@@ -33,7 +46,7 @@ export const exportBackup = (): BackupData => {
 
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (!key || !matchesPrefix(key)) continue;
+    if (!key || !matchesPrefix(key) || isSensitiveBackupKey(key)) continue;
     const value = localStorage.getItem(key);
     if (value === null) continue;
     data[key] = value;
@@ -85,16 +98,24 @@ export const importBackup = (json: string, mode: 'replace' | 'merge' = 'merge'):
     }
 
     if (mode === 'replace') {
-      // Clear existing krujames_ keys
+      // Clear existing non-sensitive krujames_/kj_ keys only (preserve auth/AI settings)
       const toRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && matchesPrefix(key)) toRemove.push(key);
+        if (key && matchesPrefix(key) && !isSensitiveBackupKey(key)) toRemove.push(key);
       }
       toRemove.forEach((k) => localStorage.removeItem(k));
     }
 
     Object.entries(backup.data).forEach(([key, value]) => {
+      if (!matchesPrefix(key) || isSensitiveBackupKey(key)) {
+        result.errors.push(`ข้ามคีย์ที่ไม่อนุญาต: ${key}`);
+        return;
+      }
+      if (typeof value !== 'string') {
+        result.errors.push(`${key}: ข้อมูลไม่ใช่สตริง`);
+        return;
+      }
       try {
         localStorage.setItem(key, value);
         result.imported += 1;

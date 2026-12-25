@@ -28,6 +28,26 @@ export interface GradebookWorkflow {
 }
 
 const PREFIX = 'krujames_gradebook_workflow_v1_';
+const MAX_WORKFLOW_HISTORY = 10;
+
+const compactHistory = (
+  entries: NonNullable<GradebookWorkflow['history']>,
+): NonNullable<GradebookWorkflow['history']> => {
+  const trimmed = entries.slice(-MAX_WORKFLOW_HISTORY);
+  let lastFinalizedIndex = -1;
+  for (let i = trimmed.length - 1; i >= 0; i -= 1) {
+    if (trimmed[i].state === 'finalized') {
+      lastFinalizedIndex = i;
+      break;
+    }
+  }
+  return trimmed.map((entry, idx) => (
+    entry.state === 'finalized' && idx !== lastFinalizedIndex
+      ? { state: entry.state, at: entry.at, policyVersion: entry.policyVersion, reason: entry.reason }
+      : entry
+  ));
+};
+
 const key = (classroom: string, subject: string, period = getActiveGradingPeriod()) => (
   `${PREFIX}${gradingPeriodKey(period)}_${classroom}_${subject}`
 );
@@ -47,8 +67,18 @@ export const loadGradebookWorkflow = (
 };
 
 export const cacheGradebookWorkflow = (workflow: GradebookWorkflow): GradebookWorkflow => {
-  localStorage.setItem(key(workflow.classroom, workflow.subject, workflow.period), JSON.stringify(workflow));
-  return workflow;
+  const normalized: GradebookWorkflow = workflow.history
+    ? { ...workflow, history: compactHistory(workflow.history) }
+    : workflow;
+  try {
+    localStorage.setItem(
+      key(normalized.classroom, normalized.subject, normalized.period),
+      JSON.stringify(normalized),
+    );
+  } catch (error) {
+    console.warn('cacheGradebookWorkflow failed', error);
+  }
+  return normalized;
 };
 
 export const markGradebookForReview = (classroom: string, subject: string): GradebookWorkflow => cacheGradebookWorkflow({
@@ -65,12 +95,12 @@ export const finalizeGradebook = (
 ): GradebookWorkflow => {
   const now = Date.now();
   const current = loadGradebookWorkflow(classroom, subject);
-  const history = [...(current.history || []), {
+  const history = compactHistory([...(current.history || []), {
     state: 'finalized' as const,
     at: now,
     policyVersion,
     snapshot,
-  }];
+  }]);
   return cacheGradebookWorkflow({
     ...current,
     state: 'finalized',
@@ -92,7 +122,7 @@ export const reopenGradebook = (classroom: string, subject: string, reason: stri
     reopenedAt: now,
     reopenReason: reason.trim(),
     updatedAt: now,
-    history: [...(current.history || []), { state: 'reopened', at: now, reason: reason.trim() }],
+    history: compactHistory([...(current.history || []), { state: 'reopened', at: now, reason: reason.trim() }]),
   });
 };
 

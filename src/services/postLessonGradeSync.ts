@@ -6,6 +6,7 @@ const SKILL_BASIC: SkillLabel = '\u0e1e\u0e2d\u0e43\u0e0a\u0e49';
 const SKILL_MEDIUM: SkillLabel = '\u0e1b\u0e32\u0e19\u0e01\u0e25\u0e32\u0e07';
 const SKILL_GOOD: SkillLabel = '\u0e14\u0e35';
 const PRACTICE_MAX_SCORE = 30;
+const PRACTICE_PASS_SCORE = 12;
 const ATTITUDE_MAX_SCORE = 10;
 
 export interface PostLessonAssessmentEntryLike {
@@ -149,15 +150,15 @@ const normalize = (value: string | undefined): string => (
 );
 
 const getPracticeLevel = (score: number): string => {
-  if (score >= 30) return '\u0e14\u0e35\u0e21\u0e32\u0e01';
-  if (score >= 20) return '\u0e1b\u0e32\u0e19\u0e01\u0e25\u0e32\u0e07';
-  if (score >= 15) return '\u0e1e\u0e2d\u0e43\u0e0a\u0e49';
-  return '\u0e44\u0e21\u0e48\u0e1c\u0e48\u0e32\u0e19';
+  if (score >= 24) return '\u0e14\u0e35\u0e21\u0e32\u0e01';
+  if (score >= 18) return '\u0e14\u0e35';
+  if (score >= PRACTICE_PASS_SCORE) return '\u0e1e\u0e2d\u0e43\u0e0a\u0e49';
+  return '\u0e1b\u0e23\u0e31\u0e1a\u0e1b\u0e23\u0e38\u0e07';
 };
 
 const skillFromPracticeScore = (score: number): SkillLabel => {
-  if (score >= 30) return SKILL_GOOD;
-  if (score >= 20) return SKILL_MEDIUM;
+  if (score >= 24) return SKILL_GOOD;
+  if (score >= 18) return SKILL_MEDIUM;
   return SKILL_BASIC;
 };
 
@@ -353,18 +354,18 @@ export const applyPostLessonAssessmentsToGradeRows = ({
         ? current.webAScore
         : Math.max(current.webAScore || 0, round1((avgA / 3) * ATTITUDE_MAX_SCORE));
 
-      const teacherK = current.teacherK || 0;
-      const teacherPScore = current.teacherPScore || 0;
-      const k = Math.max(
-        current.k || 0,
-        teacherK,
-        Math.min(maxK, (current.webK || 0) + (manualK || 0)),
-      );
-      const pScore = Math.max(
-        current.pScore || 0,
-        teacherPScore,
-        Math.min(PRACTICE_MAX_SCORE, (current.webPScore || 0) + (manualPScore || 0)),
-      );
+      const k = current.teacherK !== undefined
+        ? current.teacherK
+        : Math.max(
+          current.k || 0,
+          Math.min(maxK, (current.webK || 0) + (manualK || 0)),
+        );
+      const pScore = current.teacherPScore !== undefined
+        ? current.teacherPScore
+        : Math.max(
+          current.pScore || 0,
+          Math.min(PRACTICE_MAX_SCORE, (current.webPScore || 0) + (manualPScore || 0)),
+        );
       const aScore = current.teacherA === undefined
         ? Math.max(current.aScore || 0, webAScore || 0)
         : current.teacherA ? ATTITUDE_MAX_SCORE : 0;
@@ -379,7 +380,7 @@ export const applyPostLessonAssessmentsToGradeRows = ({
         pScore,
         p: pScore > 0 ? skillFromPracticeScore(pScore) : current.p || SKILL_BASIC,
         practiceLevel: pScore > 0 ? getPracticeLevel(pScore) : current.practiceLevel,
-        practicePassed: pScore > 0 ? pScore >= 15 : current.practicePassed,
+        practicePassed: pScore > 0 ? pScore >= PRACTICE_PASS_SCORE : current.practicePassed,
         pAssessed: Boolean(current.pAssessed || avgP !== null),
         webAScore,
         aScore,

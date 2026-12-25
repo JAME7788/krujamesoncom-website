@@ -26,19 +26,22 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
   const weights = getGradingPolicy(summary.classroom);
 
   const totalStudents = summary.rows.length;
-  const maleCount = summary.rows.filter((r) => !r.prefix.includes('หญิง') && !r.prefix.includes('นางสาว')).length;
-  const femaleCount = totalStudents - maleCount;
+  const isFemale = (prefix: string) => (
+    prefix.includes('หญิง') || prefix.includes('นาง') || prefix.includes('ด.ญ.')
+  );
+  const femaleCount = summary.rows.filter((r) => isFemale(r.prefix)).length;
+  const maleCount = totalStudents - femaleCount;
   const msCount = summary.rows.filter((r) => r.attendanceStatus === 'มส').length;
   const rCount = summary.rows.filter((r) => r.evaluationText === 'คะแนนยังไม่ครบ').length;
 
   const charCounts = {
-    3: summary.rows.filter((r) => (r.characteristicsScore ?? 3) === 3).length,
+    3: summary.rows.filter((r) => r.characteristicsScore === 3).length,
     2: summary.rows.filter((r) => r.characteristicsScore === 2).length,
     1: summary.rows.filter((r) => r.characteristicsScore === 1).length,
     0: summary.rows.filter((r) => r.characteristicsScore === 0).length,
   };
   const readCounts = {
-    3: summary.rows.filter((r) => (r.readingThinkingScore ?? 3) === 3).length,
+    3: summary.rows.filter((r) => r.readingThinkingScore === 3).length,
     2: summary.rows.filter((r) => r.readingThinkingScore === 2).length,
     1: summary.rows.filter((r) => r.readingThinkingScore === 1).length,
     0: summary.rows.filter((r) => r.readingThinkingScore === 0).length,
@@ -509,7 +512,7 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
                     <td className="text-center">{r.studentCode}</td>
                     <td className="text-center" style={{ fontFamily: 'monospace' }}>{r.citizenId || '-'}</td>
                     <td className="text-left font-sarabun">{r.fullName}</td>
-                    <td className="text-center">{r.prefix.includes('หญิง') || r.prefix.includes('นางสาว') ? 'หญิง' : 'ชาย'}</td>
+                    <td className="text-center">{isFemale(r.prefix) ? 'หญิง' : 'ชาย'}</td>
                     <td className="text-center">{r.birthDate || '-'}</td>
                     <td className="text-left font-small">{r.fatherName || '-'} / {r.motherName || '-'}</td>
                     <td className="text-center">{r.attendanceTotalHours}</td>
@@ -548,7 +551,7 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
                   <th colSpan={4}>คะแนนเก็บระหว่างเรียน</th>
                   {exam.midterm > 0 && <th rowSpan={2}>กลางภาค<br/>({exam.midterm})</th>}
                   <th rowSpan={2}>ปลายภาค<br/>({exam.final})</th>
-                  <th rowSpan={2}>รวม 100</th>
+                  <th rowSpan={2}>รวม {weights.TOTAL}</th>
                   <th rowSpan={2}>เกรด</th>
                   <th rowSpan={2}>ผลตัดสิน</th>
                 </tr>
@@ -630,32 +633,38 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
               </thead>
               <tbody>
                 {summary.rows.map((r) => {
-                  const cScore = r.characteristicsScore ?? 3;
-                  const rScore = r.readingThinkingScore ?? 3;
-                  const cLabel = cScore === 3 ? 'ดีเยี่ยม' : cScore === 2 ? 'ดี' : cScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
-                  const rLabel = rScore === 3 ? 'ดีเยี่ยม' : rScore === 2 ? 'ดี' : rScore === 1 ? 'ผ่าน' : 'ไม่ผ่าน';
-                  const compLabel = (r.competencyScore ?? 3) === 3 ? 'ดีเยี่ยม' : r.competencyScore === 2 ? 'ดี' : 'ผ่าน';
+                  const cScore = r.characteristicsScore;
+                  const rScore = r.readingThinkingScore;
+                  const compScore = r.competencyScore;
+                  const qualText = (v: 3 | 2 | 1 | 0 | null) => (
+                    v === null ? '-' : v === 3 ? 'ดีเยี่ยม' : v === 2 ? 'ดี' : v === 1 ? 'ผ่าน' : 'ไม่ผ่าน'
+                  );
+                  const qualClass = (v: 3 | 2 | 1 | 0 | null) => (
+                    v === null ? '' : v >= 1 ? 'eval-pass' : 'eval-fail'
+                  );
+                  const cDisplay = cScore === null ? '-' : cScore;
+                  const rDisplay = rScore === null ? '-' : rScore;
                   return (
                     <tr key={`attr_${r.studentCode}`}>
                       <td className="text-center">{r.studentNo}</td>
                       <td className="text-center">{r.studentCode}</td>
                       <td className="text-left font-sarabun">{r.fullName}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center">{cScore}</td>
-                      <td className="text-center font-bold eval-pass">{cLabel}</td>
-                      <td className="text-center">{rScore}</td>
-                      <td className="text-center">{rScore}</td>
-                      <td className="text-center">{rScore}</td>
-                      <td className="text-center">{rScore}</td>
-                      <td className="text-center">{rScore}</td>
-                      <td className="text-center font-bold eval-pass">{rLabel}</td>
-                      <td className="text-center font-bold">{compLabel}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className="text-center">{cDisplay}</td>
+                      <td className={`text-center font-bold ${qualClass(cScore)}`}>{qualText(cScore)}</td>
+                      <td className="text-center">{rDisplay}</td>
+                      <td className="text-center">{rDisplay}</td>
+                      <td className="text-center">{rDisplay}</td>
+                      <td className="text-center">{rDisplay}</td>
+                      <td className="text-center">{rDisplay}</td>
+                      <td className={`text-center font-bold ${qualClass(rScore)}`}>{qualText(rScore)}</td>
+                      <td className={`text-center font-bold ${qualClass(compScore)}`}>{qualText(compScore)}</td>
                     </tr>
                   );
                 })}

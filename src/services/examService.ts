@@ -117,11 +117,11 @@ export const fetchExamAttempts = async (
   studentId?: string,
   classroom?: string
 ): Promise<ExamAttempt[]> => {
-  const localItems = loadLocalExamAttempts(studentId);
+  const allLocal = loadLocalExamAttempts(studentId);
+  const localItems = classroom
+    ? allLocal.filter((i) => i.classroom === classroom)
+    : allLocal;
   if (!firebaseAvailable() || !db) {
-    if (classroom) {
-      return localItems.filter((i) => i.classroom === classroom);
-    }
     return localItems;
   }
 
@@ -134,12 +134,17 @@ export const fetchExamAttempts = async (
     }
 
     const snap = await getDocs(q);
-    const remoteItems: ExamAttempt[] = snap.docs.map((d) => d.data() as ExamAttempt);
+    const remoteItems: ExamAttempt[] = snap.docs
+      .map((d) => d.data() as ExamAttempt)
+      .filter((item) => !classroom || item.classroom === classroom);
     if (remoteItems.length > 0) {
-      // Merge with local
+      // Merge with classroom-scoped local items keeping the latest timestamp per attempt ID
       const map = new Map<string, ExamAttempt>();
       for (const item of [...remoteItems, ...localItems]) {
-        if (!map.has(item.id)) map.set(item.id, item);
+        const existing = map.get(item.id);
+        if (!existing || (item.timestamp || 0) > (existing.timestamp || 0)) {
+          map.set(item.id, item);
+        }
       }
       return Array.from(map.values()).sort((a, b) => b.timestamp - a.timestamp);
     }

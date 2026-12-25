@@ -346,6 +346,10 @@ const TycoonGame: React.FC = () => {
   }, [isOnlineGame, onlineRoom?.game, onlineSeat, recordGame]);
   const isRoomHost = onlineRoom?.hostId === multiplayerPlayerId;
   const canTakeTurn = !isOnlineGame || onlineSeat === turn;
+  const onlineTurnOwnerId = onlineRoom?.game
+    ? onlinePlayers[onlineRoom.game.turn]?.id
+    : null;
+  const canPublishTurn = !isOnlineGame || onlineTurnOwnerId === multiplayerPlayerId;
   const worth = (p: P) => p.money + p.owned.reduce((sum, tileIndex) => {
     const price = TYCOON_BOARD[tileIndex].property?.price || 0;
     return sum + price + propertyUpgradeInvestment(tileIndex, p.levels[tileIndex] || 0);
@@ -1096,6 +1100,7 @@ const TycoonGame: React.FC = () => {
     if (
       !isOnlineGame
       || !onlineRoom
+      || (!canPublishTurn && !(isRoomHost && phase === 'over'))
       || (onlineRoom.status !== 'playing' && phase !== 'over')
       || phase === 'setup'
       || applyingRemoteRef.current
@@ -1138,12 +1143,14 @@ const TycoonGame: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [
     buyTile,
+    canPublishTurn,
     chance,
     dice,
     finishReason,
     gameEndsAt,
     isOnlineGame,
     isRolling,
+    isRoomHost,
     msg,
     multiplayerPlayerId,
     onlineRoom,

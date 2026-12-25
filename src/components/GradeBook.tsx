@@ -315,15 +315,21 @@ const GradeBook: React.FC = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
+    const expectedPeriodKey = `${period.academicYear}_${period.term}`;
     const timer = window.setTimeout(() => {
+      if (cancelled) return;
       if (loadGrades(classroom, subject).length === 0 && students2569[classroom]) {
-        initClassroom(classroom, subject);
+        initClassroom(classroom, subject, { syncCloud: false });
       }
       setLoadedGradebookKey(gradebookKey);
       setReloadKey((key) => key + 1);
 
       // Auto-sync with Firebase in background so localhost and live site show identical grades
       void fetchClassroomFromFirebase(classroom, subject).then((remote) => {
+        if (cancelled) return;
+        const currentPeriod = getActiveGradingPeriod();
+        if (`${currentPeriod.academicYear}_${currentPeriod.term}` !== expectedPeriodKey) return;
         if (remote && remote.length > 0) {
           const currentLocal = loadGrades(classroom, subject);
           const merged = mergeRemoteWithLocalGrades(remote, currentLocal);
@@ -334,8 +340,11 @@ const GradeBook: React.FC = () => {
         // offline or unconfigured, ignore
       });
     }, 0);
-    return () => window.clearTimeout(timer);
-  }, [classroom, gradebookKey, students2569, subject]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [classroom, gradebookKey, period.academicYear, period.term, students2569, subject]);
 
   const handleTeacherK = (studentCode: string, indicatorId: string, value: string) => {
     if (!ensureGradebookEditable()) return;
@@ -620,10 +629,15 @@ const GradeBook: React.FC = () => {
       let totalStudentsUpdated = 0;
       let totalIndicatorsUpdated = 0;
       let totalSubjectsSynced = 0;
+      let skippedFinalized = 0;
       let failedSaves = 0;
       for (const cls of allClassrooms2569) {
         const subs = getSubjectsForClassroom(cls);
         for (const subj of subs) {
+          if (loadGradebookWorkflow(cls, subj.id).state === 'finalized') {
+            skippedFinalized += 1;
+            continue;
+          }
           const r = await withTimeout(
             syncAllFromProgressAsync(cls, subj.id),
             12000,
@@ -638,6 +652,9 @@ const GradeBook: React.FC = () => {
       reload();
       let msg = `🌐 ซิงก์คะแนนทุกห้อง-ทุกวิชาเสร็จแล้ว (${allClassrooms2569.length} ห้อง / ${totalSubjectsSynced} วิชา)\n\n`;
       msg += `✅ อัปเดตคะแนนนักเรียนรวม: ${totalStudentsUpdated} รายการ (${totalIndicatorsUpdated} ตัวชี้วัด)\n`;
+      if (skippedFinalized > 0) {
+        msg += `🔒 ข้ามสมุดคะแนนที่ปิดผลแล้ว ${skippedFinalized} วิชา\n`;
+      }
       if (failedSaves > 0) {
         msg += `⚠️ บันทึกขึ้น Firebase ไม่สำเร็จ ${failedSaves} วิชา (เก็บไว้ในเครื่องแล้ว)\n`;
       } else {

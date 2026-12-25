@@ -25,5 +25,17 @@ service firebase.storage {
                    && request.resource.size < 5 * 1024 * 1024
                    && request.resource.contentType.matches('image/.*|application/pdf');
     }
+
+    // Student direct homework upload fallback (students authenticate via classroom session,
+    // so request.auth may be null; enforce strict size + safe MIME whitelist to block HTML/SVG/EXE).
+    match /homework_uploads/{classroom}/{assignmentId}/{fileName} {
+      allow read: if true;
+      allow create, update: if request.resource != null
+                            && request.resource.size > 0
+                            && request.resource.size < 10 * 1024 * 1024
+                            && request.resource.contentType != null
+                            && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)|application/pdf|text/plain|application/zip|application/x-zip-compressed|application/msword|application/vnd\\.openxmlformats-officedocument\\..*|application/vnd\\.ms-.*');
+      allow delete: if isTeacher();
+    }
   }
 }

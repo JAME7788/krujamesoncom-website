@@ -235,9 +235,9 @@ export const CyberCopGame: React.FC = () => {
       setIsAnswered(false);
     } else {
       // Finished all cases
-      const finalScore = score + (selectedChoice === currentCase.correctIdx ? 0 : 0);
+      const finalScore = score;
       sfxCoin();
-      recordGame(finalScore);
+      if (finalScore > 0) void recordGame(finalScore, undefined, CASES.length * 3);
       setGameFinished(true);
     }
   };

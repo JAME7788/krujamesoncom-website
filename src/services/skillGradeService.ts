@@ -4,8 +4,14 @@
 // ทุกอย่างเก็บใน Firestore collection 'grades' (docId = 'skill_<classroom>')
 
 import { db } from './firebase';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, runTransaction } from 'firebase/firestore';
 import type { Skill } from './gradeService';
+import {
+  getActiveGradingPeriod,
+  gradingPeriodKey,
+  isLegacyDefaultPeriod,
+  type GradingPeriod,
+} from './gradingPeriodService';
 
 /** คอลัมน์คะแนน K — ครูตั้งชื่อและคะแนนเต็มเอง */
 export interface SkillAssignment {
@@ -40,7 +46,13 @@ const fbAvailable = (): boolean => {
 };
 
 const uid = () => `a_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-const storageKey = (classroom: string) => `krujames_skill_grades_${classroom}`;
+const legacyStorageKey = (classroom: string) => `krujames_skill_grades_${classroom}`;
+const storageKey = (classroom: string, period: GradingPeriod = getActiveGradingPeriod()) => (
+  `krujames_skill_grades_${gradingPeriodKey(period)}_${classroom}`
+);
+const skillDocId = (classroom: string, period: GradingPeriod = getActiveGradingPeriod()) => (
+  `skill_${gradingPeriodKey(period)}_${classroom}`
+);
 
 /** แม่แบบคะแนนมาตรฐาน 5 ขั้นตอนของการศึกษาค้นคว้าด้วยตนเอง (IS) ด้านนวัตกรรมการเกษตร สำหรับวิชาทักษะอาชีพ 1 (ม.1) และทักษะอาชีพ 2 (ม.2) */
 export const getDefaultIsSkillAssignments = (classroom: string): SkillAssignment[] => {
@@ -109,9 +121,13 @@ const migrateLegacy = (raw: unknown, classroom: string): SkillGradeData => {
   return empty(classroom);
 };
 
-export const loadSkillGradeData = (classroom: string): SkillGradeData => {
+export const loadSkillGradeData = (
+  classroom: string,
+  period: GradingPeriod = getActiveGradingPeriod(),
+): SkillGradeData => {
   try {
-    const raw = localStorage.getItem(storageKey(classroom));
+    const raw = localStorage.getItem(storageKey(classroom, period))
+      ?? (isLegacyDefaultPeriod(period) ? localStorage.getItem(legacyStorageKey(classroom)) : null);
     if (!raw) return empty(classroom);
     return migrateLegacy(JSON.parse(raw), classroom);
   } catch {
@@ -119,39 +135,73 @@ export const loadSkillGradeData = (classroom: string): SkillGradeData => {
   }
 };
 
-const syncToFirebase = async (data: SkillGradeData) => {
+const syncToFirebase = async (
+  data: SkillGradeData,
+  period: GradingPeriod = getActiveGradingPeriod(),
+) => {
   if (!fbAvailable()) return;
   try {
-    const ref = doc(db, 'grades', `skill_${data.classroom}`);
-    await setDoc(ref, {
-      classroom: data.classroom, subject: 'skill', kind: 'skill-only',
-      assignments: data.assignments, students: data.students, updatedAt: Date.now(),
-    }, { merge: true });
+    const ref = doc(db, 'grades', skillDocId(data.classroom, period));
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      let mergedStudents = data.students;
+      if (snap.exists()) {
+        const remote = migrateLegacy(snap.data(), data.classroom);
+        const localByCode = new Map(data.students.map((s) => [s.studentCode, s]));
+        const remoteByCode = new Map(remote.students.map((s) => [s.studentCode, s]));
+        const codes = new Set([...remoteByCode.keys(), ...localByCode.keys()]);
+        mergedStudents = Array.from(codes).map((code) => {
+          const r = remoteByCode.get(code);
+          const l = localByCode.get(code);
+          if (!r) return l!;
+          if (!l) return r;
+          return (l.updatedAt || 0) >= (r.updatedAt || 0) ? l : r;
+        }).sort((a, b) => a.studentNo - b.studentNo);
+      }
+      tx.set(ref, JSON.parse(JSON.stringify({
+        classroom: data.classroom,
+        subject: 'skill',
+        kind: 'skill-only',
+        academicYear: period.academicYear,
+        term: period.term,
+        assignments: data.assignments,
+        students: mergedStudents,
+        updatedAt: Date.now(),
+      })), { merge: true });
+    });
   } catch (e) {
     console.debug('skill grade sync skipped', e);
   }
 };
 
-export const saveSkillGradeData = (data: SkillGradeData) => {
+export const saveSkillGradeData = (
+  data: SkillGradeData,
+  period: GradingPeriod = getActiveGradingPeriod(),
+) => {
   try {
     const next = { ...data, updatedAt: Date.now() };
-    localStorage.setItem(storageKey(data.classroom), JSON.stringify(next));
-    void syncToFirebase(next);
+    localStorage.setItem(storageKey(data.classroom, period), JSON.stringify(next));
+    void syncToFirebase(next, period);
   } catch (e) {
     console.warn('saveSkillGradeData failed', e);
   }
 };
 
-export const fetchSkillGradeDataFromFirebase = async (classroom: string): Promise<SkillGradeData | null> => {
+export const fetchSkillGradeDataFromFirebase = async (
+  classroom: string,
+  period: GradingPeriod = getActiveGradingPeriod(),
+): Promise<SkillGradeData | null> => {
   if (!fbAvailable()) return null;
   try {
-    // อ่านจาก collection 'grades' (docId = skill_<classroom>)
-    const ref = doc(db, 'grades', `skill_${classroom}`);
-    const snap = await getDoc(ref);
+    const snap = await getDoc(doc(db, 'grades', skillDocId(classroom, period)));
     if (snap.exists()) return migrateLegacy(snap.data(), classroom);
-    // fallback อ่านจาก collection เก่า skillGrades/ (รุ่นแรกๆ)
-    const legacy = await getDoc(doc(db, 'skillGrades', classroom));
-    if (legacy.exists()) return migrateLegacy(legacy.data(), classroom);
+    if (isLegacyDefaultPeriod(period)) {
+      const legacyRef = doc(db, 'grades', `skill_${classroom}`);
+      const legacySnap = await getDoc(legacyRef);
+      if (legacySnap.exists()) return migrateLegacy(legacySnap.data(), classroom);
+      const older = await getDoc(doc(db, 'skillGrades', classroom));
+      if (older.exists()) return migrateLegacy(older.data(), classroom);
+    }
   } catch (e) {
     console.debug('skill grade fetch failed', e);
   }

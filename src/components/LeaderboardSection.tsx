@@ -10,6 +10,22 @@ import './LeaderboardSection.css';
 const LeaderboardSection: React.FC = () => {
   const [leaders, setLeaders] = useState<LeaderboardEntry[]>([]);
   const [filter, setFilter] = useState<string>('all');
+  const [cloudVersion, setCloudVersion] = useState(0);
+
+  // ดึง progress ข้ามเครื่องจาก Firebase ครั้งเดียวตอน mount (ไม่ยิงซ้ำทุกครั้งที่คลิกปุ่มกรองห้อง)
+  useEffect(() => {
+    let cancelled = false;
+    void refreshLeaderboardFromCloud()
+      .then(() => {
+        if (!cancelled) setCloudVersion((v) => v + 1);
+      })
+      .catch(() => {
+        // ใช้ข้อมูลแคชที่มีอยู่ได้แม้เชื่อมต่อคลาวด์ไม่สำเร็จ
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const reload = () => {
@@ -20,11 +36,9 @@ const LeaderboardSection: React.FC = () => {
       setLeaders(data);
     };
     reload();
-    // ดึง progress ข้ามเครื่องจาก Firebase ครั้งแรก แล้ว reload
-    void refreshLeaderboardFromCloud().then(() => reload());
-    const t = setInterval(reload, 30000); // refresh every 30s — เด็กไม่ต้องเห็นอันดับสดๆ
+    const t = setInterval(reload, 30000); // refresh every 30s จากข้อมูลที่แคชไว้
     return () => clearInterval(t);
-  }, [filter]);
+  }, [filter, cloudVersion]);
 
   return (
     <section className="leaderboard-section section-padding">
@@ -87,7 +101,9 @@ const LeaderboardSection: React.FC = () => {
                     </div>
                     <div className="leader-info">
                       <h3>{anonymizeStudentName(leader.name, leader.studentNo, leader.classroom)}</h3>
-                      <p>ชั้น {leader.classroom} • เลขที่ {leader.studentNo}</p>
+                      <p>
+                        {leader.classroom.startsWith('ม.') ? 'ระดับมัธยมศึกษาตอนต้น' : 'ระดับประถมศึกษา'} • อันดับที่ {leader.rank}
+                      </p>
                       <div className="leader-mini-stats">
                         📄 {leader.totalSlides} • 🎮 {leader.totalActivities} • ✓ {leader.unitsCompleted}
                       </div>
@@ -103,7 +119,7 @@ const LeaderboardSection: React.FC = () => {
             </div>
 
             <div className="leader-footer">
-              <p><TrendingUp size={16} /> รวม {leaders.length} อันดับ • อัปเดตทุก 10 วินาที</p>
+              <p><TrendingUp size={16} /> รวม {leaders.length} อันดับ • อัปเดตทุก 30 วินาที</p>
             </div>
           </motion.div>
         )}

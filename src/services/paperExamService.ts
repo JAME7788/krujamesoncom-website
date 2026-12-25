@@ -4,13 +4,17 @@ import { collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore'
 import { db } from './firebase';
 import { loadRoster } from './rosterService';
 import {
+  applyManualAssessmentsToGrades,
+  createManualAssessment,
   examMaxScores,
   getIndicators,
   initClassroom,
   loadGrades,
+  loadManualAssessments,
   updateFinalExam,
+  updateManualAssessment,
+  updateManualAssessmentScore,
   updateMidtermExam,
-  updateTeacherKnowledgeScore,
   type Subject,
 } from './gradeService';
 import { loadGradebookWorkflow } from './gradebookWorkflowService';
@@ -242,12 +246,39 @@ export interface SavePaperResult {
   gradebookMax?: number;
 }
 
+const ensurePaperExamManualAssessment = (
+  exam: PaperExam,
+  indicatorId: string,
+  maxScore: number,
+) => {
+  const groupId = `paper_exam_${exam.id}`;
+  const title = `ข้อสอบกระดาษ: ${exam.title}`;
+  const safeMax = Math.max(1, maxScore || 1);
+  const existing = loadManualAssessments(exam.classroom, exam.subject).find(
+    (item) => item.groupId === groupId && item.indicatorId === indicatorId && item.category === 'k',
+  );
+  if (existing) {
+    if (existing.title !== title || existing.maxScore !== safeMax) {
+      updateManualAssessment(exam.classroom, exam.subject, existing.id, { title, maxScore: safeMax });
+    }
+    return existing;
+  }
+  return createManualAssessment(exam.classroom, exam.subject, {
+    title,
+    indicatorId,
+    category: 'k',
+    maxScore: safeMax,
+    groupId,
+  });
+};
+
 /** ลงคะแนนของนักเรียน 1 คนเข้าสมุดคะแนน ปพ.5 ตามเป้าหมายที่ตั้งไว้ (ตัวชี้วัด K / กลางภาค / ปลายภาค) */
 const applyScoreToGradebook = (
   exam: PaperExam,
   student: { studentCode: string } | undefined,
   score: number,
   total: number,
+  options: { deferApplyManual?: boolean } = {},
 ): Pick<SavePaperResult, 'gradebook' | 'gradebookScore' | 'gradebookMax'> => {
   if (exam.gradebookTarget === 'none') return { gradebook: 'skipped' };
   if (!student) return { gradebook: 'no-student' };
@@ -257,16 +288,25 @@ const applyScoreToGradebook = (
     const indicators = getIndicators(exam.classroom, exam.subject);
     const ind = indicators.find((i) => i.id === exam.indicatorId) ?? indicators[0];
     if (!ind) return { gradebook: 'skipped' };
-    if (loadGrades(exam.classroom, exam.subject).length === 0) initClassroom(exam.classroom, exam.subject);
+    if (loadGrades(exam.classroom, exam.subject).length === 0) {
+      initClassroom(exam.classroom, exam.subject, { syncCloud: false });
+    }
     const max = ind.maxScore || 15;
     const scaled = total ? Math.round((score / total) * max * 100) / 100 : 0;
-    updateTeacherKnowledgeScore(exam.classroom, student.studentCode, ind.id, scaled, exam.subject);
+    // บันทึกเป็นงานเก็บคะแนน (manualAssessment) เพื่อไม่ทับ teacherK และรวมกับ webK/งานอื่นได้ถูกต้อง
+    const assessment = ensurePaperExamManualAssessment(exam, ind.id, total);
+    updateManualAssessmentScore(exam.classroom, exam.subject, assessment.id, student.studentCode, score);
+    if (!options.deferApplyManual) {
+      applyManualAssessmentsToGrades(exam.classroom, exam.subject);
+    }
     return { gradebook: 'saved', gradebookScore: scaled, gradebookMax: max };
   }
 
   const max = examMaxScores(exam.classroom)[exam.gradebookTarget];
   if (!max) return { gradebook: 'skipped' };
-  if (loadGrades(exam.classroom, exam.subject).length === 0) initClassroom(exam.classroom, exam.subject);
+  if (loadGrades(exam.classroom, exam.subject).length === 0) {
+    initClassroom(exam.classroom, exam.subject, { syncCloud: false });
+  }
   const scaled = total ? Math.round((score / total) * max * 100) / 100 : 0;
   if (exam.gradebookTarget === 'midterm') updateMidtermExam(exam.classroom, student.studentCode, scaled, exam.subject);
   else updateFinalExam(exam.classroom, student.studentCode, scaled, exam.subject);
@@ -349,11 +389,14 @@ export const syncAllPaperResultsToGradebook = (
     }
     const answers = attemptAnswers(attempt, effectiveExam.questionCount);
     const { score, total } = scorePaperAnswers(effectiveExam, answers);
-    const res = applyScoreToGradebook(effectiveExam, student, score, total);
+    const res = applyScoreToGradebook(effectiveExam, student, score, total, { deferApplyManual: true });
     if (res.gradebook === 'saved') {
       updated += 1;
       gradebookMax = res.gradebookMax ?? gradebookMax;
     }
+  }
+  if (updated > 0 && effectiveExam.gradebookTarget === 'indicator') {
+    applyManualAssessmentsToGrades(effectiveExam.classroom, effectiveExam.subject);
   }
   return { updated, skippedNoStudent, closed: false, gradebookMax };
 };

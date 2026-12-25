@@ -149,8 +149,30 @@ const ColorCodePixelGame: React.FC = () => {
     master: '🟣 ปรมาจารย์',
   }[level.difficulty || 'easy'];
 
+  const handleCanvasPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!drawing) return;
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      setDrawing(false);
+      return;
+    }
+    const hit = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-cell]');
+    const cellKey = hit?.dataset.cell;
+    if (!cellKey) return;
+    const [r, c] = cellKey.split(',').map(Number);
+    if (Number.isInteger(r) && Number.isInteger(c)) {
+      paint(r, c);
+    }
+  };
+
   return (
-    <div className="ccp-page" onPointerUp={() => setDrawing(false)} onPointerLeave={() => setDrawing(false)}>
+    <div
+      className="ccp-page"
+      onPointerUp={() => setDrawing(false)}
+      onPointerCancel={() => setDrawing(false)}
+      onPointerLeave={() => setDrawing(false)}
+    >
       <header className="ccp-topbar">
         <Link to="/games" className="ccp-back"><ChevronLeft size={19} /> เกมทั้งหมด</Link>
         <div>
@@ -219,15 +241,32 @@ const ColorCodePixelGame: React.FC = () => {
             <div className="ccp-coordinates ccp-rows" aria-hidden="true">
               {Array.from({ length: 10 }, (_, index) => <span key={index}>{index + 1}</span>)}
             </div>
-            <div className="ccp-canvas" role="grid" aria-label="ตารางระบายสี 10 คูณ 10">
+            <div
+              className="ccp-canvas"
+              role="grid"
+              aria-label="ตารางระบายสี 10 คูณ 10"
+              style={{ touchAction: 'none' }}
+              onPointerMove={handleCanvasPointerMove}
+            >
               {grid.map((row, rowIndex) => row.map((value, colIndex) => (
                 <button
                   key={`${rowIndex}-${colIndex}`}
                   type="button"
                   role="gridcell"
+                  data-cell={`${rowIndex},${colIndex}`}
                   aria-label={`แถว ${rowIndex + 1} คอลัมน์ ${colIndex + 1} สี ${PALETTE[value].name}`}
                   style={{ background: PALETTE[value].color }}
-                  onPointerDown={() => { setDrawing(true); paint(rowIndex, colIndex); }}
+                  onPointerDown={(event) => {
+                    try {
+                      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+                        event.currentTarget.releasePointerCapture(event.pointerId);
+                      }
+                    } catch {
+                      // ignore unsupported pointer capture errors
+                    }
+                    setDrawing(true);
+                    paint(rowIndex, colIndex);
+                  }}
                   onPointerEnter={() => { if (drawing) paint(rowIndex, colIndex); }}
                 />
               )))}

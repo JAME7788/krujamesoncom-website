@@ -23,7 +23,11 @@ function formatQualLevel(score: 3 | 2 | 1 | 0 | null): string {
   if (score === 2) return 'ดี (2)';
   if (score === 1) return 'ผ่าน (1)';
   if (score === 0) return 'ไม่ผ่าน (0)';
-  return 'ดีเยี่ยม (3)';
+  return '-';
+}
+
+function isFemalePrefix(prefix: string): boolean {
+  return prefix.includes('หญิง') || prefix.includes('นาง') || prefix.includes('ด.ญ.');
 }
 
 export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutProps> = ({
@@ -136,7 +140,7 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
                     </tr>
                     <tr>
                       <td colSpan={2}><strong>ชื่อ - นามสกุล:</strong> {student.fullName}</td>
-                      <td><strong>เพศ:</strong> {student.prefix.includes('หญิง') ? 'หญิง' : 'ชาย'}</td>
+                      <td><strong>เพศ:</strong> {isFemalePrefix(student.prefix) ? 'หญิง' : 'ชาย'}</td>
                       <td><strong>วันเดือนปีเกิด:</strong> {student.birthDate || '-'}</td>
                     </tr>
                     <tr>
@@ -207,7 +211,7 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
                         <tr key={ind.id}>
                           <td className="font-bold">{ind.code}</td>
                           <td className="text-left">{ind.title}</td>
-                          <td>{s.k} / 100</td>
+                          <td>{s.k} / {ind.maxScore}</td>
                           <td>{s.p}</td>
                           <td className={s.a ? 'text-pass font-bold' : 'text-fail font-bold'}>
                             {s.a ? 'ผ่าน' : 'ไม่ผ่าน'}

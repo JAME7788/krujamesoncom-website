@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -31,8 +32,42 @@ import { getStudentWorkStatusOverview } from '../services/homeworkService';
 import { getWorksheetTemplatesForClassroom } from '../data/interactiveWorksheetTemplates';
 import { getSummary } from '../services/progressService';
 import { findGrade } from '../data/curriculum';
-import { dayNames, loadSchedule, minutesOf } from '../data/schedule';
+import { dayNames, loadSchedule, minutesOf, type ClassSlot } from '../data/schedule';
+import { gamesCatalog, getGameTrack } from '../data/gamesCatalog';
 import './Home.css';
+
+/** คำนวณคาบถัดไปโดยไม่เลือกคาบของวันนี้ที่จบเวลาเรียนไปแล้ว */
+export const findNextScheduleSlot = (
+  slots: ClassSlot[],
+  now: Date = new Date(),
+): { activeSlot: ClassSlot | null; nextSlot: ClassSlot | null } => {
+  const todayDay = now.getDay();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const activeSlot =
+    slots.find((s) => s.day === todayDay && nowMin >= minutesOf(s.start) && nowMin < minutesOf(s.end)) || null;
+  if (activeSlot) return { activeSlot, nextSlot: activeSlot };
+
+  const upcomingToday = slots
+    .filter((s) => s.day === todayDay && minutesOf(s.start) > nowMin)
+    .sort((a, b) => minutesOf(a.start) - minutesOf(b.start));
+  if (upcomingToday.length > 0) return { activeSlot: null, nextSlot: upcomingToday[0] };
+
+  const nextDays = [...slots].sort((a, b) => {
+    const dayOffset = (s: ClassSlot) => {
+      const diff = (s.day - todayDay + 7) % 7;
+      // ถ้าเป็นวันเดียวกันแต่จบคาบไปแล้ว ให้เลื่อนไปสัปดาห์หน้า (7 วัน)
+      return diff === 0 ? 7 : diff;
+    };
+    const dDiff = dayOffset(a) - dayOffset(b);
+    return dDiff !== 0 ? dDiff : minutesOf(a.start) - minutesOf(b.start);
+  });
+
+  return { activeSlot: null, nextSlot: nextDays[0] || null };
+};
+
+const TOTAL_GAMES_COUNT = gamesCatalog.length;
+const CURRICULUM_GAMES_COUNT = gamesCatalog.filter((g) => getGameTrack(g.id) === 'curriculum').length;
+const ARCADE_GAMES_COUNT = gamesCatalog.filter((g) => getGameTrack(g.id) === 'arcade').length;
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -50,6 +85,15 @@ const Home: React.FC = () => {
         user.name,
       );
       const templates = getWorksheetTemplatesForClassroom(user.classroom);
+      // แสดงเฉพาะใบงานที่ครูมอบหมายให้ห้องนี้แล้ว เพื่อไม่ให้เด็กกดไปแล้วโดนบล็อก
+      const assignedTemplateById = new Map<string, string>();
+      overview.tasks.forEach((task) => {
+        const tplId = task.assignment.interactiveWorksheet?.templateId;
+        if (tplId) assignedTemplateById.set(tplId, task.assignment.id);
+      });
+      const assignedTemplates = templates
+        .filter((tpl) => assignedTemplateById.has(tpl.id))
+        .map((tpl) => ({ tpl, assignmentId: assignedTemplateById.get(tpl.id)! }));
       const summary = getSummary(user.id, user.classroom);
       const latestUnit = [...summary.units].sort((a, b) => b.updatedAt - a.updatedAt)[0] || null;
       let resumePath = '/courses';
@@ -64,25 +108,14 @@ const Home: React.FC = () => {
         }
       }
 
-      // หาคาบเรียนวันนี้ / ถัดไป
-      const now = new Date();
-      const todayDay = now.getDay();
-      const nowMin = now.getHours() * 60 + now.getMinutes();
+      // หาคาบเรียนวันนี้ / ถัดไป (ตัดคาบที่จบแล้วของวันนี้ออก)
       const slots = loadSchedule().filter((s) => s.classroom === user.classroom);
-      const activeSlot = slots.find(
-        (s) => s.day === todayDay && nowMin >= minutesOf(s.start) && nowMin < minutesOf(s.end),
-      );
-      const nextSlot =
-        activeSlot ||
-        slots
-          .filter((s) => s.day === todayDay && minutesOf(s.start) > nowMin)
-          .sort((a, b) => minutesOf(a.start) - minutesOf(b.start))[0] ||
-        slots.sort((a, b) => ((a.day - todayDay + 7) % 7) - ((b.day - todayDay + 7) % 7))[0] ||
-        null;
+      const { activeSlot, nextSlot } = findNextScheduleSlot(slots);
 
       return {
         overview,
         templates,
+        assignedTemplates,
         summary,
         resumePath,
         resumeLabel,
@@ -98,7 +131,7 @@ const Home: React.FC = () => {
   // โหมด 1: STUDENT CLASSROOM WORKSPACE (เมื่อนักเรียนล็อกอินแล้ว)
   // =========================================================================
   if (scoreEligible && user && studentWorkspace) {
-    const { overview, templates, summary, resumePath, resumeLabel, activeSlot, nextSlot } = studentWorkspace;
+    const { overview, assignedTemplates, summary, resumePath, resumeLabel, activeSlot, nextSlot } = studentWorkspace;
     return (
       <div className="home-page page-transition" style={{ paddingTop: '5.5rem', paddingBottom: '4rem' }}>
         <div className="container">
@@ -168,7 +201,9 @@ const Home: React.FC = () => {
                     : 'ส่งงานครบแล้ว — ฝึกทำใบงานต่อได้'}
                 </strong>
                 <span className="home-ws-step-meta">
-                  มีใบงานโต้ตอบชั้น {user.classroom} พร้อมตรวจทันที {templates.length} ชุด
+                  {assignedTemplates.length > 0
+                    ? `มีใบงานโต้ตอบที่ครูมอบหมายแล้ว ${assignedTemplates.length} ชุด`
+                    : 'ดูรายการงานและการบ้านที่ครูมอบหมายในหน้านี้'}
                 </span>
               </Link>
 
@@ -177,7 +212,7 @@ const Home: React.FC = () => {
                   <span>ขั้นที่ 3 • เกมฝึกทักษะ</span>
                   <Gamepad2 size={17} />
                 </div>
-                <strong className="home-ws-step-main">คลังเกม 38 เกม (แยกโซนชัดเจน)</strong>
+                <strong className="home-ws-step-main">คลังเกม {TOTAL_GAMES_COUNT} เกม (แยกโซนชัดเจน)</strong>
                 <span className="home-ws-step-meta">
                   เล่นกิจกรรมสะสมแล้ว {summary.totalActivities} ครั้ง
                 </span>
@@ -198,13 +233,13 @@ const Home: React.FC = () => {
             </div>
           </section>
 
-          {/* ใบงานโต้ตอบประจำชั้นที่เปิดทำได้ทันทีใน 1 คลิก */}
-          {templates.length > 0 && (
+          {/* ใบงานโต้ตอบที่ครูมอบหมายให้ชั้นนี้แล้ว (เปิดทำได้จริงทันที ไม่ติดป๊อปอัปบล็อก) */}
+          {assignedTemplates.length > 0 && (
             <section className="card home-ws-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
                 <div>
                   <h2 className="home-ws-section-title">
-                    ใบงานโต้ตอบประจำชั้น {user.classroom} (ตอบผ่านเว็บ • ตรวจคะแนนทันที)
+                    ใบงานโต้ตอบที่ครูมอบหมายให้ชั้น {user.classroom} (ตอบผ่านเว็บ • ตรวจคะแนนทันที)
                   </h2>
                   <p className="home-ws-section-desc">
                     กดเลือกใบงานเพื่อทำแบบฝึกหัด ถามต่อ ลากบล็อกต่อบล็อก และจัดหมวดหมู่ได้เลย
@@ -215,10 +250,10 @@ const Home: React.FC = () => {
                 </Link>
               </div>
               <div className="home-ws-tpl-grid">
-                {templates.slice(0, 3).map((tpl) => (
+                {assignedTemplates.slice(0, 3).map(({ tpl, assignmentId }) => (
                   <Link
                     key={tpl.id}
-                    to={`/homework?template=${encodeURIComponent(tpl.id)}`}
+                    to={`/homework?id=${encodeURIComponent(assignmentId)}`}
                     className="home-ws-tpl-card"
                   >
                     <span className="home-ws-tpl-tag">
@@ -322,7 +357,7 @@ const Home: React.FC = () => {
                 เข้าสู่ระบบนักเรียน <ChevronRight size={20} />
               </button>
               <button className="btn-secondary" onClick={() => navigate('/games')}>
-                ทดลองเล่นคลังเกม (38 เกม)
+                ทดลองเล่นคลังเกม ({TOTAL_GAMES_COUNT} เกม)
               </button>
               <button className="btn-secondary" onClick={() => window.open('https://www.youtube.com/watch?v=TJpkm-WDRHU', '_blank')}>
                 <Play size={18} fill="currentColor" /> วิดีโอแนะนำ
@@ -343,7 +378,7 @@ const Home: React.FC = () => {
                 Active Learning • ป.1–ม.3
               </div>
               <div className="card-badge-top">
-                ใบงานโต้ตอบ + 38 เกมฝึกทักษะ
+                ใบงานโต้ตอบ + {TOTAL_GAMES_COUNT} เกมฝึกทักษะ
               </div>
             </div>
           </motion.div>
@@ -372,7 +407,7 @@ const Home: React.FC = () => {
             <div className="feature-card" role="button" tabIndex={0} onClick={() => navigate('/games')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/games'); }} style={{ cursor: 'pointer' }}>
               <div className="f-icon"><Gamepad2 size={30} /></div>
               <h3>3. เกมหลักสูตรและห้องเรียน 3D</h3>
-              <p>แยกชัดเจนระหว่างเกมตามหลักสูตร 29 เกม และโซนอาร์เคดฝึกไหวพริบ 9 เกม</p>
+              <p>แยกชัดเจนระหว่างเกมตามหลักสูตร {CURRICULUM_GAMES_COUNT} เกม และโซนอาร์เคดฝึกไหวพริบ {ARCADE_GAMES_COUNT} เกม</p>
             </div>
           </div>
         </div>

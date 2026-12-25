@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { getIsLessonSlideImages } from '../data/slideImages';
 import { getNextDriveImageFallbackUrl } from '../utils/googleDriveImage';
+import { isAdminAuthed } from '../services/authAdmin';
+import { useAuth } from '../context/AuthContext';
 
 const IS_SLUG_TO_LESSON: Record<string, number> = {
   'period-1-problem-identification-and-questioning': 1,
@@ -62,7 +64,12 @@ const IsKnowledgeBlog: React.FC<IsKnowledgeBlogProps> = ({ embedded = false }) =
   const [submittedQuiz, setSubmittedQuiz] = useState(false);
   const [showTeacherKey, setShowTeacherKey] = useState(false);
 
-  // ข้อมูลคลังสไลด์การสอนบน Google Drive (ประหยัดพื้นที่จัดเก็บบนเว็บ)
+  // สมัครรับการอัปเดตจาก AuthContext เพื่อให้ re-render ทันทีเมื่อ validateAdminSession() ยืนยันครูหลัง reload หน้า
+  const { user, loading: authLoading } = useAuth();
+  void user;
+  void authLoading;
+  // สิทธิ์ครู/ผู้ดูแล — ซ่อนลิงก์โฟลเดอร์ต้นฉบับ Google Drive (เปิดสิทธิ์แก้ไขได้) ให้เห็นเฉพาะครู
+  const isAdmin = isAdminAuthed();
   const GOOGLE_DRIVE_SLIDES_FOLDER_URL =
     'https://drive.google.com/drive/folders/1kGE6QpzlRkDUnoydErt5XYZK1GsX05L_?usp=sharing';
 
@@ -159,7 +166,7 @@ const IsKnowledgeBlog: React.FC<IsKnowledgeBlogProps> = ({ embedded = false }) =
       style={{
         maxWidth: embedded ? '100%' : 1240,
         margin: '0 auto',
-        padding: embedded ? '0.5rem 0' : '2rem 1.25rem 4rem',
+        padding: embedded ? '0.5rem 0' : '5.5rem 1.25rem 4rem',
       }}
     >
       {/* Hero Banner */}
@@ -720,30 +727,33 @@ const IsKnowledgeBlog: React.FC<IsKnowledgeBlogProps> = ({ embedded = false }) =
                     </p>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <a
-                      href={GOOGLE_DRIVE_SLIDES_FOLDER_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '8px 14px',
-                        borderRadius: 10,
-                        background: 'rgba(16, 185, 129, 0.15)',
-                        border: '1px solid #059669',
-                        color: '#34d399',
-                        fontSize: '0.84rem',
-                        fontWeight: 700,
-                        textDecoration: 'none',
-                        transition: 'all 0.15s ease',
-                      }}
-                      title="เปิดดูโฟลเดอร์สไลด์ต้นฉบับบน Google Drive"
-                    >
-                      <FolderOpen size={16} /> โฟลเดอร์ Google Drive ➔
-                    </a>
-                  </div>
+                  {/* โฟลเดอร์ต้นฉบับเปิดสิทธิ์แก้ไขได้ จึงแสดงลิงก์ให้ครูเท่านั้น */}
+                  {isAdmin && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <a
+                        href={GOOGLE_DRIVE_SLIDES_FOLDER_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '8px 14px',
+                          borderRadius: 10,
+                          background: 'rgba(16, 185, 129, 0.15)',
+                          border: '1px solid #059669',
+                          color: '#34d399',
+                          fontSize: '0.84rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          transition: 'all 0.15s ease',
+                        }}
+                        title="เปิดดูโฟลเดอร์สไลด์ต้นฉบับบน Google Drive (เฉพาะครู)"
+                      >
+                        <FolderOpen size={16} /> โฟลเดอร์ Google Drive (ครู) ➔
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 {/* 16:9 Slide Viewport */}

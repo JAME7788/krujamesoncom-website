@@ -233,18 +233,93 @@ export const findSheetCornerGroups = (blobs: Blob[]): Point[][] => {
     .filter((b) => b.squareness >= MARKER_SQUARENESS[0] && b.squareness <= MARKER_SQUARENESS[1])
     .sort((a, b) => b.area - a.area);
   if (candidates.length < 4) return [];
+
+  const splitEightIntoTwo = (pts: Point[]): Point[][] => {
+    const byY = pts.slice().sort((a, b) => a.y - b.y);
+    const yGroups = [clockwiseCorners(byY.slice(0, 4)), clockwiseCorners(byY.slice(4))]
+      .filter((g): g is Point[] => g !== null);
+    if (yGroups.length === 2) return yGroups;
+    const byX = pts.slice().sort((a, b) => a.x - b.x);
+    const xGroups = [clockwiseCorners(byX.slice(0, 4)), clockwiseCorners(byX.slice(4))]
+      .filter((g): g is Point[] => g !== null);
+    if (xGroups.length === 2) return xGroups;
+    return yGroups.length >= xGroups.length ? yGroups : xGroups;
+  };
+
+  // Fast path: มาร์กเกอร์สะอาด (4 หรือ 8 จุดขนาดใกล้เคียงกัน)
   const largest = candidates[0].area;
   const similar = candidates.filter((b) => b.area >= largest * 0.35);
-  const take = similar.length >= 8 ? 8 : 4;
-  if (similar.length < 4) return [];
-  const chosen = similar.slice(0, take).map((b) => ({ x: b.cx, y: b.cy }));
-  const groups = take === 8
-    ? [chosen.slice().sort((a, b) => a.y - b.y).slice(0, 4), chosen.slice().sort((a, b) => a.y - b.y).slice(4)]
-    : [chosen];
-  return groups
-    .map((group) => clockwiseCorners(group))
-    .filter((group): group is Point[] => group !== null)
-    .sort((a, b) => a[0].y - b[0].y);
+  if (similar.length >= 4) {
+    const take = similar.length >= 8 ? 8 : 4;
+    const chosen = similar.slice(0, take).map((b) => ({ x: b.cx, y: b.cy }));
+    const fastGroups = take === 8
+      ? splitEightIntoTwo(chosen)
+      : [clockwiseCorners(chosen)].filter((g): g is Point[] => g !== null);
+    if (fastGroups.length > 0) {
+      return fastGroups.sort((a, b) => a[0].y - b[0].y);
+    }
+  }
+
+  // Fallback 4-subset search:
+  // - กรณีมีวัตถุสีเข้มขนาดใหญ่ชิ้นเดียวบนโต๊ะ (similar.length === 1): ยอมลดพื้นที่เพื่อหาชุดมุมจริง 4 มุมที่ขนาดรองลงมา
+  // - กรณีมีมาร์กเกอร์ขนาดจริงแล้ว 2–3 จุด (มุมที่เหลือหลุดกรอบภาพ) หรือ 5+ จุด (มีวัตถุขนาดเท่ามุมแทรก):
+  //   จำกัดเฉพาะบล็อบขนาดเท่ามาร์กเกอร์ (>= largest * 0.35) เพื่อไม่หยิบวงฝนเล็ก ๆ มาสร้างสี่เหลี่ยมปลอม
+  const minFallbackArea = similar.length >= 2 ? largest * 0.35 : 100;
+  const pool = candidates
+    .filter((b) => b.area >= minFallbackArea)
+    .slice(0, Math.min(candidates.length, 12));
+  const validQuads: Array<{ indices: number[]; corners: Point[]; score: number }> = [];
+  for (let i = 0; i < pool.length; i += 1) {
+    for (let j = i + 1; j < pool.length; j += 1) {
+      if (pool[j].area < pool[i].area * 0.35) break;
+      for (let k = j + 1; k < pool.length; k += 1) {
+        if (pool[k].area < pool[i].area * 0.35) break;
+        for (let m = k + 1; m < pool.length; m += 1) {
+          if (pool[m].area < pool[i].area * 0.35) break;
+          const corners = clockwiseCorners([
+            { x: pool[i].cx, y: pool[i].cy },
+            { x: pool[j].cx, y: pool[j].cy },
+            { x: pool[k].cx, y: pool[k].cy },
+            { x: pool[m].cx, y: pool[m].cy },
+          ]);
+          if (corners) {
+            const side = (idx: number) => Math.hypot(
+              corners[(idx + 1) % 4].x - corners[idx].x,
+              corners[(idx + 1) % 4].y - corners[idx].y,
+            );
+            const s0 = side(0);
+            const s1 = side(1);
+            const s2 = side(2);
+            const s3 = side(3);
+            if (Math.min(s0, s1, s2, s3) < 100) continue;
+            // ด้านตรงข้ามของสี่เหลี่ยมกระดาษคำตอบต้องยาวใกล้เคียงกัน (ไม่จับมุมหลุด + วงฝนเป็นสี่เหลี่ยมเบี้ยว)
+            if (Math.max(s0, s2) / Math.max(1, Math.min(s0, s2)) > 1.45) continue;
+            if (Math.max(s1, s3) / Math.max(1, Math.min(s1, s3)) > 1.45) continue;
+            const sideA = (s0 + s2) / 2;
+            const sideB = (s1 + s3) / 2;
+            const quadArea = sideA * sideB;
+            const meanArea = (pool[i].area + pool[j].area + pool[k].area + pool[m].area) / 4;
+            const markerAreaRatio = meanArea / Math.max(1, quadArea);
+            // มาร์กเกอร์ 7x7 มม. ในกรอบ 184x124 มม. มีอัตราส่วน ~0.00215 (เผื่อเบลอ/แสง [0.0007, 0.005])
+            if (markerAreaRatio < 0.0007 || markerAreaRatio > 0.005) continue;
+            const areaSpread = pool[m].area / Math.max(1, pool[i].area);
+            validQuads.push({ indices: [i, j, k, m], corners, score: meanArea * areaSpread });
+          }
+        }
+      }
+    }
+  }
+
+  validQuads.sort((a, b) => b.score - a.score);
+  const used = new Set<number>();
+  const picked: Point[][] = [];
+  for (const quad of validQuads) {
+    if (quad.indices.some((idx) => used.has(idx))) continue;
+    quad.indices.forEach((idx) => used.add(idx));
+    picked.push(quad.corners);
+    if (picked.length === 2) break;
+  }
+  return picked.sort((a, b) => a[0].y - b[0].y);
 };
 
 /* ---------- อ่านค่าในวง ---------- */
@@ -402,11 +477,15 @@ const readWithCorners = (img: GrayImage, imageCorners: Point[], rotation: number
   const examCode = decodeExamCode(codeBits);
 
   const darkness = answerMeans.map((row, q) => row.map((mean, c) => darkAt(mean, answerBubble(q, c))));
+  const studentDarkness = studentMeans.map((col, colIdx) => (
+    col.map((mean, d) => darkAt(mean, studentNoBubble(colIdx as 0 | 1, d)))
+  ));
   const thresholds = sheetMarkThresholds(darkness);
+  const studentThresholds = thresholds.filled < DEFAULT_MARK_THRESHOLDS.filled
+    ? thresholds
+    : sheetMarkThresholds([...darkness, ...studentDarkness]);
   const decisions = darkness.map((row) => decideMark(row, thresholds));
-  const studentDecisions = studentMeans.map((col, colIdx) =>
-    decideMark(col.map((mean, d) => darkAt(mean, studentNoBubble(colIdx as 0 | 1, d)))),
-  );
+  const studentDecisions = studentDarkness.map((col) => decideMark(col, studentThresholds));
   const studentNoStatus: MarkStatus = studentDecisions.every((d) => d.status === 'ok')
     ? 'ok'
     : studentDecisions.find((d) => d.status !== 'ok')!.status;

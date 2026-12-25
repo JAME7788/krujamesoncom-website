@@ -10,7 +10,7 @@ import { buildOfficialArticles, buildOfficialFiles, buildOfficialLessonNotes } f
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import { isAdminAuthed } from '../services/authAdmin';
-import { isExternalVisitor } from '../services/userAccessService';
+import { isExternalVisitor, isScoreEligibleUser } from '../services/userAccessService';
 import {
   fetchUnlockedUnits,
   getUnlockedUnits,
@@ -22,10 +22,13 @@ import {
   fetchCourseAccessSettings,
   getCourseIdsForClassroom,
   getCourseAccessSettings,
+  getSubjectForGradeId,
   isCourseOpenForClassroom,
   subscribeCourseAccessSettings,
   type CourseAccessSettings,
 } from '../services/courseAccessService';
+import { getAssignmentsForStudent } from '../services/homeworkService';
+import { spreadAnswers } from '../utils/answerOrder';
 import {
   saveQuizAttempt,
   trackSlideView,
@@ -1317,17 +1320,18 @@ const buildQuizItems = (
   if (existing.length >= MIN_QUIZ_ITEMS) return existing;
   const output = [...existing];
   const seen = new Set(output.map((item) => item.q));
+  const generated: QuizQuestion[] = [];
   let i = 0;
-  while (output.length < MIN_QUIZ_ITEMS && i < 40) {
+  while (output.length + generated.length < MIN_QUIZ_ITEMS && i < 40) {
     const item = buildGeneratedQuizQuestion(grade, unit, i);
     const withSuffix = seen.has(item.q)
-      ? { ...item, q: `${item.q} (${output.length + 1})` }
+      ? { ...item, q: `${item.q} (${output.length + generated.length + 1})` }
       : item;
-    output.push(withSuffix);
+    generated.push(withSuffix);
     seen.add(withSuffix.q);
     i += 1;
   }
-  return output;
+  return [...output, ...spreadAnswers(generated, unit.no + existing.length)];
 };
 
 const UnitDetail: React.FC = () => {
@@ -1462,17 +1466,17 @@ const UnitDetail: React.FC = () => {
         setAttempts(0);
       }
 
+      setCustomSlides(null);
       if (gradeId) {
         fetchCustomSlides(gradeId, unitNumber).then((res) => {
-          setCustomSlides(res);
+          if (alive) setCustomSlides(res);
         });
-      } else {
-        setCustomSlides(null);
       }
     }, 0);
     return () => {
       alive = false;
       clearTimeout(timer);
+      stopTTS();
     };
   }, [gradeId, unitNo, user, unitNumber]);
 
@@ -1663,8 +1667,8 @@ const UnitDetail: React.FC = () => {
     }
   }
 
-  // 🔒 Lesson Lock Gate: เช็คการล็อกบทเรียนรายหน่วย
-  if (!isAdmin && gradeId && unitNumber !== 1 && !locksReady) {
+  // 🔒 Lesson Lock Gate: เช็คการล็อกบทเรียนรายหน่วย (ผู้ทดลองภายนอกและครูเข้าดูได้สอดคล้องกับหน้า /courses)
+  if (!isAdmin && !isTrialVisitor && gradeId && unitNumber !== 1 && !locksReady) {
     return (
       <div className="unit-locked-page-container container section-padding">
         <div className="unit-locked-glass-card">
@@ -1680,7 +1684,7 @@ const UnitDetail: React.FC = () => {
     );
   }
 
-  if (gradeId && isUnitLocked(gradeId, unitNumber, unlockedMap)) {
+  if (!isAdmin && !isTrialVisitor && gradeId && isUnitLocked(gradeId, unitNumber, unlockedMap)) {
     return (
       <div className="unit-locked-page-container container section-padding">
         <div className="unit-locked-glass-card">
@@ -1749,9 +1753,21 @@ const UnitDetail: React.FC = () => {
     }
   };
 
-  // ปุ่มใบงานโต้ตอบพาไปใบของหน่วยนี้ (เดิมพาไปใบแรกของชั้นเสมอ) — หน้าการบ้านเปิดให้ทำเฉพาะเมื่อครูมอบหมายแล้ว
+  // ปุ่มใบงานโต้ตอบพาไปงานที่ครูมอบหมายให้ห้องนี้แล้วเท่านั้น เพื่อไม่ให้เด็กกดไปแล้วโดนป๊อปอัปบล็อก
   const unitWorksheet = getWorksheetTemplatesForUnit(grade.id, unit.no)[0];
-  const unitWorksheetHref = unitWorksheet ? `/homework?template=${encodeURIComponent(unitWorksheet.id)}` : '/homework';
+  const assignedUnitWorksheet =
+    unitWorksheet && user && isScoreEligibleUser(user)
+      ? getAssignmentsForStudent(
+          user.classroom,
+          user.id,
+          parseInt(user.studentNumber || '0', 10) || 0,
+        ).find((a) => a.interactiveWorksheet?.templateId === unitWorksheet.id)
+      : undefined;
+  const unitWorksheetHref = assignedUnitWorksheet
+    ? `/homework?id=${encodeURIComponent(assignedUnitWorksheet.id)}`
+    : isAdmin && unitWorksheet
+      ? `/homework?template=${encodeURIComponent(unitWorksheet.id)}`
+      : '/homework';
 
   const tabList = [
     { id: 'overview', icon: <Sparkles size={16} />, label: 'ภาพรวมบทเรียน' },
@@ -1777,7 +1793,7 @@ const UnitDetail: React.FC = () => {
         <nav className="lms-sidebar-nav">
           {grade.units?.map((u) => {
             const isActive = u.no === unitNumber;
-            const isLocked = isUnitLocked(grade.id, u.no, unlockedMap);
+            const isLocked = !isAdmin && !isTrialVisitor && isUnitLocked(grade.id, u.no, unlockedMap);
             return (
               <div key={u.no} className="lms-unit-group">
                 <Link 
@@ -2491,16 +2507,53 @@ const UnitDetail: React.FC = () => {
               <motion.div key="fun" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                 <div className="lms-section-header"><h2><Gamepad2 size={24} /> กิจกรรมสนุก & เกมเสริมทักษะ</h2></div>
                 <div className="fun-grid">
-                  {extras.fun.map((f, i) => (
-                    <a key={i} href={f.url} target="_blank" rel="noreferrer" className="fun-card glass"
-                      onClick={() => void recordUnitActivity('fun', f.title)}
-                    >
-                      <div className="fun-emoji">{f.emoji}</div>
-                      <h4 style={{ margin: '0.5rem 0' }}>{f.title}</h4>
-                      <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{f.desc}</p>
-                      <span className="fun-go">ไปลุยกันเลย ↗</span>
-                    </a>
-                  ))}
+                  {extras.fun.map((f, i) => {
+                    const isInternal = Boolean(f.url && f.url.startsWith('/'));
+                    if (isInternal && f.url) {
+                      return (
+                        <Link
+                          key={i}
+                          to={f.url}
+                          className="fun-card glass"
+                          onClick={() => void recordUnitActivity('fun', f.title)}
+                        >
+                          <div className="fun-emoji">{f.emoji}</div>
+                          <h4 style={{ margin: '0.5rem 0' }}>{f.title}</h4>
+                          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{f.desc}</p>
+                          <span className="fun-go">ไปลุยกันเลย →</span>
+                        </Link>
+                      );
+                    }
+                    if (!f.url) {
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          className="fun-card glass"
+                          style={{ textAlign: 'left', border: 'none', cursor: 'pointer' }}
+                          onClick={() => {
+                            void recordUnitActivity('fun', f.title);
+                            toast.show(`บันทึกการทำกิจกรรมในชั้นเรียน: ${f.title}`, 'info');
+                          }}
+                        >
+                          <div className="fun-emoji">{f.emoji}</div>
+                          <h4 style={{ margin: '0.5rem 0' }}>{f.title}</h4>
+                          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{f.desc}</p>
+                          <span className="fun-go">กิจกรรมในชั้นเรียน ✓</span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <a key={i} href={f.url} target="_blank" rel="noreferrer" className="fun-card glass"
+                        onClick={() => void recordUnitActivity('fun', f.title)}
+                      >
+                        <div className="fun-emoji">{f.emoji}</div>
+                        <h4 style={{ margin: '0.5rem 0' }}>{f.title}</h4>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{f.desc}</p>
+                        <span className="fun-go">ไปลุยกันเลย ↗</span>
+                      </a>
+                    );
+                  })}
                 </div>
               </motion.div>
             )}
@@ -2594,9 +2647,22 @@ const UnitDetail: React.FC = () => {
                                 toast.show('กรุณาเข้าสู่ระบบก่อนส่งคำตอบเพื่อบันทึกคะแนน', 'info');
                                 return;
                               }
+                              // ครูและผู้ทดลองภายนอก: ตรวจคะแนนและดูเฉลยได้ทันทีโดยไม่ต้องเขียนลงฐานข้อมูลคะแนนนักเรียน
+                              if (!isScoreEligibleUser(user)) {
+                                setQuizSubmitted(true);
+                                const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
+                                toast.show(
+                                  `โหมดทดลอง/ครู: ทำได้ ${score}/${maxScore} (${Math.round(pct)}%) — ไม่บันทึกคะแนนนักเรียน`,
+                                  'info',
+                                );
+                                return;
+                              }
                               setSavingQuiz(true);
                               try {
-                                const allUsers = [user, ...(partner ? [partner] : [])];
+                                const allUsers = [
+                                  user,
+                                  ...(partner && isScoreEligibleUser(partner) ? [partner] : []),
+                                ];
                                 for (const u of allUsers) {
                                   const attempt = await saveQuizAttempt(
                                     u.id, gradeId, unitNumber, score, maxScore, quizAnswers
@@ -2612,7 +2678,7 @@ const UnitDetail: React.FC = () => {
                                 setQuizSubmitted(true);
                                 setAttempts((current) => current + 1);
                                 const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
-                                const who = partner
+                                const who = allUsers.length > 1 && partner
                                   ? `ทั้ง 2 คน (${user.name.split(' ').pop()} + ${partner.name.split(' ').pop()})`
                                   : 'แล้ว';
                                 toast.show(
@@ -2627,7 +2693,7 @@ const UnitDetail: React.FC = () => {
                               }
                             }}
                           >
-                            {savingQuiz ? 'กำลังบันทึก...' : `ส่งคำตอบ (${score}/${maxScore})`}
+                            {savingQuiz ? 'กำลังบันทึก...' : 'ส่งคำตอบ'}
                           </button>
                         )}
                       </div>
@@ -2720,18 +2786,41 @@ const UnitDetail: React.FC = () => {
               <motion.div key="articles" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                 <div className="lms-section-header"><h2><BookOpen size={24} /> แหล่งเรียนรู้และบทความน่ารู้</h2></div>
                 <div className="article-list">
-                  {articleItems.map((a, i) => (
-                    <a key={i} href={a.url} target="_blank" rel="noreferrer" className="article-card glass"
-                      onClick={() => void recordUnitActivity('article', a.title)}
-                    >
-                      <div className="article-icon">📰</div>
-                      <div className="article-info">
-                        <h4 style={{ margin: '0 0 0.5rem' }}>{a.title}</h4>
-                        {a.desc && <p style={{ margin: '0 0 0.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{a.desc}</p>}
-                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-ink)' }}>อ้างอิง: {a.source} ↗</span>
-                      </div>
-                    </a>
-                  ))}
+                  {articleItems.map((a, i) => {
+                    const isSpaRoute =
+                      a.url.startsWith('/') &&
+                      !a.url.startsWith('/worksheets/') &&
+                      !a.url.startsWith('/docs/');
+                    if (isSpaRoute) {
+                      return (
+                        <Link
+                          key={i}
+                          to={a.url}
+                          className="article-card glass"
+                          onClick={() => void recordUnitActivity('article', a.title)}
+                        >
+                          <div className="article-icon">📰</div>
+                          <div className="article-info">
+                            <h4 style={{ margin: '0 0 0.5rem' }}>{a.title}</h4>
+                            {a.desc && <p style={{ margin: '0 0 0.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{a.desc}</p>}
+                            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-ink)' }}>อ้างอิง: {a.source} →</span>
+                          </div>
+                        </Link>
+                      );
+                    }
+                    return (
+                      <a key={i} href={a.url} target="_blank" rel="noreferrer" className="article-card glass"
+                        onClick={() => void recordUnitActivity('article', a.title)}
+                      >
+                        <div className="article-icon">📰</div>
+                        <div className="article-info">
+                          <h4 style={{ margin: '0 0 0.5rem' }}>{a.title}</h4>
+                          {a.desc && <p style={{ margin: '0 0 0.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>{a.desc}</p>}
+                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary-ink)' }}>อ้างอิง: {a.source} ↗</span>
+                        </div>
+                      </a>
+                    );
+                  })}
                 </div>
               </motion.div>
             )}
@@ -2819,7 +2908,20 @@ const UnitDetail: React.FC = () => {
             classroom: user.classroom,
             studentNumber: user.studentNumber || '0',
           }}
-          subject={gradeId?.startsWith('m') ? 'cs' : 'main'}
+          partner={
+            partner && isScoreEligibleUser(partner)
+              ? {
+                  id: partner.id,
+                  name: partner.name || '',
+                  classroom: partner.classroom,
+                  studentNumber: partner.studentNumber || '0',
+                }
+              : null
+          }
+          subject={
+            getSubjectForGradeId(gradeId || '', user.classroom, courseAccessSettings) ??
+            (user.classroom.startsWith('ม.') ? 'cs' : 'main')
+          }
           unitId={unit ? `unit_${unit.no}` : undefined}
           unitTitle={unit?.title}
         />
