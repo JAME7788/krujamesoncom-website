@@ -118,13 +118,24 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 2rem;
+  justify-content: safe center;
+  gap: 8px;
+  padding: clamp(0.75rem, 2.5vw, 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
   text-align: center;
   z-index: 10;
+}
+.game-overlay h3 {
+  margin: 0;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+}
+.game-overlay p {
+  margin: 0;
+  font-size: clamp(0.84rem, 1.4vw, 0.95rem);
+  line-height: 1.4;
 }
 
 .game-tips {

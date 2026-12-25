@@ -101,7 +101,7 @@ const ObstacleDodgeGame: React.FC = () => {
     y: PLAYER_Y,
     isJumping: false,
     jumpTimer: 0,
-    jumpDuration: 450, // ms
+    jumpDuration: 560, // ms (จังหวะกระโดดข้ามอุกกาบาตให้เด็กเล่นถนัดขึ้น)
     iframe: 0,
   });
 
@@ -145,7 +145,7 @@ const ObstacleDodgeGame: React.FC = () => {
       y: PLAYER_Y,
       isJumping: false,
       jumpTimer: 0,
-      jumpDuration: 450,
+      jumpDuration: 560,
       iframe: 0,
     };
     hazardsRef.current = [];
@@ -167,7 +167,7 @@ const ObstacleDodgeGame: React.FC = () => {
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (gameState !== 'playing') return;
+      if (gameState !== 'playing' || e.repeat) return;
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
         shiftLane(-1);

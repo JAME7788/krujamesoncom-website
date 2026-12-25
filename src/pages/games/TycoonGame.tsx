@@ -4657,15 +4657,15 @@ const TycoonStyles: React.FC = () => (
       .tyc-setup-controls .tyc-count { justify-content: center; }
       .tyc-team-grid { grid-template-columns: 1fr; }
       .tyc-character-picker {
-        grid-template-columns: repeat(8, 76px);
-        margin-inline: -4px;
-        scroll-snap-type: x proximity;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        overflow-x: visible;
+        margin-inline: 0;
+        gap: 6px;
       }
       .tyc-character-picker > button {
-        min-width: 76px;
-        min-height: 106px;
-        grid-template-rows: 59px auto auto;
-        scroll-snap-align: start;
+        min-width: 0;
+        min-height: 102px;
+        grid-template-rows: 54px auto auto;
       }
       .tyc-avatar.size-large { --avatar-size: 58px; }
       .tyc-online-identity,

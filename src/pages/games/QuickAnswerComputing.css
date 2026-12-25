@@ -11,23 +11,24 @@
 .quick-research-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
+  gap: 8px;
+  padding: 0.5rem 0.85rem;
+  margin-bottom: 0.65rem;
   border: 1px solid #bae6fd;
   border: 1px solid rgba(6, 182, 212, 0.45);
   border-radius: 10px;
   background: #ecfeff;
   color: #155e75;
+  font-size: 0.92rem;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .quick-setup-panel,
 .quick-result-panel {
   display: grid;
-  gap: 1.15rem;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  gap: 0.75rem;
+  padding: clamp(0.95rem, 2.2vw, 1.4rem);
   border: 1px solid #d1d5db;
   border-radius: 16px;
   background:
@@ -39,19 +40,19 @@
 .quick-kicker {
   display: inline-flex;
   width: fit-content;
-  padding: 0.25rem 0.7rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 999px;
   background: #fef3c7;
   color: #92400e;
-  font-size: 0.875rem;
+  font-size: 0.82rem;
   font-weight: 900;
   text-transform: uppercase;
 }
 
 .quick-setup-panel h1 {
-  margin: 0.4rem 0 0.25rem;
-  font-size: clamp(1.7rem, 4vw, 3rem);
-  line-height: 1.05;
+  margin: 0.25rem 0 0.2rem;
+  font-size: clamp(1.35rem, 2.6vw, 2.15rem);
+  line-height: 1.15;
 }
 
 .quick-setup-panel p {

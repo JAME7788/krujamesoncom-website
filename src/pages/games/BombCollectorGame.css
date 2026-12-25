@@ -110,7 +110,8 @@
 .bc-canvas-wrap {
   position: relative;
   width: min(100%, calc((100dvh - 300px) * 4 / 3));
-  min-width: min(100%, 420px);
+  min-width: min(100%, 340px);
+  min-height: 340px;
   max-width: 980px;
   margin-inline: auto;
   aspect-ratio: 4 / 3;
@@ -173,20 +174,22 @@
 .bc-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(10, 15, 29, 0.88);
+  background: rgba(10, 15, 29, 0.9);
   backdrop-filter: blur(6px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
+  justify-content: safe center;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: center;
   z-index: 20;
 }
 
 .bc-overlay-icon {
-  font-size: 3rem;
-  margin-bottom: 8px;
+  font-size: 2.2rem;
+  margin-bottom: 6px;
   animation: bcPulse 1.5s infinite;
 }
 
@@ -196,9 +199,9 @@
 }
 
 .bc-overlay-title {
-  font-size: 1.8rem;
+  font-size: clamp(1.25rem, 3.2vw, 1.7rem);
   font-weight: 800;
-  margin: 0 0 8px 0;
+  margin: 0 0 6px 0;
 }
 
 .bc-overlay-title.over {
@@ -210,11 +213,11 @@
 }
 
 .bc-overlay-desc {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   color: #cbd5e1;
   max-width: 440px;
-  margin: 0 0 18px 0;
-  line-height: 1.5;
+  margin: 0 0 14px 0;
+  line-height: 1.45;
 }
 
 .bc-results-grid {

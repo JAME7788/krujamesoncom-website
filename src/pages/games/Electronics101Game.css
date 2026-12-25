@@ -17,8 +17,8 @@
 
   position: relative;
   width: 100%;
-  height: calc(100vh - 110px);
-  min-height: 720px;
+  height: calc(100dvh - 104px);
+  min-height: 540px;
   background: var(--e101-bg);
   color: var(--e101-text-main);
   font-family: var(--e101-font-ui);
@@ -695,8 +695,15 @@
   color: var(--e101-cyan);
 }
 
+.e101-panel-footer {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-top: 1.5px solid var(--e101-panel-border);
+  background: var(--e101-panel-bg);
+}
+
 .e101-complete-btn {
-  margin-top: 8px;
+  margin-top: 0;
   width: 100%;
   padding: 7px 12px;
   border-radius: 8px;

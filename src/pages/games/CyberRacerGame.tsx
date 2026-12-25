@@ -1583,6 +1583,10 @@ const CyberRacerGame: React.FC = () => {
                 ขับรถสปอร์ตซิ่งบนทางด่วนไซเบอร์ เลือกเลนคำตอบวิทยาการคำนวณที่ถูกต้อง หลบสิ่งกีดขวาง เก็บเหรียญและไนโตรเร่งความเร็ว!
               </p>
 
+              <button className="cr-primary-btn" onClick={() => startGame()}>
+                <Play size={20} /> เริ่มซิ่งเลย!
+              </button>
+
               <div className="cr-how-to-play">
                 <div className="cr-rule-item">
                   <span className="cr-rule-icon">⬅️ ➡️</span>
@@ -1597,10 +1601,6 @@ const CyberRacerGame: React.FC = () => {
                   <span>หลบกรวยจราจรและระวังขับผิดเลนจะเสียพลังชีวิต</span>
                 </div>
               </div>
-
-              <button className="cr-primary-btn" onClick={() => startGame()}>
-                <Play size={20} /> เริ่มซิ่งเลย!
-              </button>
             </div>
           </div>
         )}

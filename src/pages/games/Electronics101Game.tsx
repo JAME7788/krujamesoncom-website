@@ -4386,7 +4386,9 @@ const Electronics101Game: React.FC = () => {
               </div>
             )}
           </div>
+        </div>
 
+        <div className="e101-panel-footer">
           <button
             type="button"
             className={`e101-complete-btn ${isCurrentCompleted ? 'is-done' : ''}`}

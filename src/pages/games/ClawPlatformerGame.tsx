@@ -190,8 +190,8 @@ const LEVEL_CONFIGS = [
       { x: 1940, y: 200, w: 130, h: 22, type: 'cloud' as const },
       { x: 2000, y: 100, w: 40, h: 40, type: 'terminal' as const }, // Quiz terminal (14px head clearance above cloud)
       { x: 2150, y: 320, w: 150, h: 22, type: 'solid' as const },
-      { x: 2360, y: 380, w: 50, h: 20, type: 'spring' as const }, // Bounce pad
-      { x: 2460, y: 330, w: 140, h: 30, type: 'solid' as const }, // Exit platform
+      { x: 2350, y: 420, w: 64, h: 20, type: 'spring' as const }, // Grounded bounce pad (flush with ground y=440)
+      { x: 2450, y: 330, w: 150, h: 26, type: 'solid' as const }, // Exit platform
     ],
     coins: [
       { id: 1, x: 250, y: 310, type: 'coin' as const, collected: false },
@@ -222,23 +222,23 @@ const LEVEL_CONFIGS = [
     worldWidth: 2800,
     platforms: [
       { x: 0, y: 440, w: 600, h: 60, type: 'solid' as const },
-      { x: 680, y: 440, w: 700, h: 60, type: 'solid' as const }, // Pit between 600-680
-      { x: 1460, y: 440, w: 1340, h: 60, type: 'solid' as const }, // Pit between 1380-1460
+      { x: 670, y: 440, w: 710, h: 60, type: 'solid' as const }, // Pit between 600-670
+      { x: 1450, y: 440, w: 1350, h: 60, type: 'solid' as const }, // Pit between 1380-1450
       { x: 300, y: 340, w: 130, h: 22, type: 'cloud' as const },
       { x: 480, y: 260, w: 140, h: 22, type: 'solid' as const },
-      { x: 530, y: 160, w: 40, h: 40, type: 'terminal' as const },
+      { x: 530, y: 155, w: 40, h: 40, type: 'terminal' as const },
       { x: 740, y: 320, w: 140, h: 22, type: 'solid' as const },
       { x: 950, y: 240, w: 120, h: 22, type: 'cloud' as const },
       { x: 1140, y: 310, w: 150, h: 22, type: 'solid' as const },
-      { x: 1200, y: 200, w: 40, h: 40, type: 'terminal' as const },
-      { x: 1360, y: 250, w: 80, h: 20, type: 'cloud' as const },
+      { x: 1200, y: 195, w: 40, h: 40, type: 'terminal' as const },
+      { x: 1355, y: 270, w: 95, h: 20, type: 'cloud' as const },
       { x: 1550, y: 330, w: 150, h: 22, type: 'solid' as const },
       { x: 1780, y: 250, w: 130, h: 22, type: 'cloud' as const },
       { x: 1980, y: 190, w: 140, h: 22, type: 'solid' as const },
-      { x: 2040, y: 90, w: 40, h: 40, type: 'terminal' as const },
+      { x: 2040, y: 85, w: 40, h: 40, type: 'terminal' as const },
       { x: 2250, y: 300, w: 140, h: 22, type: 'solid' as const },
-      { x: 2460, y: 380, w: 50, h: 20, type: 'spring' as const },
-      { x: 2600, y: 330, w: 160, h: 30, type: 'solid' as const },
+      { x: 2450, y: 420, w: 64, h: 20, type: 'spring' as const }, // Grounded bounce pad (flush with ground y=440)
+      { x: 2560, y: 330, w: 200, h: 26, type: 'solid' as const },
     ],
     coins: [
       { id: 1, x: 330, y: 300, type: 'coin' as const, collected: false },
@@ -334,6 +334,7 @@ const ClawPlatformerGame: React.FC = () => {
   const livesRef = useRef(3);
   const maxLivesRef = useRef(3);
   const shieldRef = useRef(false);
+  const checkpointXRef = useRef(80);
   const runEndedRef = useRef(false);
   const quizTimerRef = useRef<number | null>(null);
   const isSoundMutedRef = useRef(false);
@@ -396,6 +397,7 @@ const ClawPlatformerGame: React.FC = () => {
       invincibleTimer: 0,
     };
     cameraXRef.current = 0;
+    checkpointXRef.current = 80;
   }, []);
 
   // Start game session
@@ -444,12 +446,16 @@ const ClawPlatformerGame: React.FC = () => {
     const clearKeys = () => {
       keysRef.current = { left: false, right: false, jump: false, attack: false };
     };
-    if (activeQuiz || gameState !== 'playing') {
+    if (gameState !== 'playing') {
       clearKeys();
+    } else if (activeQuiz) {
+      // หยุดกระโดด/โจมตีระหว่างตอบคำถาม แต่ยังจำทิศทางหากผู้เล่นกดค้างรอไว้
+      keysRef.current.jump = false;
+      keysRef.current.attack = false;
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (gameState !== 'playing' || activeQuiz) return;
+      if (gameState !== 'playing') return;
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         if (e.key === 'ArrowLeft') e.preventDefault();
         keysRef.current.left = true;
@@ -458,16 +464,19 @@ const ClawPlatformerGame: React.FC = () => {
         if (e.key === 'ArrowRight') e.preventDefault();
         keysRef.current.right = true;
       }
+      if (activeQuiz) return;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
       }
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
         e.preventDefault();
+        if (e.repeat) return; // ป้องกันการกดค้างแล้วระบบOSยิงซ้ำจนเสียดับเบิ้ลจัมป์กลางอากาศ
         keysRef.current.jump = true;
-        playerRef.current.jumpBuffer = 8; // Buffer jump
+        playerRef.current.jumpBuffer = 10; // Buffer jump
       }
       if (e.key === 'j' || e.key === 'J' || e.key === 'x' || e.key === 'X' || e.key === 'Enter') {
         if (e.key === 'Enter') e.preventDefault();
+        if (e.repeat) return;
         triggerAttack();
       }
     };
@@ -481,9 +490,9 @@ const ClawPlatformerGame: React.FC = () => {
       }
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
         keysRef.current.jump = false;
-        // Variable jump height: release early cuts jump velocity
-        if (playerRef.current.vy < -3) {
-          playerRef.current.vy *= 0.45;
+        // Variable jump height แบบนุ่มนวล: แตะสั้นยังกระโดดสูงพอข้ามไวรัส/แท่นได้ ไม่เตี้ยติดพื้น
+        if (playerRef.current.vy < -6.5) {
+          playerRef.current.vy *= 0.76;
         }
       }
     };
@@ -519,11 +528,21 @@ const ClawPlatformerGame: React.FC = () => {
   const handleLevelClear = useCallback(() => {
     if (runEndedRef.current) return;
     if (currentLevelIdx + 1 < LEVEL_CONFIGS.length) {
-      // Advance to next level
+      // Advance to next level with clear feedback + spawn protection
       playBeep(620, 0.25, 'triangle', 0.15);
       scoreRef.current += 500;
       setScore(scoreRef.current);
       loadLevel(currentLevelIdx + 1);
+      playerRef.current.invincibleTimer = 45;
+      popupsRef.current.push({
+        id: nextPopupIdRef.current++,
+        x: 160,
+        y: 260,
+        text: `🎉 ผ่านชั้น ${currentLevelIdx + 1}! เข้าสู่ชั้น ${currentLevelIdx + 2} (+500)`,
+        color: '#34d399',
+        life: 90,
+        maxLife: 90,
+      });
     } else {
       // Final Victory!
       runEndedRef.current = true;
@@ -604,19 +623,19 @@ const ClawPlatformerGame: React.FC = () => {
       if (Math.abs(p.vx) < 0.05) p.vx = 0;
 
       // 2. Vertical Movement & Gravity
-      const gravity = 0.52 * dtScale;
-      p.vy = Math.min(11, p.vy + gravity);
+      const gravity = 0.48 * dtScale;
+      p.vy = Math.min(11.5, p.vy + gravity);
 
-      // Coyote Time counter
+      // Coyote Time counter (generous for kids across school PCs & phones)
       if (p.isGrounded) {
-        p.coyoteTime = 8;
+        p.coyoteTime = 10;
         p.canDoubleJump = true;
       } else if (p.coyoteTime > 0) {
         p.coyoteTime = Math.max(0, p.coyoteTime - dtScale);
       }
 
       // Jump Execution
-      const jumpPower = selectedHero.id === 'agent-codex' ? -11.2 : -10.2;
+      const jumpPower = selectedHero.id === 'agent-codex' ? -12.2 : -11.0;
       if (p.jumpBuffer > 0) {
         if (p.coyoteTime > 0) {
           // Normal Jump from platform
@@ -627,7 +646,7 @@ const ClawPlatformerGame: React.FC = () => {
           playBeep(480, 0.12, 'square', 0.1);
         } else if (p.canDoubleJump) {
           // Double Jump in air!
-          p.vy = jumpPower * 0.92;
+          p.vy = jumpPower * 0.94;
           p.canDoubleJump = false;
           p.jumpBuffer = 0;
           playBeep(560, 0.12, 'triangle', 0.12);
@@ -636,16 +655,27 @@ const ClawPlatformerGame: React.FC = () => {
       }
 
       // 3. Horizontal Collision Detection + World Bounds
+      // Elevated platforms (y < 430) are one-way pass-through so players never snag on desk sides or trap under exit platform!
+      // Main ground blocks (y >= 430) include 14px ledge-step forgiveness so pit jumps feel fair and responsive.
+      const prevBottom = p.y + p.h;
       p.x += p.vx * dtScale;
       p.x = Math.max(0, Math.min(lvl.worldWidth - p.w, p.x));
       for (const plat of platformsRef.current) {
+        const isGroundBlock = plat.type === 'solid' && plat.y >= 430;
+        if (!isGroundBlock) continue;
         if (
           p.x < plat.x + plat.w &&
           p.x + p.w > plat.x &&
           p.y < plat.y + plat.h &&
           p.y + p.h > plat.y
         ) {
-          if (plat.type === 'solid' || plat.type === 'terminal') {
+          const footDepth = (p.y + p.h) - plat.y;
+          if (footDepth > 0 && footDepth <= 14 && p.vy >= -2) {
+            // Forgiving pit-edge step-up!
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.isGrounded = true;
+          } else {
             if (p.vx > 0) p.x = plat.x - p.w;
             else if (p.vx < 0) p.x = plat.x + plat.w;
             p.vx = 0;
@@ -653,34 +683,62 @@ const ClawPlatformerGame: React.FC = () => {
         }
       }
 
+      // Update midpoint checkpoint in Level 2 (and grounded progress)
+      if (currentLevelIdx > 0 && p.x >= 1480 && p.y <= 410) {
+        checkpointXRef.current = Math.max(checkpointXRef.current, 1480);
+      } else if (currentLevelIdx > 0 && p.x >= 700 && p.y <= 410) {
+        checkpointXRef.current = Math.max(checkpointXRef.current, 700);
+      }
+
       // 4. Vertical Collision Detection
       p.y += p.vy * dtScale;
       p.isGrounded = false;
 
       for (const plat of platformsRef.current) {
-        if (
-          p.x + p.w > plat.x &&
-          p.x < plat.x + plat.w &&
-          p.y + p.h >= plat.y &&
-          p.y + p.h <= plat.y + plat.h + 12 &&
-          p.vy >= 0
-        ) {
-          // Landed on top of platform
-          p.y = plat.y - p.h;
-          p.vy = 0;
-          p.isGrounded = true;
-
-          // Special platform: Spring Bounce Pad
-          if (plat.type === 'spring') {
-            p.vy = -14.5; // Super high jump!
+        // Spring Pad: bounces whether player walks onto it from ground OR lands on it from above!
+        if (plat.type === 'spring') {
+          if (
+            p.x + p.w > plat.x - 4 &&
+            p.x < plat.x + plat.w + 4 &&
+            p.y + p.h >= plat.y - 2 &&
+            p.y < plat.y + plat.h + 4 &&
+            p.vy >= -2
+          ) {
+            p.y = plat.y - p.h;
+            p.vy = -12.6; // Smooth arc directly onto the exit platform without overshooting
             p.isGrounded = false;
+            p.canDoubleJump = true;
             playBeep(680, 0.2, 'sawtooth', 0.14);
+            popupsRef.current.push({
+              id: nextPopupIdRef.current++,
+              x: plat.x + plat.w / 2,
+              y: plat.y - 12,
+              text: '⚡ เด้งสูง!',
+              color: '#f472b6',
+              life: 25,
+              maxLife: 25,
+            });
+            continue;
           }
         }
 
-        // Head hit ceiling / Quiz Terminal Box from below (one-way cloud/spring pass through)
+        // Landing on top of any platform (ground, elevated desk, cloud, terminal)
         if (
-          (plat.type === 'solid' || plat.type === 'terminal') &&
+          p.x + p.w > plat.x + 2 &&
+          p.x < plat.x + plat.w - 2 &&
+          prevBottom <= plat.y + 14 &&
+          p.y + p.h >= plat.y &&
+          p.y + p.h <= plat.y + plat.h + 18 &&
+          p.vy >= 0
+        ) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.isGrounded = true;
+        }
+
+        // Head hit Quiz Terminal Box from below (elevated desks & clouds are pass-through from underneath!)
+        if (
+          plat.type === 'terminal' &&
           p.x + p.w > plat.x &&
           p.x < plat.x + plat.w &&
           p.y <= plat.y + plat.h &&
@@ -690,7 +748,7 @@ const ClawPlatformerGame: React.FC = () => {
           p.y = plat.y + plat.h;
           p.vy = 0;
 
-          if (plat.type === 'terminal' && !plat.used) {
+          if (!plat.used) {
             plat.used = true;
             // Pop up question with shuffled answer slot!
             const randomQ = TERMINAL_QUIZZES[Math.floor(Math.random() * TERMINAL_QUIZZES.length)];
@@ -719,9 +777,8 @@ const ClawPlatformerGame: React.FC = () => {
         }
       }
 
-      // Abyss check (falling into pit)
-      if (p.y > 600) {
-        // Lost a life and respawn at start
+      // Abyss check (falling into pit) — respawn at latest safe checkpoint
+      if (p.y > 560) {
         const nextL = livesRef.current - 1;
         livesRef.current = nextL;
         setLives(nextL);
@@ -739,8 +796,8 @@ const ClawPlatformerGame: React.FC = () => {
           handleGameOver();
           return;
         }
-        p.x = 80;
-        p.y = 300;
+        p.x = checkpointXRef.current;
+        p.y = 320;
         p.vx = 0;
         p.vy = 0;
         p.invincibleTimer = 60;
@@ -844,12 +901,14 @@ const ClawPlatformerGame: React.FC = () => {
           p.y + p.h > enemy.y
         ) {
           const isStarPowered = starPowerFramesRef.current > 0;
-          const isStomp = p.vy > 0 && p.y + p.h - enemy.y < 16;
+          // Frame-rate independent stomp detection: if feet were above/near enemy top on previous frame while falling
+          const isStomp = p.vy > 0 && prevBottom <= enemy.y + 18;
 
           if (isStarPowered || isStomp) {
             // Stomp kill!
             enemy.alive = false;
-            p.vy = -8.5; // Bounce off enemy
+            p.vy = -9.2; // Bounce off enemy
+            p.canDoubleJump = true;
             scoreRef.current += 100;
             setScore(scoreRef.current);
             playBeep(420, 0.12, 'square', 0.15);
@@ -905,8 +964,12 @@ const ClawPlatformerGame: React.FC = () => {
         }
       }
 
-      // 8. Level Exit Check (player center vs portal center)
-      if (Math.hypot(p.x + p.w / 2 - lvl.exitX, p.y + p.h / 2 - (lvl.exitY - 32)) < 48) {
+      // 8. Level Exit Check (generous portal zone so spring arcs or landing behind portal always trigger clear)
+      const pCenterX = p.x + p.w / 2;
+      const pBottom = p.y + p.h;
+      const nearExitRadius = Math.hypot(pCenterX - lvl.exitX, (p.y + p.h / 2) - (lvl.exitY - 32)) < 64;
+      const insideExitZone = pCenterX >= lvl.exitX - 48 && pCenterX <= lvl.worldWidth && pBottom >= lvl.exitY - 125 && p.y <= lvl.exitY + 12;
+      if (nearExitRadius || insideExitZone) {
         handleLevelClear();
         return;
       }
@@ -1456,13 +1519,17 @@ const ClawPlatformerGame: React.FC = () => {
         </div>
 
         <div className="cg-hud-item cg-lives">
-          {Array.from({ length: gameState === 'idle' ? (selectedHero.id === 'ceo-lobster' ? 4 : 3) : maxLives }).map((_, i) => (
-            <Heart
-              key={i}
-              size={18}
-              className={i < (gameState === 'idle' ? (selectedHero.id === 'ceo-lobster' ? 4 : 3) : lives) ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}
-            />
-          ))}
+          {Array.from({ length: gameState === 'idle' ? (selectedHero.id === 'ceo-lobster' ? 4 : 3) : maxLives }).map((_, i) => {
+            const filled = i < (gameState === 'idle' ? (selectedHero.id === 'ceo-lobster' ? 4 : 3) : lives);
+            return (
+              <Heart
+                key={i}
+                size={18}
+                color={filled ? '#f43f5e' : '#475569'}
+                fill={filled ? '#f43f5e' : 'none'}
+              />
+            );
+          })}
         </div>
 
         <div className="cg-hud-item cg-chips">
@@ -1487,7 +1554,7 @@ const ClawPlatformerGame: React.FC = () => {
       </div>
 
       {/* Main Viewport & Canvas */}
-      <div className="cg-viewport">
+      <div className={`cg-viewport ${gameState === 'playing' && !activeQuiz ? 'cg-viewport-playing' : ''}`}>
         <canvas ref={canvasRef} width={760} height={500} className="cg-canvas" />
 
         {/* Start / Idle Overlay */}
@@ -1505,6 +1572,10 @@ const ClawPlatformerGame: React.FC = () => {
                 <span className="font-bold text-amber-300">ความสามารถพิเศษ:</span> {selectedHero.perk}
               </div>
 
+              <button className="cg-primary-btn" onClick={() => startGame()}>
+                <Play size={20} /> เริ่มภารกิจกู้เซิร์ฟเวอร์
+              </button>
+
               <div className="cg-how-to-play">
                 <div className="cg-rule-item">
                   <span>◀ ▶</span>
@@ -1512,7 +1583,7 @@ const ClawPlatformerGame: React.FC = () => {
                 </div>
                 <div className="cg-rule-item">
                   <span>🦘 Space</span>
-                  <span>กระโดด (กด 2 ครั้ง = ดับเบิ้ลจัมป์ / เหยียบหัวบั๊ก)</span>
+                  <span>กระโดด 2 ชั้น / เหยียบหัวบั๊ก</span>
                 </div>
                 <div className="cg-rule-item">
                   <span>🦞 J / Enter</span>
@@ -1520,13 +1591,9 @@ const ClawPlatformerGame: React.FC = () => {
                 </div>
                 <div className="cg-rule-item">
                   <span>❓ Terminal</span>
-                  <span>โหม่งกล่องตอบโจทย์คำถามเพื่อรับพลังดาวกระพริบ</span>
+                  <span>โหม่งกล่องตอบคำถามรับพลังอมตะ</span>
                 </div>
               </div>
-
-              <button className="cg-primary-btn" onClick={() => startGame()}>
-                <Play size={20} /> เริ่มภารกิจกู้เซิร์ฟเวอร์
-              </button>
             </div>
           </div>
         )}
@@ -1632,18 +1699,20 @@ const ClawPlatformerGame: React.FC = () => {
         <div className="cg-dpad-left">
           <button
             className="cg-btn cg-btn-move"
-            onPointerDown={() => { keysRef.current.left = true; }}
+            onPointerDown={(e) => { e.preventDefault(); keysRef.current.left = true; }}
             onPointerUp={() => { keysRef.current.left = false; }}
             onPointerLeave={() => { keysRef.current.left = false; }}
+            onPointerCancel={() => { keysRef.current.left = false; }}
             aria-label="เดินซ้าย"
           >
             <ArrowLeft size={24} />
           </button>
           <button
             className="cg-btn cg-btn-move"
-            onPointerDown={() => { keysRef.current.right = true; }}
+            onPointerDown={(e) => { e.preventDefault(); keysRef.current.right = true; }}
             onPointerUp={() => { keysRef.current.right = false; }}
             onPointerLeave={() => { keysRef.current.right = false; }}
+            onPointerCancel={() => { keysRef.current.right = false; }}
             aria-label="เดินขวา"
           >
             <ArrowRight size={24} />
@@ -1653,7 +1722,7 @@ const ClawPlatformerGame: React.FC = () => {
         <div className="cg-dpad-right">
           <button
             className="cg-btn cg-btn-action"
-            onClick={triggerAttack}
+            onPointerDown={(e) => { e.preventDefault(); triggerAttack(); }}
             aria-label="ก้ามหนีบ โจมตี"
           >
             <Zap size={22} />
@@ -1661,13 +1730,14 @@ const ClawPlatformerGame: React.FC = () => {
           </button>
           <button
             className="cg-btn cg-btn-jump"
-            onPointerDown={() => {
+            onPointerDown={(e) => {
+              e.preventDefault();
               keysRef.current.jump = true;
-              playerRef.current.jumpBuffer = 8;
+              playerRef.current.jumpBuffer = 10;
             }}
             onPointerUp={() => {
               keysRef.current.jump = false;
-              if (playerRef.current.vy < -3) playerRef.current.vy *= 0.45;
+              if (playerRef.current.vy < -6.5) playerRef.current.vy *= 0.76;
             }}
             onPointerLeave={() => {
               keysRef.current.jump = false;

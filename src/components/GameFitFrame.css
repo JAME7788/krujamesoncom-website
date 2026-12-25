@@ -30,18 +30,18 @@
 /* แบนเนอร์โฆษณาเกมอื่นในหน้าเกม — ย้ายไปอยู่หน้ารวมเกมแล้ว */
 .game-fit-inner .cg-game-switcher-banner { display: none; }
 
-/* กระดาน/พื้นที่เล่น: ขนาดตามความสูงจอ */
-.game-fit-inner .snake-board { max-width: min(540px, calc(100dvh - 320px)); }
+/* กระดาน/พื้นที่เล่น: ขนาดตามความสูงจอ (ไม่บีบจนปุ่มเริ่มเกมใน overlay ถูกตัด) */
+.game-fit-inner .snake-board { max-width: min(520px, max(320px, calc(100dvh - 310px))); }
 .game-fit-inner .circuit-board-wrap { min-height: 0; }
 .game-fit-inner .circuit-board { max-width: min(100%, calc(100dvh - 250px)); }
 .game-fit-inner .robot-maker-shell { min-height: 0; }
 .game-fit-inner .robot-canvas { min-height: clamp(320px, calc(100dvh - 380px), 500px); }
 .game-fit-inner .pcb-workspace { min-height: 0; }
 .game-fit-inner .pcb-slot-card { min-height: 92px; }
-.game-fit-inner .cg-viewport { max-height: calc(100dvh - 330px); }
+.game-fit-inner .cg-viewport { min-height: 360px; max-height: max(360px, calc(100dvh - 290px)); }
 .game-fit-inner .runner-stage { min-height: 320px; height: clamp(320px, calc(100dvh - 330px), 600px); }
-.game-fit-inner .mouse-arena { height: clamp(300px, calc(100dvh - 420px), 620px); }
-.game-fit-inner .od-canvas-wrap { height: clamp(380px, calc(100dvh - 340px), 820px); }
+.game-fit-inner .mouse-arena { height: clamp(320px, calc(100dvh - 360px), 600px); }
+.game-fit-inner .od-canvas-wrap { min-width: min(100%, 340px); height: clamp(420px, calc(100dvh - 260px), 780px); }
 
 /* แถบคีย์ลัด/คำแนะนำท้ายเกม ซ่อนบนจอเตี้ย (มีอยู่ในหน้าวิธีเล่นแล้ว) */
 @media (max-height: 860px) {
@@ -50,13 +50,24 @@
   .game-fit-inner .od-instructions { display: none; }
 }
 
-/* รอบที่ 2: ปรับเลย์เอาต์เกมที่สูงเกินจอ */
+/* รอบที่ 2: ปรับเลย์เอาต์เกมที่สูงเกินจอ (ป้องกันปุ่มเริ่มใน overlay ถูกตัดบนจอเตี้ย) */
 @media (hover: hover) and (pointer: fine) {
   .game-fit-inner .cg-touch-controls { display: none; }
 }
-.game-fit-inner .snake-board { max-width: min(540px, calc(100dvh - 400px)); }
-.game-fit-inner .cg-viewport { max-height: calc(100dvh - 380px); }
 .game-fit-inner .circuit-board { max-width: min(100%, calc(100dvh - 330px)); margin-inline: auto; width: 100%; }
+
+/* กฎความปลอดภัยกลาง: overlay ของทุกเกมต้องเลื่อนได้และไม่ตัดปุ่มเล่นทิ้ง */
+.game-fit-inner .game-overlay,
+.game-fit-inner .cg-overlay,
+.game-fit-inner .cg-quiz-overlay,
+.game-fit-inner .cr-overlay,
+.game-fit-inner .bc-overlay,
+.game-fit-inner .od-overlay {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  justify-content: safe center;
+  align-items: safe center;
+}
 
 /* จอกว้าง: วางพื้นที่เล่นกับแผงคำสั่งคู่กันแทนการเรียงลงล่าง */
 @media (min-width: 1100px) {
