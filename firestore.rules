@@ -200,7 +200,12 @@ service cloud.firestore {
     // ====== Announcements ======
     match /announcements/{id} {
       allow read: if true;
-      allow write: if isTeacher() && baseWrite(20) && strOk('title', 300) && strOk('body', 5000);
+      allow write: if isTeacher()
+                   && baseWrite(20)
+                   && strOk('title', 300)
+                   && strOk('body', 5000)
+                   && strOk('linkUrl', 1000)
+                   && strOk('linkLabel', 120);
     }
 
     // ====== Calendar Events ======
@@ -524,6 +529,47 @@ service cloud.firestore {
                    && request.resource.data.keyMasks is list
                    && request.resource.data.keyMasks.size() <= 60;
       allow delete: if isTeacher();
+    }
+
+    // ====== แชทรวมห้องเรียนกับครู & ส่งลิงก์/ประกาศเด้งให้ทุกคน ======
+    match /classroomChatRooms/{roomId} {
+      allow read: if true;
+      allow create, update: if isTeacher()
+                   && baseWrite(20)
+                   && strOk('roomId', 40)
+                   && strOk('pinnedMessageId', 100)
+                   && strOk('pinnedText', 300)
+                   && strOk('pinnedLinkUrl', 1000)
+                   && strOk('pinnedLinkLabel', 120)
+                   && strOk('lastMessagePreview', 160)
+                   && strOk('lastSenderName', 160);
+      allow delete: if isTeacher();
+
+      match /messages/{msgId} {
+        allow read: if true;
+        allow create: if baseWrite(14)
+                     && strOk('id', 80)
+                     && strOk('roomId', 40)
+                     && strOk('senderId', 160)
+                     && strOk('senderName', 160)
+                     && strOk('senderClassroom', 20)
+                     && strOk('text', 450)
+                     && strOk('linkUrl', 1000)
+                     && strOk('linkLabel', 120)
+                     && request.resource.data.createdAt is number
+                     && (
+                       isTeacher()
+                       || (
+                         request.resource.data.senderRole != 'teacher'
+                         && !('linkUrl' in request.resource.data)
+                         && (
+                           !exists(/databases/$(database)/documents/classroomChatRooms/$(roomId))
+                           || get(/databases/$(database)/documents/classroomChatRooms/$(roomId)).data.chatLocked != true
+                         )
+                       )
+                     );
+        allow update, delete: if isTeacher();
+      }
     }
 
     // Default deny for any other path

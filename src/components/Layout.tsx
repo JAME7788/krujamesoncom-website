@@ -18,6 +18,7 @@ import './Layout.css';
 // Lazy-load องค์ประกอบหนักที่ยังไม่จำเป็นตอนเปิดหน้าแรก (ลด initial JS สำหรับเน็ตโรงเรียน)
 const AchievementsBadge = React.lazy(() => import('./AchievementsBadge'));
 const AITutor = React.lazy(() => import('./AITutor'));
+const ClassroomChatWidget = React.lazy(() => import('./ClassroomChatWidget'));
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -343,9 +344,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
       <main id="portal-main" tabIndex={-1}>{children}</main>
 
-      {/* Floating AI Tutor (เฉพาะ login แล้ว — lazy-load ไม่ถ่วงหน้าแรก) */}
+      {/* Floating AI Tutor & แชทรวมกับครู / ส่งลิงก์ให้ทุกคน (เฉพาะ login แล้ว — lazy-load ไม่ถ่วงหน้าแรก) */}
       {user && !isImmersive && (
         <Suspense fallback={null}>
+          <ClassroomChatWidget />
           <AITutor />
         </Suspense>
       )}

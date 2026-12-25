@@ -1,0 +1,686 @@
+/* Floating trigger: อยู่เหนือปุ่ม AI Tutor (bottom: 24px) ไม่ชนกันทุกขนาดจอ */
+.ccw-trigger {
+  position: fixed;
+  bottom: 92px;
+  right: 24px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0f766e, #0284c7);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  z-index: 998;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.36);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ccw-trigger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(2, 132, 199, 0.48);
+}
+
+.ccw-unread-dot {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28);
+}
+
+/* แถบแจ้งเตือนสด "ครูส่งให้ทุกคน" (Live Broadcast Toast) */
+.ccw-broadcast-toast {
+  position: fixed;
+  top: 82px;
+  right: 18px;
+  width: min(420px, calc(100vw - 28px));
+  z-index: 1200;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0f172a, #134e4a);
+  color: #f8fafc;
+  border: 2px solid #2dd4bf;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.36);
+}
+
+.ccw-broadcast-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(45, 212, 191, 0.2);
+  color: #5eead4;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ccw-broadcast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ccw-broadcast-kicker {
+  display: flex;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: #99f6e4;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.ccw-broadcast-body strong {
+  display: block;
+  font-size: 0.96rem;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.ccw-broadcast-body p {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.ccw-broadcast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.ccw-broadcast-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #111827;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.ccw-broadcast-open-chat,
+.ccw-broadcast-stop {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ccw-broadcast-open-chat {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.ccw-broadcast-stop {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.ccw-broadcast-close {
+  background: transparent;
+  border: 0;
+  color: #cbd5e1;
+  cursor: pointer;
+  padding: 2px;
+}
+
+/* Chat Overlay & Drawer */
+.ccw-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 10001;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 14px;
+}
+
+.ccw-drawer {
+  width: min(440px, 100%);
+  height: min(82dvh, 690px);
+  border-radius: 20px;
+  background: #ffffff;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+  border: 1px solid #cbd5e1;
+}
+
+.ccw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  background: linear-gradient(135deg, #0f766e, #0369a1);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.ccw-head-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ccw-head-title strong {
+  display: block;
+  font-size: 0.96rem;
+}
+
+.ccw-head-title small {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.9;
+}
+
+.ccw-head-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.ccw-head-actions button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.ccw-head-actions button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.ccw-room-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.ccw-room-select {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.ccw-room-pills,
+.ccw-mode-switch {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ccw-room-pills button,
+.ccw-mode-switch button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ccw-room-pills button.active,
+.ccw-mode-switch button.active {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.ccw-pinned-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+  color: #78350f;
+  font-size: 0.82rem;
+}
+
+.ccw-pin-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #d97706;
+}
+
+.ccw-pinned-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ccw-pinned-link {
+  color: #b45309;
+  font-weight: 800;
+  text-decoration: underline;
+  width: fit-content;
+}
+
+.ccw-unpin-btn {
+  background: transparent;
+  border: 0;
+  color: #92400e;
+  cursor: pointer;
+}
+
+/* Messages list */
+.ccw-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f1f5f9;
+}
+
+.ccw-empty {
+  margin: auto;
+  text-align: center;
+  padding: 24px 16px;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ccw-empty strong {
+  color: #334155;
+}
+
+.ccw-empty p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.ccw-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 90%;
+}
+
+.ccw-msg.is-mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.ccw-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+
+.ccw-sender {
+  font-weight: 700;
+  color: #334155;
+}
+
+.ccw-msg.is-teacher .ccw-sender {
+  color: #b45309;
+}
+
+.ccw-mod-btns {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ccw-mod-btns button {
+  background: transparent;
+  border: 0;
+  color: #64748b;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.ccw-mod-btns button:hover {
+  color: #dc2626;
+}
+
+.ccw-bubble {
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  word-break: break-word;
+  white-space: pre-line;
+}
+
+.ccw-msg.is-mine .ccw-bubble {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.ccw-msg.is-teacher .ccw-bubble {
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1.5px solid #f59e0b;
+  color: #1f2937;
+}
+
+.ccw-inline-link {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.ccw-link-card {
+  margin-top: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.ccw-link-card:hover {
+  filter: brightness(1.08);
+}
+
+/* Composer */
+.ccw-composer {
+  padding: 10px 12px;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ccw-attach-box {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+}
+
+.ccw-attach-box select,
+.ccw-attach-box input {
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-family: inherit;
+  font-size: 0.83rem;
+}
+
+.ccw-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ccw-input-row input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.ccw-attach-btn,
+.ccw-send-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ccw-attach-btn {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.ccw-attach-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.ccw-send-btn {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.ccw-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ccw-locked-notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.ccw-error {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Teacher Broadcast Form */
+.ccw-broadcast-form {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8fafc;
+}
+
+.ccw-bf-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #ecfeff;
+  border: 1px solid #67e8f9;
+  color: #155e75;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.ccw-broadcast-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.ccw-broadcast-form input,
+.ccw-broadcast-form select,
+.ccw-broadcast-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.86rem;
+}
+
+.ccw-bf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ccw-bf-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  border: 0;
+  background: linear-gradient(135deg, #0f766e, #0284c7);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ccw-bf-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Dark Mode parity */
+[data-theme='dark'] .ccw-drawer {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+[data-theme='dark'] .ccw-room-bar,
+[data-theme='dark'] .ccw-composer,
+[data-theme='dark'] .ccw-broadcast-form {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme='dark'] .ccw-messages {
+  background: #0b1220;
+}
+
+[data-theme='dark'] .ccw-bubble {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .ccw-msg.is-teacher .ccw-bubble {
+  background: #292011;
+  border-color: #f59e0b;
+  color: #fef3c7;
+}
+
+[data-theme='dark'] .ccw-sender {
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .ccw-room-select,
+[data-theme='dark'] .ccw-room-pills button,
+[data-theme='dark'] .ccw-mode-switch button,
+[data-theme='dark'] .ccw-input-row input,
+[data-theme='dark'] .ccw-broadcast-form input,
+[data-theme='dark'] .ccw-broadcast-form select,
+[data-theme='dark'] .ccw-broadcast-form textarea,
+[data-theme='dark'] .ccw-attach-box select,
+[data-theme='dark'] .ccw-attach-box input {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+[data-theme='dark'] .ccw-broadcast-form label {
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .ccw-attach-box {
+  background: #0c2336;
+  border-color: #0369a1;
+}
+
+@media (max-width: 600px) {
+  .ccw-trigger {
+    right: 16px;
+    bottom: 86px;
+    padding: 0 12px;
+    height: 44px;
+    font-size: 0.8rem;
+  }
+  .ccw-broadcast-toast {
+    top: 74px;
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
+  .ccw-overlay {
+    padding: 8px;
+  }
+  .ccw-drawer {
+    height: min(86dvh, 660px);
+  }
+}

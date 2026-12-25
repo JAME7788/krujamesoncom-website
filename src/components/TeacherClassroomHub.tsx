@@ -13,6 +13,7 @@ import {
   Gamepad2,
   Loader2,
   LockOpen,
+  Megaphone,
   Play,
   Presentation,
   Printer,
@@ -40,6 +41,7 @@ import {
   type TeachingSession,
   type TeachingSessionStatus,
 } from '../services/teachingSessionService';
+import { openClassroomChatPanel } from '../services/classroomChatService';
 import {
   fetchAttendance,
   markAllPresent,
@@ -764,9 +766,21 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
           <h2><Presentation size={24} /> คาบเรียนวันนี้</h2>
           <p>เช็กชื่อ เปิดบทเรียน สอน เก็บหลักฐาน K/P/A และบันทึกหลังสอนในหน้าจอเดียว</p>
         </div>
-        <button type="button" className="icon-button" title="รีเฟรชข้อมูล" onClick={() => void loadClassroomData()}>
-          <RefreshCw size={18} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            className="icon-button"
+            style={{ width: 'auto', padding: '0 12px', gap: 6, fontSize: '0.85rem', fontWeight: 700 }}
+            title={`ส่งลิงก์/ประกาศเด้งขึ้นจอห้อง ${classroom} หรือเปิดแชทรวม`}
+            onClick={() => openClassroomChatPanel({ roomId: classroom, mode: 'broadcast' })}
+          >
+            <Megaphone size={16} />
+            <span>ส่งลิงก์/แชท {classroom}</span>
+          </button>
+          <button type="button" className="icon-button" title="รีเฟรชข้อมูล" onClick={() => void loadClassroomData()}>
+            <RefreshCw size={18} />
+          </button>
+        </div>
       </header>
 
       <section className="teacher-classroom-toolbar">
