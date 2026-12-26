@@ -696,3 +696,210 @@ html[data-theme="dark"] .home-page .btn-secondary {
   color: #e2e8f0;
   border-color: rgba(255, 255, 255, 0.14);
 }
+
+/* ================= Kid Home Workspace (ป.1–ป.5 · 1-Click Friendly) ================= */
+.kid-home-hero {
+  background: linear-gradient(180deg, #fffbeb 0%, #f0f9ff 100%);
+  border: 2px solid #fde68a;
+  border-radius: 26px;
+  padding: 2rem;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+}
+
+.kid-home-greet {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.kid-home-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #1c1917;
+  font-weight: 900;
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+}
+
+.kid-home-greet h1 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.kid-home-greet p {
+  margin: 0;
+  font-size: 1.08rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.kid-home-big-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.kid-big-card {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 1.75rem 1.5rem;
+  border-radius: 22px;
+  text-decoration: none;
+  color: #ffffff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kid-big-card:hover {
+  transform: translateY(-4px);
+}
+
+.kid-big-learn {
+  background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+  border: 3px solid #93c5fd;
+  box-shadow: 0 8px 0 #1e40af, 0 18px 34px rgba(37, 99, 235, 0.28);
+}
+
+.kid-big-games {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  border: 3px solid #fde68a;
+  box-shadow: 0 8px 0 #b45309, 0 18px 34px rgba(234, 88, 12, 0.28);
+}
+
+.kid-big-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  flex-shrink: 0;
+}
+
+.kid-big-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.kid-big-tag {
+  font-size: 0.85rem;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+.kid-big-body strong {
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.kid-big-body small {
+  font-size: 0.95rem;
+  opacity: 0.95;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kid-big-arrow {
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.kid-home-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kid-sub-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  box-shadow: 0 4px 0 #cbd5e1;
+  text-decoration: none;
+  color: #0f172a;
+  transition: transform 0.14s, border-color 0.14s;
+}
+
+.kid-sub-card:hover {
+  transform: translateY(-2px);
+  border-color: #3b82f6;
+}
+
+.kid-sub-card.kid-sub-warn {
+  border-color: #fbbf24;
+  background: #fffbeb;
+  box-shadow: 0 4px 0 #fcd34d;
+}
+
+.kid-sub-card.kid-sub-ok {
+  border-color: #6ee7b7;
+  background: #ecfdf5;
+  box-shadow: 0 4px 0 #34d399;
+}
+
+.kid-sub-emoji {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.kid-sub-card strong {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.kid-sub-card small {
+  display: block;
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .kid-home-hero {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  border-color: rgba(250, 204, 21, 0.35);
+}
+html[data-theme="dark"] .kid-home-greet h1 { color: #f8fafc; }
+html[data-theme="dark"] .kid-home-greet p { color: #cbd5e1; }
+html[data-theme="dark"] .kid-sub-card {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 4px 0 #020617;
+}
+html[data-theme="dark"] .kid-sub-card strong { color: #f8fafc; }
+html[data-theme="dark"] .kid-sub-card small { color: #cbd5e1; }
+
+@media (max-width: 780px) {
+  .kid-home-hero { padding: 1.25rem; }
+  .kid-home-big-grid,
+  .kid-home-sub-grid {
+    grid-template-columns: 1fr;
+  }
+  .kid-big-card {
+    padding: 1.35rem 1.2rem;
+  }
+  .kid-big-icon {
+    width: 58px;
+    height: 58px;
+    font-size: 2rem;
+  }
+}

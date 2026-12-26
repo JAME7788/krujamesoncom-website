@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Megaphone, X, Pin, ExternalLink, ArrowRight, Link2 } from 'lucide-react';
+import { Megaphone, X, Pin, ExternalLink, ArrowRight, Link2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
   getActiveAnnouncements,
@@ -11,30 +11,27 @@ import {
   subscribeAnnouncements,
 } from '../services/announcementService';
 import type { Announcement } from '../services/announcementService';
+import './AnnouncementBanner.css';
 
-const typeStyles = {
-  info:        { bg: 'linear-gradient(135deg,#dbeafe,#e0e7ff)', border: '#2563eb', btnBg: '#2563eb', emoji: 'ℹ️' },
-  warn:        { bg: 'linear-gradient(135deg,#fef3c7,#fde68a)', border: '#d97706', btnBg: '#d97706', emoji: '⚠️' },
-  urgent:      { bg: 'linear-gradient(135deg,#fee2e2,#fecaca)', border: '#dc2626', btnBg: '#dc2626', emoji: '🚨' },
-  celebration: { bg: 'linear-gradient(135deg,#dcfce7,#bbf7d0)', border: '#16a34a', btnBg: '#16a34a', emoji: '🎉' },
+interface AnnouncementBannerProps {
+  /** แสดงเฉพาะใบล่าสุด 1 ใบก่อน แล้วมีปุ่มกางดูเพิ่ม (กันประกาศดัน Hero ตกพับจอ) */
+  compact?: boolean;
+}
+
+const typeEmojis: Record<Announcement['type'], string> = {
+  info: 'ℹ️',
+  warn: '⚠️',
+  urgent: '🚨',
+  celebration: '🎉',
 };
 
-const renderBodyWithLinks = (text: string, accentColor: string) => {
+const renderBodyWithLinks = (text: string) => {
   const segments = parseTextWithLinks(text);
   return segments.map((seg, idx) => {
     if (seg.type === 'link' && seg.href) {
       if (seg.isInternal) {
         return (
-          <Link
-            key={idx}
-            to={seg.href}
-            style={{
-              color: accentColor,
-              fontWeight: 700,
-              textDecoration: 'underline',
-              wordBreak: 'break-all',
-            }}
-          >
+          <Link key={idx} to={seg.href} className="ann-inline-link">
             {seg.value}
           </Link>
         );
@@ -45,12 +42,7 @@ const renderBodyWithLinks = (text: string, accentColor: string) => {
           href={seg.href}
           target="_blank"
           rel="noopener noreferrer"
-          style={{
-            color: accentColor,
-            fontWeight: 700,
-            textDecoration: 'underline',
-            wordBreak: 'break-all',
-          }}
+          className="ann-inline-link"
         >
           {seg.value}
         </a>
@@ -60,9 +52,10 @@ const renderBodyWithLinks = (text: string, accentColor: string) => {
   });
 };
 
-const AnnouncementBanner: React.FC = () => {
+const AnnouncementBanner: React.FC<AnnouncementBannerProps> = ({ compact = false }) => {
   const { user } = useAuth();
   const [items, setItems] = useState<Announcement[]>(() => getActiveAnnouncements(user?.classroom));
+  const [expanded, setExpanded] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('kj_dismissed_ann') || '[]'); } catch { return []; }
   });
@@ -87,75 +80,42 @@ const AnnouncementBanner: React.FC = () => {
   const visible = items.filter((a) => a.pinned || !dismissed.includes(a.id));
   if (visible.length === 0) return null;
 
+  const displayed = compact && !expanded ? visible.slice(0, 1) : visible;
+  const hiddenCount = visible.length - displayed.length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: '1.5rem' }}>
+    <div className="ann-stack">
       <AnimatePresence>
-        {visible.map((a) => {
-          const s = typeStyles[a.type] || typeStyles.info;
+        {displayed.map((a) => {
+          const variant = a.type in typeEmojis ? a.type : 'info';
           const safeLink = normalizeSafeUrl(a.linkUrl);
           const internal = isInternalAppUrl(safeLink);
           return (
             <motion.div
               key={a.id}
-              initial={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, x: -50 }}
-              style={{
-                background: s.bg,
-                borderLeft: `4px solid ${s.border}`,
-                borderRadius: 14,
-                padding: '0.9rem 1.15rem',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 12,
-                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)',
-              }}
+              exit={{ opacity: 0, x: -30 }}
+              className={`ann-card ann-${variant}`}
             >
-              <span style={{ fontSize: '1.5rem', flexShrink: 0 }}>{a.emoji || s.emoji}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <strong style={{ color: s.border, fontSize: '0.98rem' }}>{a.title}</strong>
-                  {a.pinned && <Pin size={14} style={{ color: s.border }} />}
+              <span className="ann-emoji" aria-hidden="true">{a.emoji || typeEmojis[variant]}</span>
+              <div className="ann-content">
+                <div className="ann-head">
+                  <strong className="ann-title">{a.title}</strong>
+                  {a.pinned && <Pin size={14} className="ann-pin" aria-label="ปักหมุด" />}
                   {safeLink && (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 3,
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        padding: '1px 7px',
-                        borderRadius: 999,
-                        background: 'rgba(255,255,255,0.75)',
-                        color: s.border,
-                      }}
-                    >
+                    <span className="ann-link-pill">
                       <Link2 size={11} /> มีลิงก์แนบ
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '0.9rem', marginTop: 4, color: '#1f2937', whiteSpace: 'pre-line', lineHeight: 1.5 }}>
-                  {renderBodyWithLinks(a.body, s.border)}
+                <div className="ann-body">
+                  {renderBodyWithLinks(a.body)}
                 </div>
                 {safeLink && (
-                  <div style={{ marginTop: 8 }}>
+                  <div className="ann-cta-wrap">
                     {internal ? (
-                      <Link
-                        to={safeLink}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '6px 14px',
-                          borderRadius: 999,
-                          background: s.btnBg,
-                          color: '#ffffff',
-                          fontWeight: 700,
-                          fontSize: '0.84rem',
-                          textDecoration: 'none',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.14)',
-                        }}
-                      >
+                      <Link to={safeLink} className="ann-cta-btn">
                         <span>{a.linkLabel || 'เปิดดูเลย'}</span>
                         <ArrowRight size={14} />
                       </Link>
@@ -164,19 +124,7 @@ const AnnouncementBanner: React.FC = () => {
                         href={safeLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '6px 14px',
-                          borderRadius: 999,
-                          background: s.btnBg,
-                          color: '#ffffff',
-                          fontWeight: 700,
-                          fontSize: '0.84rem',
-                          textDecoration: 'none',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.14)',
-                        }}
+                        className="ann-cta-btn"
                       >
                         <span>{a.linkLabel || 'เปิดลิงก์ที่แนบ'}</span>
                         <ExternalLink size={14} />
@@ -184,18 +132,16 @@ const AnnouncementBanner: React.FC = () => {
                     )}
                   </div>
                 )}
-                <small style={{ color: '#4b5563', fontSize: '0.75rem', display: 'block', marginTop: 6 }}>
+                <small className="ann-meta">
                   📅 {new Date(a.createdAt).toLocaleDateString('th-TH')}
                   {a.classroom ? ` • สำหรับห้อง ${a.classroom}` : ' • สำหรับทุกห้อง'}
                 </small>
               </div>
               {!a.pinned && (
                 <button
+                  type="button"
                   onClick={() => dismiss(a.id)}
-                  style={{
-                    background: 'transparent', border: 0, cursor: 'pointer',
-                    color: '#6b7280', padding: 2,
-                  }}
+                  className="ann-dismiss-btn"
                   title="ปิดการแจ้งเตือน"
                   aria-label="ปิดการแจ้งเตือน"
                 >
@@ -206,6 +152,25 @@ const AnnouncementBanner: React.FC = () => {
           );
         })}
       </AnimatePresence>
+
+      {compact && visible.length > 1 && (
+        <button
+          type="button"
+          className="ann-expand-btn"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+        >
+          {expanded ? (
+            <>
+              <ChevronUp size={15} /> ซ่อนประกาศเก่า
+            </>
+          ) : (
+            <>
+              <ChevronDown size={15} /> ดูประกาศอื่นอีก {hiddenCount} เรื่อง
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
 };

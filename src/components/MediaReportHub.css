@@ -583,26 +583,36 @@
 }
 
 /* =========================================================
-   PRINT MEDIA RULES — PERFECT A4 EXPORT
+   PRINT MEDIA RULES — A4 OFFICIAL BLACK & WHITE EXPORT
+   (ย้าย @page เข้า @media print เพื่อไม่ให้รั่วไปทับหน้าอื่นใน SPA)
    ========================================================= */
 
-@page {
-  size: A4 portrait;
-  margin: 8mm 12mm;
-}
-
 @media print {
-  /* Hide all surrounding app chrome */
+  @page {
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
+  }
+
   body, html {
     background: #ffffff !important;
+    color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Hide navigation, sidebar, dashboard elements */
+  /* Hide navigation, sidebar, dashboard elements, and floating widgets */
+  .navbar,
+  .footer,
+  .footer-top-gradient,
+  .ai-tutor-trigger,
+  .ai-overlay,
+  .ccw-trigger,
+  .ccw-broadcast-toast,
+  .ccw-overlay,
   .admin-sidebar,
+  .admin2-sidebar,
   .admin-header,
   .admin-tabs-nav,
   .admin-top-bar,
@@ -618,7 +628,7 @@
   .a4-print-overlay {
     position: static !important;
     inset: auto !important;
-    background: transparent !important;
+    background: #ffffff !important;
     backdrop-filter: none !important;
     display: block !important;
     overflow: visible !important;
@@ -632,12 +642,17 @@
 
   .a4-sheet {
     width: 100% !important;
-    max-width: 210mm !important;
-    min-height: 275mm !important;
-    margin: 0 auto !important;
-    padding: 10mm 15mm !important;
+    max-width: none !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     box-shadow: none !important;
     border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
+    font-size: 16pt !important;
+    line-height: 1.4 !important;
     page-break-after: always !important;
     break-after: page !important;
     page-break-inside: avoid !important;
@@ -645,13 +660,29 @@
     box-sizing: border-box !important;
   }
 
+  .a4-sheet * {
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
+  }
+
   .a4-sheet:last-child {
     page-break-after: auto !important;
     break-after: auto !important;
   }
 
+  .a4-dotted-line {
+    border-bottom: 1px dotted #000000 !important;
+  }
+
   .a4-photo-box {
     box-shadow: none !important;
-    border: 1px solid #9ca3af !important;
+    border: 1px solid #000000 !important;
+  }
+
+  .a4-signature-block {
+    display: flex !important;
+    justify-content: flex-end !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }

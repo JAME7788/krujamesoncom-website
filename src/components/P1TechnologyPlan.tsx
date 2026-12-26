@@ -15,6 +15,14 @@ import {
 } from '../data/p1TechnologyPlan';
 import type { KpaDomain, P1LessonPlan } from '../data/p1TechnologyPlan';
 import {
+  COURSE_TEACHER_NAME,
+  COURSE_TEACHER_POSITION,
+  OFFICIAL_DATE_DOTS,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
+import {
   fetchLessonRecords,
   findLessonRecordForPlan,
   lessonRecordPercent,
@@ -589,6 +597,20 @@ const PlanDetail = ({ plan, allowRecord = false }: { plan: P1LessonPlan; allowRe
         <p><strong>สิ่งที่ทำได้ดี:</strong> ........................................................................................................................................</p>
         <p><strong>ปัญหา/สาเหตุ:</strong> ..........................................................................................................................................</p>
         <p><strong>การปรับครั้งถัดไป:</strong> .....................................................................................................................................</p>
+        <div className="official-sig-grid">
+          <div className="official-sig-item">
+            <div className="sig-line">ลงชื่อ..................................................ครูผู้สอน</div>
+            <div className="sig-name">({COURSE_TEACHER_NAME})</div>
+            <div className="sig-pos">ตำแหน่ง {COURSE_TEACHER_POSITION} {SCHOOL_NAME}</div>
+            <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+          </div>
+          <div className="official-sig-item">
+            <div className="sig-line">ลงชื่อ..................................................ผู้รับรอง</div>
+            <div className="sig-name">({SCHOOL_DIRECTOR_NAME})</div>
+            <div className="sig-pos">{SCHOOL_DIRECTOR_TITLE}</div>
+            <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+          </div>
+        </div>
       </section>
     )}
   </article>

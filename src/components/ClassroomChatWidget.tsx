@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { appConfirm } from '../services/appDialogService';
 import { isAdminPortalUser, isExternalVisitor } from '../services/userAccessService';
 import { isInternalAppUrl, normalizeSafeUrl, parseTextWithLinks } from '../services/announcementService';
 import { allClassrooms2569 } from '../data/students2569';
@@ -116,6 +117,16 @@ const ClassroomChatWidget: React.FC = () => {
   const defaultRoomId = isTeacher ? GLOBAL_CHAT_ROOM_ID : studentRoomId;
 
   const [open, setOpen] = useState(false);
+
+  // กด Escape ปิดหน้าต่างแชท
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [mountNow] = useState(() => Date.now());
   const activeRoom = selectedRoom && (isTeacher || selectedRoom === GLOBAL_CHAT_ROOM_ID || selectedRoom === studentRoomId)
@@ -180,7 +191,8 @@ const ClassroomChatWidget: React.FC = () => {
 
   useEffect(() => {
     if (open) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      messagesEndRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     }
   }, [messages.length, open]);
 
@@ -419,6 +431,7 @@ const ClassroomChatWidget: React.FC = () => {
           <section
             className="ccw-drawer"
             role="dialog"
+            aria-modal="true"
             aria-label="แชทรวมห้องเรียนกับครูเจมส์"
             onClick={(e) => e.stopPropagation()}
           >
@@ -522,6 +535,7 @@ const ClassroomChatWidget: React.FC = () => {
                     className="ccw-unpin-btn"
                     onClick={() => void pinChatMessage(activeRoom, null)}
                     title="ยกเลิกปักหมุด"
+                    aria-label="ยกเลิกปักหมุด"
                   >
                     <X size={13} />
                   </button>
@@ -646,16 +660,21 @@ const ClassroomChatWidget: React.FC = () => {
                                 <button
                                   type="button"
                                   title="ปักหมุดข้อความนี้"
+                                  aria-label="ปักหมุดข้อความนี้"
                                   onClick={() => void pinChatMessage(activeRoom, msg)}
                                 >
-                                  <Pin size={12} />
+                                  <Pin size={13} />
                                 </button>
                                 <button
                                   type="button"
                                   title="ลบข้อความนี้"
-                                  onClick={() => void deleteChatMessage(activeRoom, msg.id)}
+                                  aria-label="ลบข้อความนี้"
+                                  onClick={async () => {
+                                    if (!await appConfirm('ลบข้อความนี้ออกจากแชทห้องเรียน?')) return;
+                                    await deleteChatMessage(activeRoom, msg.id);
+                                  }}
                                 >
-                                  <Trash2 size={12} />
+                                  <Trash2 size={13} />
                                 </button>
                               </span>
                             )}
@@ -742,10 +761,17 @@ const ClassroomChatWidget: React.FC = () => {
                         value={textInput}
                         onChange={(e) => setTextInput(e.target.value)}
                         placeholder={isTeacher ? 'พิมพ์ข้อความถึงนักเรียน...' : 'พิมพ์คำถามถึงครูเจมส์...'}
+                        aria-label={isTeacher ? 'พิมพ์ข้อความถึงนักเรียน' : 'พิมพ์คำถามถึงครูเจมส์'}
                         maxLength={MAX_CHAT_MESSAGE_LENGTH}
                         disabled={sending}
                       />
-                      <button type="submit" className="ccw-send-btn" disabled={sending || (!textInput.trim() && !linkUrlInput.trim())}>
+                      <button
+                        type="submit"
+                        className="ccw-send-btn"
+                        aria-label="ส่งข้อความ"
+                        title="ส่งข้อความ"
+                        disabled={sending || (!textInput.trim() && !linkUrlInput.trim())}
+                      >
                         <Send size={17} />
                       </button>
                     </div>

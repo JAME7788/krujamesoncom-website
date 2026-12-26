@@ -1,39 +1,22 @@
-.games-hub {
-  --hub-ink: #102a24;
-  --hub-forest: #073a30;
-  --hub-forest-dark: #041f1a;
-  --hub-gold: #f8c84b;
-  --hub-gold-dark: #8b5717;
-  --hub-cyan: #27c2d3;
-  --hub-paper: #fffdf4;
-  position: relative;
-  isolation: isolate;
-  max-width: 1480px;
+/* Poki-Style Visual Arcade Wall — เปิดหน้ามาเจอภาพเกมเต็มจอ คลิกเล่นเลยไม่ต้องผ่านด่านภารกิจ */
+
+.poki-hub {
   min-height: 100vh;
-  padding-top: 6rem;
-  color: var(--hub-ink);
+  padding: 5.2rem 0 3.5rem;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(6, 182, 212, 0.16), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(244, 63, 94, 0.14), transparent 34%),
+    linear-gradient(180deg, #091326 0%, #0b1730 55%, #081022 100%);
+  color: #f8fafc;
 }
 
-.games-hub::before,
-.games-hub::after {
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  content: '';
-  pointer-events: none;
+.poki-container {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
 }
 
-.games-hub::before {
-  background: #071d18 url('/media/games/pixel-world/pixel-learning-world.webp') center top / cover no-repeat;
-  image-rendering: pixelated;
-}
-
-.games-hub::after {
-  z-index: -1;
-  background: linear-gradient(180deg, rgb(2 18 15 / 42%), rgb(3 21 18 / 82%));
-}
-
-.games-hub .sr-only {
+.poki-hub .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -42,1011 +25,584 @@
   white-space: nowrap;
 }
 
-/* Featured game */
-.games-hero {
-  position: relative;
+/* Top Arcade Bar */
+.poki-topbar {
   display: flex;
-  align-items: flex-end;
-  min-height: 360px;
-  overflow: hidden;
-  border: 4px solid #f9d86a;
-  border-radius: 6px;
-  background: var(--hub-forest-dark);
-  box-shadow: 0 0 0 4px #3b2410, 0 12px 0 #04140f, 0 24px 50px rgb(0 0 0 / 36%);
-}
-
-.games-hero::after {
-  position: absolute;
-  inset: 12px;
-  z-index: 2;
-  border: 1px solid rgb(255 255 255 / 25%);
-  content: '';
-  pointer-events: none;
-}
-
-.games-hero-image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 48%;
-  image-rendering: auto;
-  transition: transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.games-hero:hover .games-hero-image {
-  transform: scale(1.025);
-}
-
-.games-hero-shade {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background:
-    linear-gradient(90deg, rgb(2 25 22 / 94%) 0%, rgb(3 31 27 / 78%) 42%, rgb(3 27 23 / 18%) 76%),
-    linear-gradient(0deg, rgb(1 18 15 / 75%) 0%, transparent 58%);
-}
-
-.games-hero-content {
-  position: relative;
-  z-index: 3;
-  width: min(660px, 70%);
-  padding: clamp(2rem, 4vw, 3.5rem);
-  color: #fff;
-}
-
-.games-hero-kicker,
-.games-section-kicker {
-  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: #ffe999;
-  font-size: 0.875rem;
-  font-weight: 800;
-}
-
-.games-hero h1 {
-  margin: 0.45rem 0 0.6rem;
-  color: #fff8d6;
-  font-size: clamp(2.3rem, 5vw, 4.4rem);
-  line-height: 1.04;
-  letter-spacing: 0;
-  text-shadow: 0 4px 0 #6f3117, 4px 4px 0 #05261f;
-}
-
-.games-hero-content > p {
-  max-width: 610px;
-  margin: 0;
-  color: #e7f6f0;
-  font-size: 1rem;
-  line-height: 1.7;
-}
-
-.games-hero-meta {
-  display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 1rem;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  backdrop-filter: blur(12px);
 }
 
-.games-hero-meta span {
-  display: inline-flex;
+.poki-brand {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid rgb(255 255 255 / 30%);
-  border-radius: 4px;
-  background: rgb(3 32 27 / 72%);
-  color: #fff;
-  font-size: 0.875rem;
-  font-weight: 700;
-  backdrop-filter: blur(8px);
+  gap: 10px;
 }
 
-.games-featured-play {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 46px;
-  margin-top: 1.15rem;
-  padding: 0 20px;
-  border: 2px solid #4b2b10;
-  border-radius: 5px;
-  background: var(--hub-gold);
-  box-shadow: 0 4px 0 #744714, 0 9px 20px rgb(0 0 0 / 28%);
-  color: #1c2c24;
-  font-weight: 900;
-}
-
-.games-featured-play:hover {
-  transform: translateY(-2px);
-  background: #ffdc6f;
-  box-shadow: 0 6px 0 #744714, 0 12px 24px rgb(0 0 0 / 34%);
-}
-
-.games-sound-toggle {
-  position: absolute;
-  top: 22px;
-  right: 22px;
-  z-index: 4;
+.poki-brand-icon {
   display: grid;
+  place-items: center;
   width: 42px;
   height: 42px;
-  place-items: center;
-  border: 2px solid rgb(255 255 255 / 65%);
-  border-radius: 5px;
-  background: rgb(4 34 29 / 82%);
-  box-shadow: 0 4px 0 rgb(0 0 0 / 40%);
-  color: #fff7cf;
-}
-
-.games-sound-toggle:hover {
-  background: #0b5948;
-  transform: translateY(-1px);
-}
-
-/* Shared section layout */
-.games-library,
-.external-games {
-  margin-top: 3.25rem;
-}
-
-.games-section-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
-  margin-bottom: 1rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #06b6d4, #2563eb);
   color: #fff;
+  box-shadow: 0 6px 16px rgba(6, 182, 212, 0.35);
 }
 
-.games-section-kicker {
-  color: #74e8d8;
-}
-
-.games-section-heading h2 {
-  margin: 0.2rem 0 0;
-  color: #fff9df;
-  font-size: clamp(1.55rem, 3vw, 2.15rem);
-  line-height: 1.2;
-  letter-spacing: 0;
-  text-shadow: 0 2px 0 #173e33;
-}
-
-.games-result-count {
-  flex: 0 0 auto;
-  padding: 6px 11px;
-  border: 1px solid rgb(255 255 255 / 26%);
-  border-radius: 4px;
-  background: rgb(4 35 29 / 78%);
-  color: #ffe68c;
-  font-size: 0.875rem;
-  font-weight: 800;
-}
-
-/* Search and filters */
-.games-toolbar {
-  display: grid;
-  grid-template-columns: minmax(260px, 1fr) auto;
-  gap: 12px;
-  margin-bottom: 1.5rem;
-  padding: 12px;
-  border: 2px solid #c99837;
-  border-radius: 6px;
-  background: rgb(6 39 32 / 91%);
-  box-shadow: 0 5px 0 #031813;
-}
-
-.games-search {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 2px solid #315d4e;
-  border-radius: 5px;
-  background: #fffdf4;
-  color: #477064;
-}
-
-.games-search:focus-within {
-  border-color: var(--hub-cyan);
-  box-shadow: 0 0 0 3px rgb(39 194 211 / 20%);
-}
-
-.games-search input {
-  min-width: 0;
-  flex: 1;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--hub-ink);
-  font: inherit;
-  font-size: 0.9rem;
-}
-
-.games-search input::placeholder {
-  color: #7c8c84;
-}
-
-.games-search button {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: 4px;
-  background: #edf3ef;
-  color: #546c63;
-}
-
-.games-grade-filter,
-.external-grade-filter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.games-grade-filter::-webkit-scrollbar,
-.external-grade-filter::-webkit-scrollbar {
-  display: none;
-}
-
-.games-grade-filter button,
-.external-grade-filter button {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 4px;
-  background: #153f35;
-  color: #d9eee6;
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.games-grade-filter button:hover,
-.external-grade-filter button:hover {
-  border-color: #f7cf5b;
-  color: #fff;
-}
-
-.games-grade-filter button.active,
-.external-grade-filter button.active {
-  border-color: #4e2e0f;
-  background: var(--hub-gold);
-  box-shadow: inset 0 -3px 0 #d28c25;
-  color: #1d3028;
-}
-
-/* Game cards */
-.games-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
-  gap: 1.25rem;
-}
-
-.games-grid > div {
-  min-width: 0;
-  height: 100%;
-}
-
-.game-card-big {
-  position: relative;
-  display: flex;
-  height: 100%;
-  min-height: 282px;
-  flex-direction: column;
-  gap: 0.85rem;
-  overflow: hidden;
-  padding: 1.15rem;
-  border: 3px solid #d8b456;
-  border-top: 7px solid var(--game-accent, #0f766e);
-  border-radius: 6px;
-  background: var(--hub-paper);
-  box-shadow: 0 0 0 3px #183c31, 0 8px 0 #061b16, 0 15px 28px rgb(0 0 0 / 25%);
-  color: inherit;
-  text-decoration: none;
-  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-}
-
-.game-card-big::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 58px;
-  height: 58px;
-  background: linear-gradient(135deg, transparent 49%, color-mix(in srgb, var(--game-accent, #0f766e) 16%, transparent) 50%);
-  content: '';
-  pointer-events: none;
-}
-
-.game-card-big:hover {
-  z-index: 2;
-  transform: translateY(-5px);
-  border-color: #f2cc64;
-  box-shadow: 0 0 0 3px #f4ca57, 0 12px 0 #061b16, 0 22px 34px rgb(0 0 0 / 34%);
-}
-
-.game-card-big:focus-visible {
-  outline: 4px solid #5eead4;
-  outline-offset: 5px;
-}
-
-.gc-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.gc-emoji {
-  display: grid;
-  width: 64px;
-  height: 64px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 2px solid #244f41;
-  border-radius: 5px;
-  box-shadow: 4px 4px 0 #c89231;
-  font-size: 2rem;
-  line-height: 1;
-  image-rendering: pixelated;
-}
-
-.gc-level,
-.gc-tag,
-.gc-tag-skill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 8px;
-  border: 1px solid #d1b260;
-  border-radius: 4px;
-  background: #fff5c9;
-  color: #79521c;
-  font-size: 0.875rem;
-  font-weight: 800;
-}
-
-.gc-info {
-  min-width: 0;
-  flex: 1;
-}
-
-.gc-info h3 {
-  margin: 0 0 0.4rem;
-  color: #142d24;
-  font-size: 1.08rem;
+.poki-brand h1 {
+  margin: 0;
+  font-size: 1.15rem;
   font-weight: 900;
-  line-height: 1.32;
-  letter-spacing: 0;
-  overflow-wrap: anywhere;
+  color: #fff;
+  line-height: 1.15;
 }
 
-.gc-info p {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0;
-  color: #53645c;
-  font-size: 0.875rem;
-  line-height: 1.55;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.gc-tags {
+.poki-wallet {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 7px;
-}
-
-.gc-tag-skill {
-  border-color: #bbced1;
-  background: #edf7f7;
-  color: #315f65;
-}
-
-.gc-cta {
-  display: flex;
-  min-height: 39px;
-  align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding-top: 0.75rem;
-  border-top: 2px dashed #d6bd72;
-}
-
-.gc-skill {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 5px;
-  overflow: hidden;
-  color: #466359;
-  font-size: 0.875rem;
+  margin-top: 2px;
+  font-size: 0.82rem;
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: #fde047;
 }
 
-.gc-play {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 2px solid #684410;
-  border-radius: 4px;
-  background: var(--hub-gold);
-  box-shadow: 2px 2px 0 #8c5a15;
-  color: #183129;
-}
-
-.game-card-big:hover .gc-play {
-  background: #ffdc6d;
-  transform: translateX(2px);
-}
-
-.games-empty-state {
-  display: grid;
-  min-height: 220px;
-  place-items: center;
-  align-content: center;
+.poki-search {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 2rem;
-  border: 2px dashed #d6b85e;
-  border-radius: 6px;
-  background: rgb(255 253 244 / 94%);
-  color: #476057;
-  text-align: center;
-}
-
-.games-empty-state h3,
-.games-empty-state p {
-  margin: 0;
-}
-
-.games-empty-state button {
-  min-height: 40px;
-  margin-top: 8px;
+  flex: 1 1 220px;
+  max-width: 340px;
+  height: 42px;
   padding: 0 14px;
-  border: 2px solid #684410;
-  border-radius: 4px;
-  background: var(--hub-gold);
-  color: #183129;
-  font-weight: 800;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  color: #94a3b8;
 }
 
-.games-empty-state.compact {
-  min-height: 120px;
-}
-
-/* External game catalog */
-.external-games {
-  padding: 1.5rem;
-  border: 3px solid #257f87;
-  border-radius: 6px;
-  background: rgb(4 35 41 / 92%);
-  box-shadow: 0 0 0 3px #08231e, 0 10px 0 #031711, 0 22px 40px rgb(0 0 0 / 28%);
-}
-
-.external-heading {
-  align-items: center;
-  margin-bottom: 1.25rem;
-}
-
-.external-heading p {
-  margin: 0.35rem 0 0;
-  color: #a8d3d2;
-  font-size: 0.875rem;
-}
-
-.external-heading > svg {
-  color: #66e1e9;
-}
-
-.external-grade-filter {
-  margin-bottom: 1.25rem;
-}
-
-.external-grade-filter button {
-  background: #0d4b52;
-}
-
-.external-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-}
-
-.external-game-card {
-  --game-accent: #22b8c7;
-  min-height: 260px;
-  border-color: #4ca2a7;
-  background: #f4ffff;
-}
-
-.external-icon {
-  border-color: #2b7378;
-  background: #dcf7f8;
-  box-shadow: 4px 4px 0 #58aab0;
-  color: #176b75;
-}
-
-.external-link-icon {
-  color: #287b83;
-}
-
-@media (max-width: 900px) {
-  .games-hero-content {
-    width: 82%;
-  }
-
-  .games-toolbar {
-    grid-template-columns: 1fr;
-  }
-
-  .games-grade-filter {
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 680px) {
-  .games-hub {
-    padding-top: 5.35rem;
-    padding-inline: 0.75rem;
-  }
-
-  .games-hero {
-    min-height: 410px;
-  }
-
-  .games-hero-image {
-    object-position: 62% center;
-  }
-
-  .games-hero-shade {
-    background: linear-gradient(0deg, rgb(2 24 20 / 96%) 0%, rgb(3 29 25 / 73%) 67%, rgb(3 27 23 / 25%) 100%);
-  }
-
-  .games-hero-content {
-    width: 100%;
-    padding: 1.5rem 1.25rem;
-  }
-
-  .games-hero h1 {
-    max-width: calc(100% - 38px);
-    font-size: 2.35rem;
-  }
-
-  .games-hero-content > p {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 0.88rem;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
-
-  .games-sound-toggle {
-    top: 17px;
-    right: 17px;
-  }
-
-  .games-library,
-  .external-games {
-    margin-top: 2.4rem;
-  }
-
-  .games-section-heading {
-    align-items: center;
-  }
-
-  .games-toolbar {
-    padding: 9px;
-  }
-
-  .games-grade-filter button,
-  .external-grade-filter button {
-    flex: 0 0 auto;
-  }
-
-  .games-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .game-card-big {
-    min-height: 244px;
-  }
-
-  .external-games {
-    padding: 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .games-hero-image,
-  .game-card-big,
-  .games-featured-play {
-    transition: none;
-  }
-
-  .games-hero:hover .games-hero-image,
-  .game-card-big:hover,
-  .games-featured-play:hover {
-    transform: none;
-  }
-}
-
-/* Quality Enhancement: CT Pillar Filters & Recommendation */
-.games-recommendation-banner {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  background: linear-gradient(135deg, rgba(6, 78, 59, 0.95), rgba(15, 23, 42, 0.95));
-  border: 2px solid #10b981;
-  border-radius: 12px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-  color: white;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  flex-wrap: wrap;
-}
-
-.rec-icon {
-  font-size: 2rem;
-  background: rgba(255, 255, 255, 0.1);
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-}
-
-.rec-text {
-  flex: 1;
-  min-width: 200px;
-}
-
-.rec-text strong {
-  display: block;
-  font-size: 0.95rem;
-  color: #a7f3d0;
-  margin-bottom: 0.2rem;
-}
-
-.rec-text p {
-  margin: 0;
-  font-size: 0.875rem;
-  color: #e2e8f0;
-}
-
-.rec-action-btn {
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-  border: none;
-  background: #10b981;
-  color: white;
-  font-weight: 700;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.rec-action-btn:hover {
-  background: #059669;
-  transform: translateY(-2px);
-}
-
-.games-ct-filter {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.ct-filter-pill {
-  padding: 0.45rem 0.9rem;
-  border-radius: 9999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
-  background: rgba(6, 39, 32, 0.7);
-  color: #e2e8f0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.ct-filter-pill:hover {
-  border-color: #f9d86a;
+.poki-search:focus-within {
+  border-color: #22d3ee;
   color: #fff;
 }
 
-.ct-filter-pill.active {
-  background: #f9d86a;
-  color: #172033;
-  border-color: #f9d86a;
-  box-shadow: 0 2px 8px rgba(249, 216, 106, 0.3);
+.poki-search input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  outline: none;
 }
 
-.gc-ct-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  border: 1px solid transparent;
-  margin-top: 0.35rem;
+.poki-search input::placeholder {
+  color: #94a3b8;
 }
 
-.gc-speak-btn {
-  background: rgba(0, 0, 0, 0.05);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 6px;
-  width: 28px;
-  height: 28px;
+.poki-search button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.poki-quick-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: #475569;
-  cursor: pointer;
-  transition: all 0.2s;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-left: auto;
 }
 
-.gc-speak-btn:hover {
-  background: var(--primary);
-  color: white;
-  border-color: var(--primary);
-}
-
-.gc-speak-btn.speaking {
-  background: #10b981;
-  color: white;
-  animation: pulse 1s infinite alternate;
-}
-
-@keyframes pulse {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.15); }
-}
-
-/* New Games Spotlight Section */
-.new-games-spotlight {
-  margin-bottom: 1.5rem;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.04), rgba(248, 250, 252, 0.8));
-  border: 1.5px solid rgba(226, 232, 240, 0.9);
-  border-radius: 16px;
-  padding: 1rem 1.25rem;
-}
-
-.new-games-header {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #1e293b;
-  margin-bottom: 0.75rem;
-}
-
-.new-games-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 0.85rem;
-}
-
-.new-game-card {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  text-decoration: none;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.new-game-card.racer-card {
-  background: linear-gradient(135deg, #fff1f2, #ffe4e6);
-  border: 1.5px solid #fecdd3;
-  color: #881337;
-}
-
-.new-game-card.racer-card:hover {
-  transform: translateY(-2px);
-  border-color: #f43f5e;
-  box-shadow: 0 8px 20px rgba(244, 63, 94, 0.15);
-}
-
-.new-game-card.claw-card {
-  background: linear-gradient(135deg, #fff7ed, #ffedd5);
-  border: 1.5px solid #fed7aa;
-  color: #7c2d12;
-}
-
-.new-game-card.claw-card:hover {
-  transform: translateY(-2px);
-  border-color: #f97316;
-  box-shadow: 0 8px 20px rgba(249, 115, 22, 0.15);
-}
-
-.ng-icon {
-  font-size: 2.2rem;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.ng-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.ng-badge {
-  display: inline-block;
-  font-size: 0.875rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.15rem 0.45rem;
-  border-radius: 4px;
-  margin-bottom: 0.2rem;
-}
-
-.racer-card .ng-badge {
-  background: #f43f5e;
-  color: #ffffff;
-}
-
-.claw-card .ng-badge {
-  background: #ea580c;
-  color: #ffffff;
-}
-
-.ng-info strong {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.ng-info p {
-  font-size: 0.875rem;
-  margin: 0.2rem 0 0;
-  opacity: 0.85;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ng-arrow {
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding: 0.35rem 0.6rem;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-/* Unified Database Hub Summary Bar */
-.unified-hub-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  margin-bottom: 1.25rem;
-  padding: 0.85rem 1.1rem;
-  border-radius: 12px;
-  background: rgba(4, 31, 26, 0.88);
-  border: 2px solid rgba(248, 200, 75, 0.45);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-}
-
-.uhs-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-
-.uhs-stat-pill {
+.poki-btn-duel,
+.poki-btn-lucky,
+.poki-btn-ghost,
+.poki-btn-icon,
+.poki-btn-teacher {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #e2e8f0;
-  font-size: 0.875rem;
-}
-
-.uhs-stat-pill strong {
-  color: #f8c84b;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.88rem;
   font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
 }
 
-.uhs-status-filters {
+.poki-btn-duel {
+  border: 0;
+  background: linear-gradient(135deg, #06b6d4, #f43f5e);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(244, 63, 94, 0.35);
+}
+
+.poki-btn-lucky {
+  border: 0;
+  background: #facc15;
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.3);
+}
+
+.poki-btn-ghost {
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.75);
+  color: #f1f5f9;
+}
+
+.poki-btn-icon {
+  width: 40px;
+  padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.75);
+  color: #f1f5f9;
+}
+
+.poki-btn-teacher {
+  border: 1px dashed rgba(56, 189, 248, 0.55);
+  background: rgba(15, 23, 42, 0.8);
+  color: #7dd3fc;
+}
+
+.poki-btn-teacher.active {
+  background: #0284c7;
+  border-style: solid;
+  color: #fff;
+}
+
+.poki-btn-duel:hover,
+.poki-btn-lucky:hover,
+.poki-btn-ghost:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+}
+
+/* Mood Category Pills */
+.poki-mood-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+  scrollbar-width: none;
 }
 
-.uhs-filter-btn {
-  padding: 0.35rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
-  font-size: 0.875rem;
+.poki-mood-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.poki-mood-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.poki-mood-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #fff;
+}
+
+.poki-mood-pill.active {
+  background: linear-gradient(135deg, #22d3ee, #3b82f6);
+  border-color: transparent;
+  color: #061326;
+  box-shadow: 0 6px 18px rgba(34, 211, 238, 0.32);
+}
+
+/* Teacher Filters (only when teacher clicks "มุมมองครู") */
+.poki-teacher-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.ptf-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.ptf-group > span {
+  font-weight: 800;
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.ptf-group button {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.8);
+  color: #e2e8f0;
+  font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.uhs-filter-btn:hover {
-  border-color: #f8c84b;
-  color: #ffffff;
+.ptf-group button.active {
+  background: #0ea5e9;
+  border-color: #0ea5e9;
+  color: #fff;
 }
 
-.uhs-filter-btn.active {
-  background: #f8c84b;
-  border-color: #f8c84b;
+/* Poki Visual Mosaic Grid */
+.poki-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-auto-rows: 170px;
+  grid-auto-flow: dense;
+  gap: 14px;
+}
+
+.poki-wall.is-teacher {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-auto-rows: auto;
+}
+
+.poki-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0f172a;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  text-decoration: none;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.poki-tile:hover {
+  transform: translateY(-5px) scale(1.015);
+  border-color: var(--tile-accent, #22d3ee);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.45), 0 0 0 2px color-mix(in srgb, var(--tile-accent, #22d3ee) 45%, transparent);
+  z-index: 2;
+}
+
+.poki-tile.tile-big {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.poki-tile.tile-wide {
+  grid-column: span 2;
+}
+
+.poki-tile-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 166px;
+  overflow: hidden;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--tile-accent, #06b6d4) 38%, #0f172a), #0b1224);
+}
+
+.poki-tile-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.poki-tile:hover .poki-tile-media img {
+  transform: scale(1.08);
+}
+
+/* Custom vibrant cover art for Cyber Duel 2P tile */
+.poki-duel-cover {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: linear-gradient(135deg, #06b6d4 0%, #1d4ed8 48%, #be123c 52%, #fb7185 100%);
+}
+
+.pdc-split {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 36px;
+  font-weight: 900;
+}
+
+.pdc-split span {
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  line-height: 1;
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.pdc-split small {
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+.pdc-vs {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: #facc15;
   color: #0f172a;
+  font-size: 1.55rem;
+  font-weight: 900;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
-.gc-played-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.18rem 0.5rem;
+.pdc-modes {
+  position: absolute;
+  left: 50%;
+  bottom: 74px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
   border-radius: 999px;
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
-  color: #047857;
-  font-size: 0.875rem;
+  background: rgba(15, 23, 42, 0.78);
+  color: #fde047;
+  font-size: 0.82rem;
   font-weight: 800;
+  white-space: nowrap;
 }
 
-.gc-custom-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.18rem 0.5rem;
+/* Fallback cover for games without .webp */
+.poki-tile-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding-bottom: 24px;
+  background:
+    radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--tile-accent, #22d3ee) 65%, transparent), transparent 62%),
+    linear-gradient(150deg, #1e1b4b, #0f172a);
+}
+
+.poki-tile-fallback span {
+  font-size: 3.4rem;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  transition: transform 0.25s ease;
+}
+
+.poki-fallback-3d {
+  width: 96px !important;
+  height: 96px !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55));
+}
+
+.poki-blender-orb {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px !important;
+  height: 34px !important;
+  object-fit: contain !important;
+  z-index: 2;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(6, 12, 26, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.poki-tile:has(.poki-stars-pill) .poki-blender-orb {
+  top: 40px;
+}
+
+.poki-tile:hover .poki-tile-fallback span {
+  transform: scale(1.14) rotate(-4deg);
+}
+
+/* Tags & Stars */
+.poki-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
-  color: #b45309;
-  font-size: 0.875rem;
-  font-weight: 800;
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
-.gc-unit-badge {
-  display: inline-flex;
+.poki-tag.tone-p2 { background: linear-gradient(90deg, #06b6d4, #f43f5e); }
+.poki-tag.tone-hot { background: linear-gradient(90deg, #ea580c, #ef4444); }
+.poki-tag.tone-new { background: #10b981; }
+.poki-tag.tone-d3 { background: #7c3aed; }
+
+.poki-stars-pill {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  font-size: 0.76rem;
+  backdrop-filter: blur(4px);
+}
+
+/* Hover Play Button */
+.poki-hover-play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #facc15;
+  color: #0f172a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.poki-tile:hover .poki-hover-play {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Caption Overlay */
+.poki-tile-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  padding: 28px 54px 11px 12px;
+  background: linear-gradient(0deg, rgba(6, 12, 26, 0.94) 0%, rgba(6, 12, 26, 0.65) 55%, transparent 100%);
+}
+
+.poki-tile-caption strong {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.poki-tile.tile-big .poki-tile-caption strong {
+  font-size: 1.35rem;
+}
+
+.poki-tile-caption small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+/* Teacher Metadata Strip (hidden from kids!) */
+.poki-teacher-meta {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 6px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8;
-  font-size: 0.875rem;
-  font-weight: 700;
-  margin-top: 0.35rem;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #0f172a;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 0.78rem;
+  color: #cbd5e1;
 }
 
+/* Empty State */
+.poki-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+}
 
+.poki-empty button {
+  margin-top: 12px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 0;
+  background: #22d3ee;
+  color: #061326;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* Responsive */
+@media (max-width: 760px) {
+  .poki-hub {
+    padding-top: 4.5rem;
+  }
+  .poki-topbar {
+    padding: 10px 12px;
+  }
+  .poki-search {
+    order: 3;
+    max-width: none;
+    width: 100%;
+  }
+  .poki-quick-actions {
+    margin-left: 0;
+  }
+  .poki-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 150px;
+    gap: 10px;
+  }
+  .poki-tile.tile-big {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .poki-tile.tile-wide {
+    grid-column: span 2;
+  }
+  .poki-hover-play {
+    display: none;
+  }
+  .poki-tile-caption {
+    padding-right: 12px;
+  }
+}

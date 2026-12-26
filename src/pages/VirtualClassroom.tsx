@@ -393,9 +393,9 @@ const TECH_ZONES: TechZoneInfo[] = [
     subtitle: '0 และ 1 สร้างความเป็นไปได้ไม่สิ้นสุด · แท่นโฮโลแกรม BINARY & ไทม์ไลน์คอมพิวเตอร์ 1936–ปัจจุบัน',
     accent: '#06b6d4',
     x: 0,
-    z: 13.2,
+    z: 22.5,
     lookX: 0,
-    lookZ: 17.5,
+    lookZ: 30,
   },
   {
     id: 'matrix_cube',
@@ -404,10 +404,10 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'Matrix Binary Room & อุโมงค์ไฟอินฟินิตี้ LED',
     subtitle: 'เบื้องหลังภาพ เสียง AI และโลก Metaverse ล้วนเกิดจากสายธารข้อมูลรหัสฐานสอง 0 และ 1',
     accent: '#10b981',
-    x: -15.2,
-    z: -1,
-    lookX: -19.5,
-    lookZ: -1,
+    x: -29.5,
+    z: -2,
+    lookX: -36,
+    lookZ: -2,
   },
   {
     id: 'how_computer_works',
@@ -416,10 +416,10 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'HOW COMPUTER WORKS? · คอมพิวเตอร์ 5 ยุค & IBM 1620 เครื่องแรกของไทย',
     subtitle: 'เปรียบเทียบคอมพิวเตอร์กับอวัยวะมนุษย์ · วิวัฒนาการ 5 ยุค (หลอดสุญญากาศ–AI) · ห้องเครื่อง IBM 1620 พ.ศ. 2506',
     accent: '#f59e0b',
-    x: 15.2,
-    z: -1,
-    lookX: 19.5,
-    lookZ: -1,
+    x: 29.5,
+    z: -2,
+    lookX: 36,
+    lookZ: -2,
   },
   {
     id: 'logic_secret_code',
@@ -428,10 +428,10 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'LOGIC & ALGORITHM · ตรรกศาสตร์ อัลกอริทึม & การสร้างรหัสลับ',
     subtitle: 'บอร์ดปุ่มไฟสร้างรหัสลับ (A=1..Z=26) · ฝึกคิดเชิงตรรกะและลำดับขั้นตอนอัลกอริทึมในชีวิตประจำวัน',
     accent: '#2563eb',
-    x: -15.2,
-    z: -14.5,
-    lookX: -19.5,
-    lookZ: -14.5,
+    x: -29.5,
+    z: -24,
+    lookX: -36,
+    lookZ: -24,
   },
   {
     id: 'program_software_robodog',
@@ -440,10 +440,10 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'PROGRAM & COMPUTER LANGUAGE · คอมไพเลอร์ ซอฟต์แวร์ & หุ่นยนต์สุนัข 4 ขา',
     subtitle: 'ภาษาคอมพิวเตอร์ 3 ระดับ (Machine / Assembly / High-Level) · Compiler vs Interpreter · ซอฟต์แวร์ระบบ/ประยุกต์',
     accent: '#e11d48',
-    x: 15.2,
-    z: -14.5,
-    lookX: 19.5,
-    lookZ: -14.5,
+    x: 29.5,
+    z: -24,
+    lookX: 36,
+    lookZ: -24,
   },
   {
     id: 'quantum_computer',
@@ -453,9 +453,9 @@ const TECH_ZONES: TechZoneInfo[] = [
     subtitle: 'กลศาสตร์ควอนตัมระดับอะตอม · Qubit ซ้อนทับสถานะ 0 และ 1 พร้อมกัน ภายใต้อุณหภูมิ 0 องศาเคลวิน',
     accent: '#059669',
     x: 0,
-    z: -15.5,
+    z: -23.5,
     lookX: 0,
-    lookZ: -20.5,
+    lookZ: -30,
   },
   {
     id: 'wireless_5g',
@@ -464,10 +464,10 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'Evolution of Wireless Networks · วิวัฒนาการ 1G สู่ 5G',
     subtitle: 'จากมือถืออนาล็อกยุค 1980s สู่เครือข่ายอัจฉริยะ 5G ความเร็วสูงเชื่อมต่อ IoT และ Smart City',
     accent: '#8b5cf6',
-    x: -15.2,
-    z: 12.5,
-    lookX: -19.5,
-    lookZ: 12.5,
+    x: -29.5,
+    z: 20,
+    lookX: -36,
+    lookZ: 20,
   },
   {
     id: 'green_studio',
@@ -476,10 +476,10 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'KruJames Studio · สตูดิโอถ่ายทอดสด & ห้องควบคุม Chroma Key',
     subtitle: 'เรียนรู้เทคนิค Chroma Key ตัดพื้นหลังสีเขียว และห้องควบคุมผู้กำกับรายการโทรทัศน์ดิจิทัล',
     accent: '#16a34a',
-    x: 15.2,
-    z: 12.5,
-    lookX: 19.5,
-    lookZ: 12.5,
+    x: 29.5,
+    z: 20,
+    lookX: 36,
+    lookZ: 20,
   },
   {
     id: 'ai_revolution_agentic',
@@ -488,10 +488,10 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'AI REVOLUTION : THE NEW HUMAN · Agentic AI, Cloud, 3D Print & Deepfake',
     subtitle: 'หุ่นยนต์ฮิวแมนนอยด์ · Agentic AI วางแผนอัตโนมัติ · Cloud & IoE · รู้เท่าทัน Deepfake และทักษะดิจิทัล',
     accent: '#0284c7',
-    x: -18.5,
-    z: 25.5,
-    lookX: -23.5,
-    lookZ: 25.5,
+    x: -29.5,
+    z: 42,
+    lookX: -36,
+    lookZ: 42,
   },
   {
     id: 'retro_console_esports',
@@ -500,18 +500,110 @@ const TECH_ZONES: TechZoneInfo[] = [
     title: 'RETRO CONSOLE & E-SPORTS · วิวัฒนาการเกม 8-Bit สู่ 3D และสายอาชีพวงการเกม',
     subtitle: 'Famicom (1983) → Super Famicom (1990) → Nintendo 64 (1996) และเส้นทางอาชีพสู่วงการเกม & E-Sports',
     accent: '#db2777',
-    x: 18.5,
-    z: 25.5,
-    lookX: 23.5,
-    lookZ: 25.5,
+    x: 29.5,
+    z: 42,
+    lookX: 36,
+    lookZ: 42,
   },
 ];
 
-const WORLD_SIZE = 160;
+const WORLD_SIZE = 240;
 const BUILD_REACH = 18;
-const BUILD_BOUNDARY = 76;
+const BUILD_BOUNDARY = 112;
 const BUILD_MAX_HEIGHT = 36;
-const PLAYER_BOUNDARY = 78;
+const PLAYER_BOUNDARY = 116;
+
+type CampusDistrictId =
+  | 'central_hub'
+  | 'west_museum'
+  | 'east_innovation'
+  | 'north_arena'
+  | 'builder_city';
+
+interface CampusDistrictInfo {
+  id: CampusDistrictId;
+  icon: string;
+  name: string;
+  shortName: string;
+  desc: string;
+  accent: string;
+  warpX: number;
+  warpZ: number;
+  lookX: number;
+  lookZ: number;
+}
+
+const CAMPUS_DISTRICTS: CampusDistrictInfo[] = [
+  {
+    id: 'central_hub',
+    icon: '🏛️',
+    name: 'เขตกลาง · โดมห้องเรียน & ลานต้อนรับ',
+    shortName: 'โดมห้องเรียน',
+    desc: 'กระดานบทเรียน 4 หน่วย · โต๊ะแล็บโฮโลแกรม · ตู้เกมฝึกทักษะ · จุดนัดพบ',
+    accent: '#38bdf8',
+    warpX: 0,
+    warpZ: 14,
+    lookX: 0,
+    lookZ: 0,
+  },
+  {
+    id: 'west_museum',
+    icon: '🧭',
+    name: 'เขตตะวันตก · พิพิธภัณฑ์ไอที & AI',
+    shortName: 'พิพิธภัณฑ์ตะวันตก',
+    desc: 'ตรรกศาสตร์รหัสลับ · ห้องเมทริกซ์ 0/1 · เครือข่าย 1G–5G · AI & Deepfake',
+    accent: '#10b981',
+    warpX: -27,
+    warpZ: 8,
+    lookX: -36,
+    lookZ: 8,
+  },
+  {
+    id: 'east_innovation',
+    icon: '🔬',
+    name: 'เขตตะวันออก · นวัตกรรม & สตูดิโอ',
+    shortName: 'นวัตกรรมตะวันออก',
+    desc: 'ภาษาคอม & หุ่นสุนัข · IBM 1620 · สตูดิโอ Green Screen · ตู้เกมเรโทร',
+    accent: '#f59e0b',
+    warpX: 27,
+    warpZ: 8,
+    lookX: 36,
+    lookZ: 8,
+  },
+  {
+    id: 'north_arena',
+    icon: '⚛️',
+    name: 'เขตเหนือ · ควอนตัม & สนาม Sky Obby',
+    shortName: 'ควอนตัม & Sky Obby',
+    desc: 'ตู้คอมควอนตัม 0 เคลวิน · หอคอยกระโดดลอยฟ้า 10 ชั้น · ถ้วยรางวัลทองคำ',
+    accent: '#a855f7',
+    warpX: 0,
+    warpZ: -40,
+    lookX: 0,
+    lookZ: -52,
+  },
+  {
+    id: 'builder_city',
+    icon: '🏗️',
+    name: 'เขตเมืองนักสร้าง · 13 แปลงใหญ่ & ลานรวม',
+    shortName: 'เมืองนักสร้าง 3D',
+    desc: 'แปลงสร้างส่วนตัว 14×14 (W1–W6, E1–E6) · ลานสร้างสรรค์รวม 28×28 ฝั่งใต้',
+    accent: '#22d3ee',
+    warpX: 0,
+    warpZ: 58,
+    lookX: 0,
+    lookZ: 76,
+  },
+];
+
+const getDistrictForPos = (x: number, z: number): CampusDistrictId => {
+  if (Math.abs(x) <= 20 && z >= -18 && z <= 22) return 'central_hub';
+  if (Math.abs(x) <= 22 && z < -18) return 'north_arena';
+  if (Math.abs(x) >= 56 || z >= 52) return 'builder_city';
+  if (x < -18) return 'west_museum';
+  if (x > 18) return 'east_innovation';
+  return z > 22 ? 'builder_city' : 'central_hub';
+};
 
 interface BuilderPlotInfo {
   id: string;
@@ -521,25 +613,25 @@ interface BuilderPlotInfo {
   z: number;
   color: number;
   hex: string;
-  /** ขนาดแปลง (ช่อง) ค่าเริ่มต้น 10×10 */
+  /** ขนาดแปลง (ช่อง) ค่าเริ่มต้น 14×14 */
   size?: number;
 }
 
 const BUILDER_PLOTS: BuilderPlotInfo[] = [
-  { id: 'plot_w1', label: '🏗️ แปลงสร้าง W1 (Smart Home)', theme: 'ลานสร้างบ้านอัจฉริยะ IoT & วงจรไฟ 0/1', x: -40, z: -18, color: 0x38bdf8, hex: '#38bdf8' },
-  { id: 'plot_w2', label: '🏗️ แปลงสร้าง W2 (Pixel Art)', theme: 'ลานวาดภาพพิกเซลอาร์ต & ประติมากรรม 3D', x: -40, z: -2, color: 0xf43f5e, hex: '#f43f5e' },
-  { id: 'plot_w3', label: '🏗️ แปลงสร้าง W3 (AI Robot)', theme: 'ลานสร้างหุ่นยนต์ AI & เครื่องจักรอนาคต', x: -40, z: 14, color: 0xa855f7, hex: '#a855f7' },
-  { id: 'plot_w4', label: '🏗️ แปลงสร้าง W4 (Parkour)', theme: 'ลานออกแบบด่านกระโดด Parkour ให้เพื่อนเล่น', x: -40, z: 30, color: 0x10b981, hex: '#10b981' },
-  { id: 'plot_e1', label: '🏗️ แปลงสร้าง E1 (Cyber Tower)', theme: 'ลานสร้างหอคอยไซเบอร์ & เสาอากาศ 5G', x: 40, z: -18, color: 0xfacc15, hex: '#facc15' },
-  { id: 'plot_e2', label: '🏗️ แปลงสร้าง E2 (Computer Lab)', theme: 'ลานสร้างคอมพิวเตอร์ยักษ์ Input-Process-Output', x: 40, z: -2, color: 0x06b6d4, hex: '#06b6d4' },
-  { id: 'plot_e3', label: '🏗️ แปลงสร้าง E3 (Quantum Core)', theme: 'ลานสร้างเตาปฏิกรณ์ควอนตัม & ยานอวกาศ', x: 40, z: 14, color: 0x22c55e, hex: '#22c55e' },
-  { id: 'plot_e4', label: '🏗️ แปลงสร้าง E4 (Free Sandbox)', theme: 'ลานสร้างสรรค์อิสระร่วมกับเพื่อนในห้อง', x: 40, z: 30, color: 0xf97316, hex: '#f97316' },
-  // ลานใต้ (z = 46–62): เพิ่มให้เด็ก 10 คนขึ้นไปมีที่สร้างพร้อมกันโดยไม่ต้องแย่งแปลง
-  { id: 'plot_w5', label: '🏗️ แปลงสร้าง W5 (Space Station)', theme: 'ลานสร้างสถานีอวกาศ & ดาวเทียมสื่อสาร', x: -40, z: 46, color: 0x818cf8, hex: '#818cf8' },
-  { id: 'plot_e5', label: '🏗️ แปลงสร้าง E5 (Smart Farm)', theme: 'ลานสร้างฟาร์มอัจฉริยะ เซนเซอร์ความชื้น & ระบบรดน้ำ', x: 40, z: 46, color: 0x84cc16, hex: '#84cc16' },
-  { id: 'plot_w6', label: '🏗️ แปลงสร้าง W6 (My Museum Booth)', theme: 'ลานจัดบูธนิทรรศการของตัวเอง เล่าเรื่องเทคโนโลยีที่ชอบ', x: -24, z: 64, color: 0xf472b6, hex: '#f472b6' },
-  { id: 'plot_e6', label: '🏗️ แปลงสร้าง E6 (Robot Arena)', theme: 'ลานสร้างสนามแข่งหุ่นยนต์ & ด่านอุปสรรค', x: 24, z: 64, color: 0xfb923c, hex: '#fb923c' },
-  { id: 'plot_team', label: '🤝 ลานสร้างสรรค์รวม (Team Yard 20×20)', theme: 'ลานใหญ่ให้ทั้งห้องช่วยกันสร้างเมืองแห่งอนาคต แบ่งหน้าที่กันทำ', x: 0, z: 50, color: 0x22d3ee, hex: '#22d3ee', size: 20 },
+  { id: 'plot_w1', label: '🏗️ แปลงสร้าง W1 (Smart Home)', theme: 'ลานสร้างบ้านอัจฉริยะ IoT & วงจรไฟ 0/1', x: -76, z: -42, color: 0x38bdf8, hex: '#38bdf8', size: 14 },
+  { id: 'plot_w2', label: '🏗️ แปลงสร้าง W2 (Pixel Art)', theme: 'ลานวาดภาพพิกเซลอาร์ต & ประติมากรรม 3D', x: -76, z: -18, color: 0xf43f5e, hex: '#f43f5e', size: 14 },
+  { id: 'plot_w3', label: '🏗️ แปลงสร้าง W3 (AI Robot)', theme: 'ลานสร้างหุ่นยนต์ AI & เครื่องจักรอนาคต', x: -76, z: 6, color: 0xa855f7, hex: '#a855f7', size: 14 },
+  { id: 'plot_w4', label: '🏗️ แปลงสร้าง W4 (Parkour)', theme: 'ลานออกแบบด่านกระโดด Parkour ให้เพื่อนเล่น', x: -76, z: 30, color: 0x10b981, hex: '#10b981', size: 14 },
+  { id: 'plot_e1', label: '🏗️ แปลงสร้าง E1 (Cyber Tower)', theme: 'ลานสร้างหอคอยไซเบอร์ & เสาอากาศ 5G', x: 76, z: -42, color: 0xfacc15, hex: '#facc15', size: 14 },
+  { id: 'plot_e2', label: '🏗️ แปลงสร้าง E2 (Computer Lab)', theme: 'ลานสร้างคอมพิวเตอร์ยักษ์ Input-Process-Output', x: 76, z: -18, color: 0x06b6d4, hex: '#06b6d4', size: 14 },
+  { id: 'plot_e3', label: '🏗️ แปลงสร้าง E3 (Quantum Core)', theme: 'ลานสร้างเตาปฏิกรณ์ควอนตัม & ยานอวกาศ', x: 76, z: 6, color: 0x22c55e, hex: '#22c55e', size: 14 },
+  { id: 'plot_e4', label: '🏗️ แปลงสร้าง E4 (Free Sandbox)', theme: 'ลานสร้างสรรค์อิสระร่วมกับเพื่อนในห้อง', x: 76, z: 30, color: 0xf97316, hex: '#f97316', size: 14 },
+  // ลานสร้างฝั่งใต้: ขยายห่างโปร่ง ไม่เบียดพิพิธภัณฑ์
+  { id: 'plot_w5', label: '🏗️ แปลงสร้าง W5 (Space Station)', theme: 'ลานสร้างสถานีอวกาศ & ดาวเทียมสื่อสาร', x: -76, z: 54, color: 0x818cf8, hex: '#818cf8', size: 14 },
+  { id: 'plot_e5', label: '🏗️ แปลงสร้าง E5 (Smart Farm)', theme: 'ลานสร้างฟาร์มอัจฉริยะ เซนเซอร์ความชื้น & ระบบรดน้ำ', x: 76, z: 54, color: 0x84cc16, hex: '#84cc16', size: 14 },
+  { id: 'plot_w6', label: '🏗️ แปลงสร้าง W6 (My Museum Booth)', theme: 'ลานจัดบูธนิทรรศการของตัวเอง เล่าเรื่องเทคโนโลยีที่ชอบ', x: -44, z: 78, color: 0xf472b6, hex: '#f472b6', size: 14 },
+  { id: 'plot_e6', label: '🏗️ แปลงสร้าง E6 (Robot Arena)', theme: 'ลานสร้างสนามแข่งหุ่นยนต์ & ด่านอุปสรรค', x: 44, z: 78, color: 0xfb923c, hex: '#fb923c', size: 14 },
+  { id: 'plot_team', label: '🤝 ลานสร้างสรรค์รวม (Team Yard 28×28)', theme: 'ลานใหญ่ให้ทั้งห้องช่วยกันสร้างเมืองแห่งอนาคต แบ่งหน้าที่กันทำ', x: 0, z: 76, color: 0x22d3ee, hex: '#22d3ee', size: 28 },
 ];
 
 const BINARY_HACK_QUESTIONS = [
@@ -828,6 +920,10 @@ const VirtualClassroom: React.FC = () => {
   const [rescueStatusMsg, setRescueStatusMsg] = useState('จัดเรียงคำสั่งให้หุ่นยนต์สุนัขเดินจาก (0,0) ไปเก็บถังออกซิเจนที่ (2,2) โดยหลบหลุมอุกกาบาตที่ (0,1)');
   const [obbyBestStage, setObbyBestStage] = useState(0);
   const obbyBestStageRef = useRef(0);
+  const [campusMapOpen, setCampusMapOpen] = useState(false);
+  const [currentDistrictId, setCurrentDistrictId] = useState<CampusDistrictId>('central_hub');
+  const currentDistrictRef = useRef<CampusDistrictId>('central_hub');
+  const [playerMapPos, setPlayerMapPos] = useState<{ x: number; z: number }>({ x: 0, z: 13 });
   const [webglError, setWebglError] = useState<string | null>(null);
   const topNavRef = useRef<HTMLElement>(null);
   const [isCompactViewport, setIsCompactViewport] = useState(() => (
@@ -839,7 +935,7 @@ const VirtualClassroom: React.FC = () => {
   const [topNavBottom, setTopNavBottom] = useState(() => (
     typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches ? 96 : 112
   ));
-  const teleportToCoordsRef = useRef<(x: number, y: number, z: number, label: string) => void>(() => undefined);
+  const teleportToCoordsRef = useRef<(x: number, y: number, z: number, label: string, lookX?: number, lookZ?: number) => void>(() => undefined);
   const [visitedTechZones, setVisitedTechZones] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(`kj_world_techpassport_${playerId}`);
@@ -1444,8 +1540,8 @@ const VirtualClassroom: React.FC = () => {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c192c);
-    scene.fog = new THREE.Fog(0x0c192c, 52, graphicsQuality === 'low' ? 115 : 178);
-    const camera = new THREE.PerspectiveCamera(70, mount.clientWidth / mount.clientHeight, 0.1, 270);
+    scene.fog = new THREE.Fog(0x0c192c, 78, graphicsQuality === 'low' ? 160 : 255);
+    const camera = new THREE.PerspectiveCamera(70, mount.clientWidth / mount.clientHeight, 0.1, 380);
     const spawn = playerSpawn(playerId);
     const playerPosition = new THREE.Vector3(spawn.x, 1.7, spawn.z);
     camera.position.copy(playerPosition);
@@ -1466,6 +1562,7 @@ const VirtualClassroom: React.FC = () => {
     let lastTime = 0;
     let lastRenderedAt = 0;
     let lastPresence = 0;
+    let lastDistrictSyncAt = 0;
     let verticalVelocity = 0;
     let grounded = true;
     let worldGameRecorded = false;
@@ -1527,10 +1624,10 @@ const VirtualClassroom: React.FC = () => {
     sun.castShadow = graphicsQuality !== 'low';
     const shadowSize = graphicsQuality === 'high' ? 2048 : 1024;
     sun.shadow.mapSize.set(shadowSize, shadowSize);
-    sun.shadow.camera.left = -48;
-    sun.shadow.camera.right = 48;
-    sun.shadow.camera.top = 48;
-    sun.shadow.camera.bottom = -48;
+    sun.shadow.camera.left = -74;
+    sun.shadow.camera.right = 74;
+    sun.shadow.camera.top = 74;
+    sun.shadow.camera.bottom = -74;
     scene.add(sun);
 
     // พื้นผิวแบบพิกเซล (Minecraft Cyber Voxel) — noise เล็กๆ ต่อพิกเซล + ขอบคมด้วย NearestFilter
@@ -1617,28 +1714,106 @@ const VirtualClassroom: React.FC = () => {
     ground.userData = { kind: 'ground', sampleColor: '#132542' };
     scene.add(ground);
 
-    // ทางเดินไฟเบอร์ออปติกเรืองแสงจากจุดเกิดเข้าสู่โดมเทคโนโลยีกลาง
-    const entryPath = new THREE.Mesh(
-      new THREE.BoxGeometry(4.4, 0.08, 28),
-      new THREE.MeshStandardMaterial({
-        map: makeRepeatedPixelTexture(0x0f172a, 16, 2, 14),
-        emissive: new THREE.Color(0x0284c7),
-        emissiveIntensity: 0.18,
-        roughness: 0.45,
-        metalness: 0.35,
-      }),
-    );
-    entryPath.position.set(0, 0.025, 20.5);
-    entryPath.receiveShadow = true;
-    scene.add(entryPath);
-    [-2.25, 2.25].forEach((railX) => {
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 0.1, 28),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+    // 🌐 แผ่นพื้นแบ่งเขตพื้นที่ 5 เขตใหญ่ (Campus District Floor Pads) + ถนนสายหลักรูปกากบาท & วงแหวน
+    const addDistrictPad = (
+      x: number,
+      z: number,
+      w: number,
+      d: number,
+      fillHex: number,
+      borderHex: number,
+      emissiveIntensity = 0.14,
+    ) => {
+      const padColor = new THREE.Color(borderHex);
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.04, d),
+        new THREE.MeshStandardMaterial({
+          color: fillHex,
+          emissive: padColor,
+          emissiveIntensity,
+          roughness: 0.72,
+          metalness: 0.2,
+        }),
       );
-      rail.position.set(railX, 0.04, 20.5);
-      scene.add(rail);
+      pad.position.set(x, 0.015, z);
+      pad.receiveShadow = true;
+      pad.userData = { kind: 'ground', sampleColor: `#${fillHex.toString(16).padStart(6, '0')}` };
+      scene.add(pad);
+
+      const borderMat = new THREE.MeshBasicMaterial({ color: borderHex, transparent: true, opacity: 0.72 });
+      [
+        [x, z - d / 2, w + 0.3, 0.22],
+        [x, z + d / 2, w + 0.3, 0.22],
+        [x - w / 2, z, 0.22, d + 0.3],
+        [x + w / 2, z, 0.22, d + 0.3],
+      ].forEach(([bx, bz, bw, bd]) => {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.07, bd), borderMat);
+        edge.position.set(bx, 0.04, bz);
+        scene.add(edge);
+      });
+    };
+
+    // 1) ลานจัตุรัสกลาง (Central Classroom Plaza & Welcome Square)
+    addDistrictPad(0, 3.5, 32, 35, 0x0f1d36, 0x38bdf8, 0.12);
+    // วงกลมจุดนัดพบหน้าโดม (Meeting Plaza)
+    const meetingPlazaRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.2, 4.65, 36),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }),
+    );
+    meetingPlazaRing.rotation.x = -Math.PI / 2;
+    meetingPlazaRing.position.set(0, 0.055, 13.5);
+    scene.add(meetingPlazaRing);
+    // 2) เขตพิพิธภัณฑ์ไอทีฝั่งตะวันตก (West Tech Museum)
+    addDistrictPad(-36, 9, 26, 82, 0x0b2538, 0x10b981, 0.13);
+    // 3) เขตพิพิธภัณฑ์นวัตกรรมฝั่งตะวันออก (East Innovation & Studio)
+    addDistrictPad(36, 9, 26, 82, 0x1a1638, 0xf59e0b, 0.13);
+    // 4) เขตเหนือ: ควอนตัม & สนามประลองลอยฟ้า Sky Obby
+    addDistrictPad(0, -50, 34, 54, 0x0b2029, 0xa855f7, 0.14);
+    // 5) เขตเมืองนักสร้างสรรค์รอบนอก (West / East / South Maker Districts)
+    addDistrictPad(-76, 6, 22, 114, 0x111c33, 0x38bdf8, 0.1);
+    addDistrictPad(76, 6, 22, 114, 0x111c33, 0xfacc15, 0.1);
+    addDistrictPad(0, 76, 112, 34, 0x0d2136, 0x22d3ee, 0.11);
+
+    // 🛣️ ถนนสายหลักรูปกากบาท (Grand Boulevards) + ถนนวงแหวนเชื่อม 5 เขต
+    const boulevardMat = new THREE.MeshStandardMaterial({
+      map: makeRepeatedPixelTexture(0x0f172a, 14, 2, 24),
+      emissive: new THREE.Color(0x0284c7),
+      emissiveIntensity: 0.16,
+      roughness: 0.45,
+      metalness: 0.35,
     });
+    const addBoulevard = (x: number, z: number, w: number, d: number, railHex = 0x38bdf8) => {
+      const road = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), boulevardMat);
+      road.position.set(x, 0.03, z);
+      road.receiveShadow = true;
+      road.userData = { kind: 'ground', sampleColor: '#0f172a' };
+      scene.add(road);
+      const railMat = new THREE.MeshBasicMaterial({ color: railHex });
+      if (d >= w) {
+        [-w / 2, w / 2].forEach((ox) => {
+          const r = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, d), railMat);
+          r.position.set(x + ox, 0.045, z);
+          scene.add(r);
+        });
+      } else {
+        [-d / 2, d / 2].forEach((oz) => {
+          const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.14), railMat);
+          r.position.set(x, 0.045, z + oz);
+          scene.add(r);
+        });
+      }
+    };
+    // แกนเหนือ-ใต้ (จาก Sky Obby ผ่านโดมกลาง และ Zone 0/1 ลงไป Team Yard)
+    addBoulevard(0, 35, 5.2, 54, 0x38bdf8);
+    addBoulevard(0, -18.5, 5.0, 20, 0xa855f7);
+    // แกนตะวันตก-ตะวันออก (เชื่อมเมืองนักสร้าง W ↔ พิพิธภัณฑ์ตก ↔ โดมกลาง ↔ พิพิธภัณฑ์ออก ↔ เมืองนักสร้าง E)
+    addBoulevard(-38, 0, 56, 4.6, 0x10b981);
+    addBoulevard(38, 0, 56, 4.6, 0xf59e0b);
+    // ถนนวงแหวนเชื่อมต่อเขตพิพิธภัณฑ์กับเขตนักสร้าง
+    addBoulevard(-56, 6, 3.8, 110, 0x38bdf8);
+    addBoulevard(56, 6, 3.8, 110, 0xf59e0b);
+    addBoulevard(0, 54, 116, 3.8, 0x22d3ee);
+    addBoulevard(0, -39, 116, 3.6, 0xa855f7);
 
     // พื้นลานโดมไซเบอร์กลาง (Cyber Tech Hub Floor) ลายแผงวงจรดิจิทัล
     const makeCyberHubFloorTexture = () => {
@@ -1849,8 +2024,8 @@ const VirtualClassroom: React.FC = () => {
       emissiveIntensity: 0.35,
       roughness: 0.35,
     });
-    const hillCenters = [[-62, -56], [62, -56], [-64, 56], [64, 56]] as const;
-    const hillRadius = graphicsQuality === 'low' ? 4 : 7;
+    const hillCenters = [[-102, -96], [102, -96], [-102, 98], [102, 98]] as const;
+    const hillRadius = graphicsQuality === 'low' ? 5 : 8;
     const dirtPositions: THREE.Vector3[] = [];
     const grassPositions: THREE.Vector3[] = [];
     hillCenters.forEach(([centerX, centerZ], hillIndex) => {
@@ -2003,8 +2178,8 @@ const VirtualClassroom: React.FC = () => {
       mesh.position.set(0, yBase, zOffset);
       return { mesh, mat };
     };
-    const auroraNorth = makeAuroraRibbon(0x22d3ee, -78, 38, 0.4);
-    const auroraSouth = makeAuroraRibbon(0xa855f7, 78, 41, 2.1);
+    const auroraNorth = makeAuroraRibbon(0x22d3ee, -116, 44, 0.4);
+    const auroraSouth = makeAuroraRibbon(0xa855f7, 116, 46, 2.1);
     auroraSouth.mesh.rotation.y = Math.PI;
     skyDecor.add(auroraNorth.mesh, auroraSouth.mesh);
 
@@ -2042,8 +2217,8 @@ const VirtualClassroom: React.FC = () => {
           const seed = side * 31 + idx * 17 + 5;
           const r1 = Math.abs(Math.sin(seed * 12.31) * 4375.5) % 1;
           const r2 = Math.abs(Math.sin(seed * 27.19) * 2813.7) % 1;
-          const dist = 85 + r1 * 11;
-          const along = frac * 78;
+          const dist = 128 + r1 * 14;
+          const along = frac * 116;
           const x = side === 0 ? along : side === 1 ? along : side === 2 ? -dist : dist;
           const z = side === 0 ? -dist : side === 1 ? dist : along;
           const w = 4.2 + r1 * 4.5;
@@ -2073,30 +2248,54 @@ const VirtualClassroom: React.FC = () => {
       scene.add(skylineBodyInst, skylineGlowInst);
 
       // เสาแสงโฮโลแกรมรอบทิศ 8 ทิศที่ขอบแผนที่ (Compass Horizon Light Beacons)
-      const beaconGeo = new THREE.CylinderGeometry(0.18, 0.9, 44, 10, 1, true);
+      const beaconGeo = new THREE.CylinderGeometry(0.22, 1.05, 52, 10, 1, true);
       for (let b = 0; b < 8; b += 1) {
         const ang = (b / 8) * Math.PI * 2;
-        const bx = Math.cos(ang) * 79;
-        const bz = Math.sin(ang) * 79;
+        const bx = Math.cos(ang) * 115;
+        const bz = Math.sin(ang) * 115;
         const bMat = new THREE.MeshBasicMaterial({
           color: b % 2 === 0 ? 0x38bdf8 : 0xa855f7,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.16,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           side: THREE.DoubleSide,
         });
         const beacon = new THREE.Mesh(beaconGeo, bMat);
-        beacon.position.set(bx, 22, bz);
+        beacon.position.set(bx, 26, bz);
         scene.add(beacon);
       }
+
+      // แนวรั้วพลังงานไซเบอร์ล้อมขอบเขตโลก 240×240 (Perimeter Energy Fence ที่ ±114 ม.)
+      const fenceRailMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
+      const fencePostMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.3 });
+      const borderD = 114;
+      [
+        [0, -borderD, borderD * 2, 0.18],
+        [0, borderD, borderD * 2, 0.18],
+        [-borderD, 0, 0.18, borderD * 2],
+        [borderD, 0, 0.18, borderD * 2],
+      ].forEach(([fx, fz, fw, fd]) => {
+        [1.1, 2.4].forEach((fy) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.1, fd), fenceRailMat);
+          rail.position.set(fx, fy, fz);
+          scene.add(rail);
+        });
+      });
+      [[-borderD, -borderD], [borderD, -borderD], [-borderD, borderD], [borderD, borderD]].forEach(([cx, cz]) => {
+        const cornerTower = new THREE.Mesh(new THREE.BoxGeometry(1.4, 8, 1.4), fencePostMat);
+        cornerTower.position.set(cx, 4, cz);
+        const cornerBeacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), fenceRailMat);
+        cornerBeacon.position.set(cx, 8.8, cz);
+        scene.add(cornerTower, cornerBeacon);
+      });
     }
 
     applyWorldTimeRef.current = (timeMode: 'day' | 'sunset' | 'night') => {
-      const fogFar = graphicsQuality === 'low' ? 115 : 178;
+      const fogFar = graphicsQuality === 'low' ? 160 : 255;
       if (timeMode === 'night') {
         scene.background = new THREE.Color(0x040914);
-        scene.fog = new THREE.Fog(0x040914, 52, fogFar);
+        scene.fog = new THREE.Fog(0x040914, 78, fogFar);
         hemiLight.color.setHex(0x38bdf8);
         hemiLight.groundColor.setHex(0x090d16);
         hemiLight.intensity = 1.2;
@@ -2112,7 +2311,7 @@ const VirtualClassroom: React.FC = () => {
         skylineAccentMat.color.setHex(0x22d3ee);
       } else if (timeMode === 'sunset') {
         scene.background = new THREE.Color(0x2b1055);
-        scene.fog = new THREE.Fog(0x2b1055, 52, fogFar);
+        scene.fog = new THREE.Fog(0x2b1055, 78, fogFar);
         hemiLight.color.setHex(0xf472b6);
         hemiLight.groundColor.setHex(0x1e1b4b);
         hemiLight.intensity = 1.8;
@@ -2128,7 +2327,7 @@ const VirtualClassroom: React.FC = () => {
         skylineAccentMat.color.setHex(0xf472b6);
       } else {
         scene.background = new THREE.Color(0x0c192c);
-        scene.fog = new THREE.Fog(0x0c192c, 52, fogFar);
+        scene.fog = new THREE.Fog(0x0c192c, 78, fogFar);
         hemiLight.color.setHex(0xbae6fd);
         hemiLight.groundColor.setHex(0x0f172a);
         hemiLight.intensity = 2.15;
@@ -2167,7 +2366,7 @@ const VirtualClassroom: React.FC = () => {
       ctx.fillText('🚀 KRUJAMES DIGITAL PLAYGROUND · โลกเทคโนโลยี 3D', 512, 72);
       ctx.fillStyle = '#38bdf8';
       ctx.font = '700 28px Sarabun, sans-serif';
-      ctx.fillText('10 โซนพิพิธภัณฑ์ไอที อพวช. · ลานสร้างบล็อก 13 แปลง · หอคอย Sky Obby & 4 มินิเกมโค้ดดิ้ง', 512, 138);
+      ctx.fillText('5 เขตพื้นที่ 240×240 · 10 โซนพิพิธภัณฑ์ไอที · 13 แปลงสร้างใหญ่ & หอคอย Sky Obby', 512, 138);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       pixelTextures.push(texture);
@@ -2214,7 +2413,7 @@ const VirtualClassroom: React.FC = () => {
       stripe.position.set(1.02, yPos, 0);
       flagGroup.add(stripe);
     });
-    flagGroup.position.set(-11.5, 0, 13.5);
+    flagGroup.position.set(-13.5, 0, 14.5);
     scene.add(flagGroup);
 
     // =========================================================================
@@ -2244,30 +2443,39 @@ const VirtualClassroom: React.FC = () => {
       ctx.strokeStyle = borderHex;
       ctx.lineWidth = 12;
       ctx.strokeRect(10, 10, 1004, 620);
+      ctx.font = '800 26px Sarabun, sans-serif';
+      const badgeW = Math.min(936, Math.max(360, ctx.measureText(badgeText).width + 44));
       ctx.fillStyle = borderHex;
-      ctx.fillRect(42, 38, 420, 54);
+      ctx.fillRect(42, 36, badgeW, 54);
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 28px Sarabun, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(badgeText, 60, 65);
+      ctx.fillText(badgeText, 62, 63, badgeW - 36);
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 54px Sarabun, sans-serif';
-      ctx.fillText(headline, 44, 148);
+      ctx.font = '800 50px Sarabun, sans-serif';
+      ctx.fillText(headline, 44, 144, 932);
       ctx.fillStyle = borderHex;
-      ctx.font = '700 32px Sarabun, sans-serif';
-      ctx.fillText(subHeadline, 44, 208);
+      ctx.font = '700 30px Sarabun, sans-serif';
+      ctx.fillText(subHeadline, 44, 204, 932);
       ctx.fillStyle = '#f8fafc';
-      ctx.font = '600 28px Sarabun, sans-serif';
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, 52, 280 + idx * 54);
+      ctx.font = '600 26px Sarabun, sans-serif';
+      let cursorY = 268;
+      lines.forEach((line) => {
+        const wrapped = wrapCanvasText(ctx, line, 916, 2);
+        wrapped.forEach((wLine) => {
+          if (cursorY <= 505) {
+            ctx.fillText(wLine, 52, cursorY, 916);
+            cursorY += 42;
+          }
+        });
+        cursorY += 10;
       });
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
       ctx.fillRect(42, 546, 940, 56);
       ctx.fillStyle = '#fde047';
-      ctx.font = '800 26px Sarabun, sans-serif';
+      ctx.font = '800 25px Sarabun, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('✨ คลิกซ้าย หรือกดปุ่ม [E / ✋] เพื่อเปิดห้องทดลองอินเทอร์แอกทีฟ (+2⭐)', 512, 575);
+      ctx.fillText('✨ คลิกซ้าย หรือกดปุ่ม [E / ✋] เพื่อเปิดห้องทดลองอินเทอร์แอกทีฟ (+2⭐)', 512, 575, 912);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       pixelTextures.push(texture);
@@ -2351,22 +2559,25 @@ const VirtualClassroom: React.FC = () => {
     // เส้นลายวงจรดิจิทัลเรืองแสงเชื่อมลานกลางไปสู่ทั้ง 10 โซนพิพิธภัณฑ์เทคโนโลยีสารสนเทศ
     const circuitTraceMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
     [
-      [0, 12.5, 0.45, 7],
-      [-9.5, 12.5, 16, 0.35],
-      [9.5, 12.5, 16, 0.35],
-      [-14.5, 5.5, 0.35, 42],
-      [14.5, 5.5, 0.35, 42],
-      [0, -14.5, 32, 0.35],
-      [0, -17.5, 0.45, 7],
-      [-19, 25.5, 10, 0.35],
-      [19, 25.5, 10, 0.35],
+      [0, 24.5, 0.45, 11],
+      [-26, -2, 20, 0.35],
+      [26, -2, 20, 0.35],
+      [-28, 9, 0.35, 68],
+      [28, 9, 0.35, 68],
+      [-32, -24, 9, 0.35],
+      [32, -24, 9, 0.35],
+      [-32, 20, 9, 0.35],
+      [32, 20, 9, 0.35],
+      [-32, 42, 9, 0.35],
+      [32, 42, 9, 0.35],
+      [0, -24, 0.45, 12],
     ].forEach(([cx, cz, cw, cd]) => {
       const trace = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.05, cd), circuitTraceMat);
-      trace.position.set(cx, 0.03, cz);
+      trace.position.set(cx, 0.045, cz);
       scene.add(trace);
     });
 
-    // --- ZONE 1: DIGITAL PLAYGROUND · FROM ZERO TO ONE (x = 0, z = 16.5) ---
+    // --- ZONE 1: DIGITAL PLAYGROUND · FROM ZERO TO ONE (x = 0, z = 27..30.5 — ย้ายพ้นหน้าโดม ไม่ขวางจุดเกิด!) ---
     const zone1Info = TECH_ZONES[0];
     const zone1Group = new THREE.Group();
     const neonZeroMat = new THREE.MeshStandardMaterial({
@@ -2393,7 +2604,7 @@ const VirtualClassroom: React.FC = () => {
       seg.position.set(zx, zy, 0);
       zeroGroup.add(seg);
     });
-    zeroGroup.position.set(-2.5, 0, 18.2);
+    zeroGroup.position.set(-4.4, 0, 32.4);
     // เลข 1 นีออนสีฟ้าไซเบอร์
     const oneGroup = new THREE.Group();
     const oneStem = new THREE.Mesh(new THREE.BoxGeometry(0.48, 3.2, 0.45), neonOneMat);
@@ -2403,11 +2614,11 @@ const VirtualClassroom: React.FC = () => {
     const oneBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.45), neonOneMat);
     oneBase.position.set(0, 0.8, 0);
     oneGroup.add(oneStem, oneTop, oneBase);
-    oneGroup.position.set(2.5, 0, 18.2);
+    oneGroup.position.set(4.4, 0, 32.4);
 
-    // ป้ายซุ้มโค้ง FROM ZERO TO ONE + แท่นโฮโลแกรมวงกลม BINARY
+    // ป้ายซุ้มโค้ง FROM ZERO TO ONE + แท่นโฮโลแกรมวงกลม BINARY (แยกห่าง 5.2 เมตร เดินชมได้รอบไม่บังกัน)
     const zeroOnePoster = new THREE.Mesh(
-      new THREE.BoxGeometry(7.6, 1.6, 0.25),
+      new THREE.BoxGeometry(7.2, 2.6, 0.25),
       new THREE.MeshStandardMaterial({
         map: makeExhibitPosterTexture(
           '#090d16',
@@ -2423,16 +2634,16 @@ const VirtualClassroom: React.FC = () => {
           ],
         ),
         emissive: new THREE.Color(0x0ea5e9),
-        emissiveIntensity: 0.25,
+        emissiveIntensity: 0.22,
       }),
     );
-    zeroOnePoster.position.set(0, 4.75, 18.2);
+    zeroOnePoster.position.set(0, 3.6, 32.6);
 
     const holoBase = new THREE.Mesh(
       new THREE.CylinderGeometry(1.55, 1.7, 0.88, 24),
       new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.35 }),
     );
-    holoBase.position.set(0, 0.44, 15.2);
+    holoBase.position.set(0, 0.44, 27.2);
     const makeHoloDiscTexture = () => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 512;
@@ -2473,7 +2684,7 @@ const VirtualClassroom: React.FC = () => {
         emissiveIntensity: 0.65,
       }),
     );
-    holoDisc.position.set(0, 0.92, 15.2);
+    holoDisc.position.set(0, 0.92, 27.2);
     zone1Group.add(zeroGroup, oneGroup, zeroOnePoster, holoBase, holoDisc);
     tagExhibitGroup(zone1Group, zone1Info);
     scene.add(zone1Group);
@@ -2526,30 +2737,30 @@ const VirtualClassroom: React.FC = () => {
       roughness: 0.3,
     });
     const matrixFloor = new THREE.Mesh(
-      new THREE.BoxGeometry(6.2, 0.16, 6.2),
+      new THREE.BoxGeometry(7.2, 0.16, 7.2),
       new THREE.MeshStandardMaterial({ color: 0x052e16, metalness: 0.65, roughness: 0.2 }),
     );
     matrixFloor.position.set(0, 0.08, 0);
-    const matrixBack = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.2, 6.2), matrixWallMat);
-    matrixBack.position.set(-3, 2.1, 0);
-    const matrixLeft = new THREE.Mesh(new THREE.BoxGeometry(6.2, 4.2, 0.25), matrixWallMat);
-    matrixLeft.position.set(0, 2.1, -3);
-    const matrixRight = new THREE.Mesh(new THREE.BoxGeometry(6.2, 4.2, 0.25), matrixWallMat);
-    matrixRight.position.set(0, 2.1, 3);
+    const matrixBack = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.3, 7.2), matrixWallMat);
+    matrixBack.position.set(-3.5, 2.15, 0);
+    const matrixLeft = new THREE.Mesh(new THREE.BoxGeometry(7.2, 4.3, 0.25), matrixWallMat);
+    matrixLeft.position.set(0, 2.15, -3.5);
+    const matrixRight = new THREE.Mesh(new THREE.BoxGeometry(7.2, 4.3, 0.25), matrixWallMat);
+    matrixRight.position.set(0, 2.15, 3.5);
     const ledPillars: THREE.Mesh[] = [];
     const ledPillarMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: new THREE.Color(0x38bdf8),
       emissiveIntensity: 0.95,
     });
-    [[-1.6, -1.6], [-1.6, 1.6], [1.2, -1.6], [1.2, 1.6]].forEach(([px, pz]) => {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.9, 0.22), ledPillarMat);
+    [[-2.5, -2.5], [-2.5, 2.5], [2.4, -2.5], [2.4, 2.5]].forEach(([px, pz]) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.0, 0.22), ledPillarMat);
       pillar.position.set(px, 2.0, pz);
       ledPillars.push(pillar);
       zone2Group.add(pillar);
     });
     zone2Group.add(matrixFloor, matrixBack, matrixLeft, matrixRight);
-    zone2Group.position.set(-19.5, 0, -1);
+    zone2Group.position.set(-36, 0, -2);
     tagExhibitGroup(zone2Group, zone2Info);
     scene.add(zone2Group);
 
@@ -2576,7 +2787,8 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.5,
       }),
     );
-    hcwWall.position.set(2.2, 2.2, 0);
+    // ป้ายความรู้ดันไว้ด้านหลังสุด (x = +4.6) แยกห่างจากตู้จัดแสดง/IBM/มาสคอต 4+ เมตร ไม่บังข้อความเลย
+    hcwWall.position.set(4.6, 2.25, 0);
     // มาสคอต "น้องชิปสีส้มสวมหมวก" 3D (จากภาพนิทรรศการ)
     const chipMascot = new THREE.Group();
     const chipBody = new THREE.Mesh(
@@ -2601,7 +2813,7 @@ const VirtualClassroom: React.FC = () => {
     rightGlass.position.set(0.24, 1.45, 0);
     chipMascot.add(chipBody, chipHatBrim, chipHatTop, leftGlass, rightGlass);
     chipMascot.rotation.y = -Math.PI / 2;
-    chipMascot.position.set(0.5, 0, -2.6);
+    chipMascot.position.set(0.8, 0, -4.4);
 
     // 3 ตู้จัดแสดงนิทรรศการ (จากภาพที่ 2, 5, 7, 9):
     // 1) ตู้กระจกรุ่นที่ 1 หลอดสุญญากาศ (1940-1956)
@@ -2626,7 +2838,7 @@ const VirtualClassroom: React.FC = () => {
     );
     vacuumTube.position.y = 1.15;
     case1.add(ped1, glass1, vacuumTube);
-    case1.position.set(0.6, 0, -1.25);
+    case1.position.set(-0.4, 0, -2.2);
 
     const case2 = new THREE.Group();
     const ped2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.95), casePedestalMat);
@@ -2644,7 +2856,7 @@ const VirtualClassroom: React.FC = () => {
     );
     cpuChip.position.set(0, 1.28, 0);
     case2.add(ped2, glass2, retroPc, cpuChip);
-    case2.position.set(0.6, 0, 0.25);
+    case2.position.set(-0.4, 0, 0.2);
 
     const vrPod = new THREE.Group();
     const ped3 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.95), casePedestalMat);
@@ -2660,7 +2872,7 @@ const VirtualClassroom: React.FC = () => {
     );
     vrStrap.position.set(0.08, 1.32, 0);
     vrPod.add(ped3, vrVisor, vrStrap);
-    vrPod.position.set(0.6, 0, 1.85);
+    vrPod.position.set(-0.4, 0, 2.6);
 
     // 4) โมเดล IBM 1620 เครื่องคอมพิวเตอร์เครื่องแรกของประเทศไทย (พ.ศ. 2506) + ตู้เทปแม่เหล็กหมุนคู่ IBM 729 (จากภาพ IMG_111650!)
     const ibm1620Group = new THREE.Group();
@@ -2687,10 +2899,10 @@ const VirtualClassroom: React.FC = () => {
     tapeReel2.position.set(-1.05, 1.52, 0.23);
     ibm1620Group.add(ibmDesk, ibmConsole, ibmTapeCabinet, tapeReel1, tapeReel2);
     ibm1620Group.rotation.y = -Math.PI / 2;
-    ibm1620Group.position.set(0.55, 0, 3.35);
+    ibm1620Group.position.set(1.2, 0, 5.2);
 
     zone3Group.add(hcwWall, chipMascot, case1, case2, vrPod, ibm1620Group);
-    zone3Group.position.set(19.5, 0, -1);
+    zone3Group.position.set(36, 0, -2);
     tagExhibitGroup(zone3Group, zone3Info);
     scene.add(zone3Group);
     attachBlenderModel('chip_mascot.glb', chipMascot, {
@@ -2731,41 +2943,42 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.45,
       }),
     );
-    wirelessWall.position.set(-2.2, 2.1, 0);
+    // แยกป้ายความรู้อยู่ด้านหลัง (x = -4.6) แล้ววางมือถือ 1G กับเสา 5G แยกซ้าย-ขวา (z = ±4.5) ไม่บังป้าย
+    wirelessWall.position.set(-4.6, 2.15, 0);
     // โมเดลมือถือ 1G สีม่วงยุค 1980s บนแท่นจัดแสดง + เสาอากาศ 5G
     const phonePedestal = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 1.0, 1.1),
+      new THREE.BoxGeometry(1.2, 1.0, 1.2),
       new THREE.MeshStandardMaterial({ color: 0xf8fafc }),
     );
-    phonePedestal.position.set(-0.6, 0.5, -1.6);
+    phonePedestal.position.set(-0.8, 0.5, -4.4);
     const brickPhone1G = new THREE.Mesh(
       new THREE.BoxGeometry(0.38, 0.85, 0.42),
       new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.4 }),
     );
-    brickPhone1G.position.set(-0.6, 1.42, -1.6);
+    brickPhone1G.position.set(-0.8, 1.42, -4.4);
     const tower5G = new THREE.Mesh(
       new THREE.CylinderGeometry(0.16, 0.35, 5.2, 8),
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.3 }),
     );
-    tower5G.position.set(-0.6, 2.6, 2.1);
+    tower5G.position.set(-0.8, 2.6, 4.5);
     const signalRing = new THREE.Mesh(
       new THREE.BoxGeometry(1.2, 0.18, 1.2),
       new THREE.MeshBasicMaterial({ color: 0x22d3ee }),
     );
-    signalRing.position.set(-0.6, 4.9, 2.1);
+    signalRing.position.set(-0.8, 4.9, 4.5);
     zone4Group.add(wirelessWall, phonePedestal, brickPhone1G, tower5G, signalRing);
-    zone4Group.position.set(-19.5, 0, 12.5);
+    zone4Group.position.set(-36, 0, 20);
     tagExhibitGroup(zone4Group, zone4Info);
     scene.add(zone4Group);
     attachBlenderModel('brick_phone_1g.glb', zone4Group, {
       hideChildren: [brickPhone1G],
       tagZone: zone4Info,
-      position: [-0.6, 1.0, -1.6],
+      position: [-0.8, 1.0, -4.4],
     });
     attachBlenderModel('tower_5g_cell.glb', zone4Group, {
       hideChildren: [tower5G],
       tagZone: zone4Info,
-      position: [-0.6, 0, 2.1],
+      position: [-0.8, 0, 4.5],
     });
     techAnimatedObjects.push((now, delta) => {
       signalRing.rotation.y += delta * 2.2;
@@ -2782,15 +2995,16 @@ const VirtualClassroom: React.FC = () => {
       emissiveIntensity: 0.25,
       roughness: 0.6,
     });
-    const studioStage = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.2, 0.26, 24), chromaGreenMat);
-    studioStage.position.set(1.2, 0.13, 0);
-    const greenBackdrop = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.9, 5.6), chromaGreenMat);
-    greenBackdrop.position.set(3.4, 2.0, 0);
+    // Zone 5 (Green Studio): แยกฉากเขียว โต๊ะพิธีกร กล้องถ่ายทำ และพร็อพ STEM ให้มีระยะถ่ายทำกว้างสมจริง
+    const studioStage = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.3, 0.26, 24), chromaGreenMat);
+    studioStage.position.set(2.0, 0.13, 0);
+    const greenBackdrop = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.1, 6.2), chromaGreenMat);
+    greenBackdrop.position.set(4.8, 2.05, 0);
     const studioDesk = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 0.82, 1.4),
+      new THREE.BoxGeometry(1.1, 0.82, 1.6),
       new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 }),
     );
-    studioDesk.position.set(1.3, 0.65, 0);
+    studioDesk.position.set(2.2, 0.65, 0);
     const camGroup = new THREE.Group();
     const tripod = new THREE.Mesh(
       new THREE.CylinderGeometry(0.12, 0.55, 1.45, 6),
@@ -2812,14 +3026,14 @@ const VirtualClassroom: React.FC = () => {
     );
     camMonitor.position.set(-0.1, 2.15, 0);
     camGroup.add(tripod, camBody, camMonitor);
-    camGroup.position.set(-1.6, 0, 0);
+    camGroup.position.set(-2.6, 0, 0);
 
     const stemDecor = new THREE.Group();
     const atomCore = new THREE.Mesh(
       new THREE.BoxGeometry(0.55, 0.55, 0.55),
       new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: new THREE.Color(0xe11d48), emissiveIntensity: 0.5 }),
     );
-    atomCore.position.set(2.4, 2.2, -3.5);
+    atomCore.position.set(4.2, 2.2, -4.4);
     const atomRing1 = new THREE.Mesh(
       new THREE.TorusGeometry(0.95, 0.08, 8, 24),
       new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: new THREE.Color(0x0284c7), emissiveIntensity: 0.45 }),
@@ -2830,13 +3044,13 @@ const VirtualClassroom: React.FC = () => {
       new THREE.ConeGeometry(1.15, 2.1, 3),
       new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }),
     );
-    yellowTriangle.position.set(2.4, 2.4, 3.5);
+    yellowTriangle.position.set(4.2, 2.4, 4.4);
     yellowTriangle.rotation.z = 0.25;
     const ideaBulb = new THREE.Mesh(
       new THREE.BoxGeometry(0.68, 0.85, 0.68),
       new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: new THREE.Color(0xfacc15), emissiveIntensity: 0.9 }),
     );
-    ideaBulb.position.set(2.4, 3.8, 0);
+    ideaBulb.position.set(4.4, 4.5, 0);
     stemDecor.add(atomCore, atomRing1, yellowTriangle, ideaBulb);
 
     applyStudioBackdropRef.current = (idx: number) => {
@@ -2854,7 +3068,7 @@ const VirtualClassroom: React.FC = () => {
     };
 
     zone5Group.add(studioStage, greenBackdrop, studioDesk, camGroup, stemDecor);
-    zone5Group.position.set(19.5, 0, 12.5);
+    zone5Group.position.set(36, 0, 20);
     tagExhibitGroup(zone5Group, zone5Info);
     scene.add(zone5Group);
     attachBlenderModel('studio_camera.glb', camGroup, {
@@ -2887,33 +3101,54 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.4,
       }),
     );
-    logicWall.position.set(-2.2, 2.2, 0);
-    // แผงปุ่มไฟสี่เหลี่ยม 4x4 เรืองแสงบนบอร์ดสร้างรหัสลับ (เหมือนภาพ IMG_111928!)
+    // ป้ายความรู้แยกไว้ฝั่งเหนือด้านหลัง (x = -4.6, z = -1.6) ไม่มีแผงปุ่มไฟมาแปะทับข้อความ!
+    logicWall.position.set(-4.6, 2.2, -1.6);
+    // แผงปุ่มไฟสี่เหลี่ยม 4x4 เรืองแสงแยกตั้งเป็นแท่นบอร์ดอิสระด้านข้างฝั่งใต้ (x = -1.8, z = +4.4)
+    const secretBoardGroup = new THREE.Group();
+    const secretBoardBacking = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 3.3, 3.3),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.45 }),
+    );
+    secretBoardBacking.position.set(-0.18, 2.0, 0);
+    const secretBoardFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 3.45, 3.45),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
+    );
+    secretBoardFrame.position.set(-0.22, 2.0, 0);
+    const secretBoardStand = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.55, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }),
+    );
+    secretBoardStand.position.set(-0.1, 0.275, 0);
+    secretBoardGroup.add(secretBoardBacking, secretBoardFrame, secretBoardStand);
+
     const secretTiles: THREE.Mesh[] = [];
     for (let r = 0; r < 4; r += 1) {
       for (let c = 0; c < 4; c += 1) {
         const isLit = (r + c) % 2 === 0;
         const tile = new THREE.Mesh(
-          new THREE.BoxGeometry(0.14, 0.42, 0.42),
+          new THREE.BoxGeometry(0.14, 0.46, 0.46),
           new THREE.MeshStandardMaterial({
             color: isLit ? 0xfef08a : 0xe2e8f0,
             emissive: new THREE.Color(isLit ? 0x38bdf8 : 0x1e293b),
             emissiveIntensity: isLit ? 0.85 : 0.15,
           }),
         );
-        tile.position.set(-1.95, 1.1 + r * 0.62, -1.05 + c * 0.68);
+        tile.position.set(0.02, 0.98 + r * 0.68, -1.02 + c * 0.68);
         secretTiles.push(tile);
-        zoneLogicGroup.add(tile);
+        secretBoardGroup.add(tile);
       }
     }
-    // แผ่นเกมเส้นทางอัลกอริทึมบนพื้น (Algorithm Decision Tree Floor Mat จากภาพ IMG_111928!)
+    secretBoardGroup.position.set(-2.0, 0, 4.4);
+    secretBoardGroup.rotation.y = -0.32;
+    // แผ่นเกมเส้นทางอัลกอริทึมบนพื้นด้านหน้าป้าย เดินเหยียบได้โล่งๆ
     const algoFloorMat = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 0.06, 5.2),
+      new THREE.BoxGeometry(3.6, 0.06, 5.2),
       new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 }),
     );
-    algoFloorMat.position.set(0.2, 0.03, 0);
-    zoneLogicGroup.add(logicWall, algoFloorMat);
-    zoneLogicGroup.position.set(-19.5, 0, -14.5);
+    algoFloorMat.position.set(-0.4, 0.04, -1.6);
+    zoneLogicGroup.add(logicWall, secretBoardGroup, algoFloorMat);
+    zoneLogicGroup.position.set(-36, 0, -24);
     tagExhibitGroup(zoneLogicGroup, zoneLogicInfo);
     scene.add(zoneLogicGroup);
     techAnimatedObjects.push((now) => {
@@ -2947,13 +3182,14 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.45,
       }),
     );
-    progWall.position.set(2.2, 2.2, 0);
-    // โมเดล 3D หุ่นยนต์สุนัข 4 ขา (Quadruped Robot Dog สีดำบนแท่นจัดแสดง จากภาพ IMG_112026!)
+    // แยกป้ายความรู้อยู่ด้านหลัง (x = +4.6, z = -1.4) และแยกแท่นหุ่นสุนัข 4 ขาออกไปฝั่งใต้ (x = +0.4, z = +4.2) ไม่บังป้าย
+    progWall.position.set(4.6, 2.2, -1.4);
+    // โมเดล 3D หุ่นยนต์สุนัข 4 ขา (Quadruped Robot Dog สีดำบนแท่นจัดแสดง)
     const roboDogPedestal = new THREE.Mesh(
-      new THREE.BoxGeometry(1.7, 0.78, 1.35),
+      new THREE.BoxGeometry(2.0, 0.78, 1.65),
       new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }),
     );
-    roboDogPedestal.position.set(0.2, 0.39, 0);
+    roboDogPedestal.position.set(0.4, 0.39, 4.2);
     const roboDog = new THREE.Group();
     const dogBlackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.65, roughness: 0.28 });
     const dogBody = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.26, 0.38), dogBlackMat);
@@ -2973,9 +3209,9 @@ const VirtualClassroom: React.FC = () => {
       roboDog.add(leg);
     });
     roboDog.add(dogBody, dogHead, dogCamLens);
-    roboDog.position.set(0.2, 0.78, 0);
+    roboDog.position.set(0.4, 0.78, 4.2);
     zoneProgGroup.add(progWall, roboDogPedestal, roboDog);
-    zoneProgGroup.position.set(19.5, 0, -14.5);
+    zoneProgGroup.position.set(36, 0, -24);
     tagExhibitGroup(zoneProgGroup, zoneProgInfo);
     scene.add(zoneProgGroup);
     attachBlenderModel('robo_dog.glb', roboDog, {
@@ -3014,7 +3250,8 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.4,
       }),
     );
-    quantumWall.position.set(0, 2.2, -2.2);
+    // แยกป้ายความรู้ควอนตัมไว้ฝั่งซ้าย (x = -3.0, z = -2.8) และเครื่องควอนตัมแชนเดอเลียร์ไว้ฝั่งขวา (x = +3.8, z = +0.6) เดินชมได้รอบ 360° ไม่บังข้อความ!
+    quantumWall.position.set(-3.0, 2.25, -2.8);
     // โมเดล 3D เครื่องควอนตัมทรงแชนเดอเลียร์สีทองหลายชั้นในตู้กระจกไครโอเจนิก (จากภาพ IMG_112042!)
     const quantumChandelier = new THREE.Group();
     const goldQuantumMat = new THREE.MeshStandardMaterial({
@@ -3048,9 +3285,9 @@ const VirtualClassroom: React.FC = () => {
     );
     quantumBase.position.y = 0.3;
     quantumChandelier.add(centralRod, cryoGlass, quantumBase);
-    quantumChandelier.position.set(0, 0, 0.4);
+    quantumChandelier.position.set(3.8, 0, 0.6);
     zoneQuantumGroup.add(quantumWall, quantumChandelier);
-    zoneQuantumGroup.position.set(0, 0, -20.5);
+    zoneQuantumGroup.position.set(0, 0, -30);
     tagExhibitGroup(zoneQuantumGroup, zoneQuantumInfo);
     scene.add(zoneQuantumGroup);
     attachBlenderModel('quantum_chandelier.glb', quantumChandelier, {
@@ -3083,19 +3320,20 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.35,
       }),
     );
-    aiWall.position.set(-2.6, 2.25, 0);
-    // เวทีกระจกกลม + หุ่นยนต์ฮิวแมนนอยด์สีขาว (Humanoid Robot) + ก้อนเมฆ Cloud Computing ลอยเหนือหัว (จากภาพ IMG_112407!)
+    // แยกป้ายความรู้ AI ไว้ฝั่งเหนือด้านหลัง (x = -4.6, z = -1.6) และแยกเวทีหุ่นฮิวแมนนอยด์ + เมฆ Cloud ไปด้านข้างฝั่งใต้ (x = -0.2, z = +4.4)
+    aiWall.position.set(-4.6, 2.25, -1.6);
+    // เวทีกระจกกลม + หุ่นยนต์ฮิวแมนนอยด์สีขาว (Humanoid Robot) + ก้อนเมฆ Cloud Computing ลอยเหนือเวที
     const humanoidStage = new THREE.Mesh(
       new THREE.CylinderGeometry(1.75, 1.85, 0.28, 24),
       new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.25 }),
     );
-    humanoidStage.position.set(0.2, 0.14, 0);
+    humanoidStage.position.set(-0.2, 0.14, 4.4);
     const humanoidRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.72, 0.06, 8, 32),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
     );
     humanoidRing.rotation.x = Math.PI / 2;
-    humanoidRing.position.set(0.2, 0.29, 0);
+    humanoidRing.position.set(-0.2, 0.29, 4.4);
     const humanoidRobot = new THREE.Group();
     const whiteBotMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.35, roughness: 0.25 });
     const botJointMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
@@ -3113,8 +3351,8 @@ const VirtualClassroom: React.FC = () => {
     const hLegR = hLegL.clone();
     hLegR.position.z = 0.16;
     humanoidRobot.add(hTorso, hHead, hVisor, hLegL, hLegR);
-    humanoidRobot.position.set(0.2, 0.28, 0);
-    // ก้อนเมฆ Cloud Computing ลอยเหนือเวที
+    humanoidRobot.position.set(-0.2, 0.28, 4.4);
+    // ก้อนเมฆ Cloud Computing ลอยเหนือเวทีหุ่นยนต์ ไม่บังป้ายความรู้
     const cloudSculpture = new THREE.Group();
     const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
     [[0, 0, 0, 0.75], [0, 0.2, 0.55, 0.58], [0, -0.1, -0.55, 0.58]].forEach(([cx, cy, cz, r]) => {
@@ -3122,9 +3360,9 @@ const VirtualClassroom: React.FC = () => {
       puff.position.set(cx, cy, cz);
       cloudSculpture.add(puff);
     });
-    cloudSculpture.position.set(0.2, 4.15, -1.6);
+    cloudSculpture.position.set(-0.2, 4.35, 4.4);
     zoneAiGroup.add(aiWall, humanoidStage, humanoidRing, humanoidRobot, cloudSculpture);
-    zoneAiGroup.position.set(-23.5, 0, 25.5);
+    zoneAiGroup.position.set(-36, 0, 42);
     tagExhibitGroup(zoneAiGroup, zoneAiInfo);
     scene.add(zoneAiGroup);
     attachBlenderModel('humanoid_robot.glb', humanoidRobot, {
@@ -3134,7 +3372,7 @@ const VirtualClassroom: React.FC = () => {
     });
     techAnimatedObjects.push((now) => {
       humanoidRobot.rotation.y = Math.sin(now * 0.0015) * 0.45;
-      cloudSculpture.position.y = 4.15 + Math.sin(now * 0.002) * 0.14;
+      cloudSculpture.position.y = 4.35 + Math.sin(now * 0.002) * 0.14;
     });
 
     // --- ZONE 10 (retro_console_esports): วิวัฒนาการเครื่องเกมคอนโซล Famicom → Super Famicom → N64 & อาชีพวงการเกม (x = 23.5, z = 25.5) ---
@@ -3159,24 +3397,25 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.4,
       }),
     );
-    retroWall.position.set(2.6, 2.25, 0);
+    // แยกป้ายเรโทรเกมไว้ด้านหลังสุด (x = +4.8) และขยายระยะห่างระหว่างตู้ทีวี CRT 3 เครื่องให้เดินผ่านเข้าไปอ่านป้ายได้โล่งๆ
+    retroWall.position.set(4.8, 2.25, 0);
     // แท่นทีวี CRT 3 เครื่องพร้อมเครื่องเกม Famicom (ขาว-แดง), Super Famicom (เทา-ม่วง), Nintendo 64 (ดำ-ทอง)
     const retroFallbackRefs: Array<{ zOffset: number; consoleHex: number; screenHex: number; nodes: THREE.Object3D[] }> = [];
     [
-      [-2.1, 0xdc2626, 0x38bdf8],
+      [-3.6, 0xdc2626, 0x38bdf8],
       [0, 0x6366f1, 0x4ade80],
-      [2.1, 0x1e293b, 0xfacc15],
+      [3.6, 0x1e293b, 0xfacc15],
     ].forEach(([zOffset, consoleHex, screenHex]) => {
       const stand = new THREE.Mesh(
         new THREE.BoxGeometry(1.05, 0.92, 1.15),
         new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.5 }),
       );
-      stand.position.set(0.5, 0.46, zOffset);
+      stand.position.set(-0.2, 0.46, zOffset);
       const crtTv = new THREE.Mesh(
         new THREE.BoxGeometry(0.76, 0.68, 0.82),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }),
       );
-      crtTv.position.set(0.62, 1.26, zOffset);
+      crtTv.position.set(-0.08, 1.26, zOffset);
       const crtScreen = new THREE.Mesh(
         new THREE.BoxGeometry(0.06, 0.52, 0.66),
         new THREE.MeshStandardMaterial({
@@ -3185,24 +3424,24 @@ const VirtualClassroom: React.FC = () => {
           emissiveIntensity: 0.75,
         }),
       );
-      crtScreen.position.set(0.22, 1.26, zOffset);
+      crtScreen.position.set(-0.48, 1.26, zOffset);
       const consoleBox = new THREE.Mesh(
         new THREE.BoxGeometry(0.36, 0.14, 0.44),
         new THREE.MeshStandardMaterial({ color: consoleHex, roughness: 0.35 }),
       );
-      consoleBox.position.set(0.12, 0.99, zOffset);
+      consoleBox.position.set(-0.58, 0.99, zOffset);
       zoneRetroGroup.add(stand, crtTv, crtScreen, consoleBox);
       retroFallbackRefs.push({ zOffset, consoleHex, screenHex, nodes: [stand, crtTv, crtScreen, consoleBox] });
     });
     zoneRetroGroup.add(retroWall);
-    zoneRetroGroup.position.set(23.5, 0, 25.5);
+    zoneRetroGroup.position.set(36, 0, 42);
     tagExhibitGroup(zoneRetroGroup, zoneRetroInfo);
     scene.add(zoneRetroGroup);
     retroFallbackRefs.forEach(({ zOffset, consoleHex, screenHex, nodes }) => {
       attachBlenderModel('retro_arcade_station.glb', zoneRetroGroup, {
         hideChildren: nodes,
         tagZone: zoneRetroInfo,
-        position: [0.5, 0, zOffset],
+        position: [-0.2, 0, zOffset],
         consoleTintHex: consoleHex,
         screenTintHex: screenHex,
       });
@@ -3495,28 +3734,38 @@ const VirtualClassroom: React.FC = () => {
         maxY: 2.8,
       });
     };
-    [[-15, -9], [15, -9], [-15, 8], [15, 8]].forEach(([x, z]) => makeTree(x, z));
+    // จัดต้นไม้คริสตัลไซเบอร์เข้ามุมจัตุรัสกลาง 4 มุม + 4 มุมเขตพิพิธภัณฑ์ (ไม่ขวางถนนและทางเดิน)
+    [
+      [-15.5, -13.5], [15.5, -13.5], [-15.5, 19.5], [15.5, 19.5],
+      [-51, -34], [51, -34], [-51, 50], [51, 50],
+    ].forEach(([x, z]) => makeTree(x, z));
 
     // =========================================================================
-    // 🏗️ 13 แปลงลานสร้างสรรค์ของนักเรียน (W1–W6, E1–E6 และลานรวม 20×20)
-    // ขยายเขตแดนออกไปวงนอก (x = ±40) พร้อมกรอบนีออน 10×10 ช่อง และเสาป้ายประจำแปลง
+    // 🏗️ 13 แปลงลานสร้างสรรค์ของนักเรียน (W1–W6, E1–E6 ขนาด 14×14 และลานรวม 28×28)
+    // ขยายเขตออกไปวงนอก (x = ±76, z = +76) แยกโซนชัดเจนจากพิพิธภัณฑ์
     // =========================================================================
     [
-      [-27, 0, 22, 0.35],
-      [27, 0, 22, 0.35],
-      [-40, 12, 0.4, 70],
-      [40, 12, 0.4, 70],
-      // ทางเดินจากโดมลงไปลานสร้างสรรค์รวมและแปลงฝั่งใต้
-      [0, 33, 0.4, 14],
-      [0, 64, 48, 0.35],
-      [-24, 57, 0.4, 14],
-      [24, 57, 0.4, 14],
+      [-66, -42, 18, 0.45],
+      [-66, -18, 18, 0.45],
+      [-66, 6, 18, 0.45],
+      [-66, 30, 18, 0.45],
+      [-66, 54, 18, 0.45],
+      [66, -42, 18, 0.45],
+      [66, -18, 18, 0.45],
+      [66, 6, 18, 0.45],
+      [66, 30, 18, 0.45],
+      [66, 54, 18, 0.45],
+      // ทางเชื่อมลงลานสร้างสรรค์รวม Team Yard (28×28) และแปลงใต้ W6/E6
+      [0, 58, 0.55, 8],
+      [-44, 64, 0.45, 20],
+      [44, 64, 0.45, 20],
+      [0, 76, 88, 0.45],
     ].forEach(([tx, tz, tw, td]) => {
       const road = new THREE.Mesh(
         new THREE.BoxGeometry(tw, 0.05, td),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
       );
-      road.position.set(tx, 0.025, tz);
+      road.position.set(tx, 0.04, tz);
       scene.add(road);
     });
 
@@ -3527,25 +3776,25 @@ const VirtualClassroom: React.FC = () => {
       const padMat = new THREE.MeshStandardMaterial({
         color: 0x0f172a,
         emissive: plotColor,
-        emissiveIntensity: 0.12,
+        emissiveIntensity: 0.14,
         roughness: 0.55,
       });
-      const size = plot.size ?? 10;
+      const size = plot.size ?? 14;
       const half = size / 2;
       const padFloor = new THREE.Mesh(new THREE.BoxGeometry(size, 0.05, size), padMat);
-      padFloor.position.set(0, 0.02, 0);
+      padFloor.position.set(0, 0.035, 0);
       padFloor.userData = { kind: 'ground', sampleColor: plot.hex };
       plotGroup.add(padFloor);
 
       // กรอบนีออนรอบแปลง + เสาคริสตัลมุมแปลง 4 ต้น (ไม่ขวางการสร้าง)
       [
-        [0, -half, size + 0.2, 0.18],
-        [0, half, size + 0.2, 0.18],
-        [-half, 0, 0.18, size + 0.2],
-        [half, 0, 0.18, size + 0.2],
+        [0, -half, size + 0.25, 0.22],
+        [0, half, size + 0.25, 0.22],
+        [-half, 0, 0.22, size + 0.25],
+        [half, 0, 0.22, size + 0.25],
       ].forEach(([bx, bz, bw, bd]) => {
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, bd), borderMat);
-        edge.position.set(bx, 0.06, bz);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.11, bd), borderMat);
+        edge.position.set(bx, 0.065, bz);
         plotGroup.add(edge);
       });
       const cornerMat = new THREE.MeshStandardMaterial({
@@ -3559,31 +3808,31 @@ const VirtualClassroom: React.FC = () => {
         [-half, half],
         [half, half],
       ].forEach(([cx, cz]) => {
-        const cornerPost = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.85, 0.24), cornerMat);
-        cornerPost.position.set(cx, 0.92, cz);
-        const crystalCap = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), borderMat);
-        crystalCap.position.set(cx, 2.05, cz);
+        const cornerPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 0.28), cornerMat);
+        cornerPost.position.set(cx, 1.1, cz);
+        const crystalCap = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), borderMat);
+        crystalCap.position.set(cx, 2.42, cz);
         plotGroup.add(cornerPost, crystalCap);
       });
       if (plot.id === 'plot_team') {
-        // ซุ้มประตูต้อนรับลานสร้างสรรค์รวม Team Yard (20×20) ตั้งคร่อมโปสเตอร์อย่างสวยงาม
-        [-4.8, 4.8].forEach((gx) => {
-          const gateCol = new THREE.Mesh(new THREE.BoxGeometry(0.55, 8.4, 0.55), cornerMat);
-          gateCol.position.set(gx, 4.2, -half - 0.6);
-          const gateStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 8.0, 0.62), borderMat);
-          gateStrip.position.set(gx, 4.2, -half - 0.6);
+        // ซุ้มประตูต้อนรับลานสร้างสรรค์รวม Team Yard (28×28) ตั้งคร่อมโปสเตอร์อย่างสวยงาม
+        [-6.2, 6.2].forEach((gx) => {
+          const gateCol = new THREE.Mesh(new THREE.BoxGeometry(0.62, 8.8, 0.62), cornerMat);
+          gateCol.position.set(gx, 4.4, -half - 0.6);
+          const gateStrip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 8.4, 0.68), borderMat);
+          gateStrip.position.set(gx, 4.4, -half - 0.6);
           plotGroup.add(gateCol, gateStrip);
         });
-        const gateArch = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.36, 0.58), cornerMat);
-        gateArch.position.set(0, 8.45, -half - 0.6);
-        const gateArchGlow = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.14, 0.64), borderMat);
-        gateArchGlow.position.set(0, 8.22, -half - 0.6);
+        const gateArch = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.42, 0.64), cornerMat);
+        gateArch.position.set(0, 8.85, -half - 0.6);
+        const gateArchGlow = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.16, 0.7), borderMat);
+        gateArchGlow.position.set(0, 8.6, -half - 0.6);
         plotGroup.add(gateArch, gateArchGlow);
       }
 
       // ป้ายโฮโลแกรมประจำแปลง (คลิกเพื่อเปิดโหมดสร้างบล็อกหรือ Code Builder ทันที)
       const signPost = new THREE.Mesh(
-        new THREE.BoxGeometry(3.4, 1.35, 0.2),
+        new THREE.BoxGeometry(3.8, 1.45, 0.2),
         new THREE.MeshStandardMaterial({
           map: makeExhibitPosterTexture(
             '#0f172a',
@@ -3593,7 +3842,7 @@ const VirtualClassroom: React.FC = () => {
             plot.label,
             `หัวข้อแนะนำ: ${plot.theme}`,
             [
-              size > 10 ? `• ลานรวม ${size}×${size} ช่อง ให้ทั้งห้องช่วยกันสร้าง แบ่งหน้าที่กันทำ` : '• พื้นที่ 10×10 ช่อง สูงสุด 36 ชั้น สำหรับสร้างผลงาน 3D',
+              size > 14 ? `• ลานรวม ${size}×${size} ช่อง ให้ทั้งห้องช่วยกันสร้าง แบ่งหน้าที่กันทำ` : `• พื้นที่กว้าง ${size}×${size} ช่อง สูงสุด 36 ชั้น สำหรับสร้างผลงาน 3D`,
               '• กด [2 โหมดสร้าง] หรือปุ่ม [🤖 โค้ดสร้างบล็อก] เพื่อเสกสิ่งปลูกสร้าง',
               '• วางบล็อกป้ายชื่อ 📌 เพื่อเขียนชื่อเจ้าของผลงานได้เลย!',
             ],
@@ -3601,12 +3850,12 @@ const VirtualClassroom: React.FC = () => {
           roughness: 0.3,
         }),
       );
-      // แปลงกลาง (x = 0) ตั้งป้ายด้านหน้าหันเข้าหาทางเดินจากโดม แปลงริมซ้าย/ขวาตั้งป้ายฝั่งทางเดินกลาง
-      if (plot.x === 0) {
-        signPost.position.set(0, 1.3, -half - 0.2);
+      // แปลงกลาง (x = 0) และแปลงใต้ (W6/E6) ตั้งป้ายหันขึ้นเหนือเข้าหาถนน แปลงริมซ้าย/ขวาตั้งป้ายหันเข้าถนนวงแหวน
+      if (plot.x === 0 || plot.z >= 70) {
+        signPost.position.set(0, 1.35, -half - 0.35);
         signPost.rotation.y = Math.PI;
       } else {
-        signPost.position.set(plot.x < 0 ? half + 0.2 : -half - 0.2, 1.3, 0);
+        signPost.position.set(plot.x < 0 ? half + 0.35 : -half - 0.35, 1.35, 0);
         signPost.rotation.y = plot.x < 0 ? Math.PI / 2 : -Math.PI / 2;
       }
       signPost.userData = { kind: 'builder_plot', plot };
@@ -3636,19 +3885,30 @@ const VirtualClassroom: React.FC = () => {
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       const halfSpan = Math.max(size.x, size.z) / 2;
-      // ยืนชมจากฝั่งที่หันเข้าหาลานกลาง (0, 0) ห่างขอบโมเดล 2.8 ม.
-      let ux = -center.x;
-      let uz = -center.z;
-      const ulen = Math.hypot(ux, uz) || 1;
-      ux /= ulen;
-      uz /= ulen;
-      const reach = Math.min(9, halfSpan + 2.8);
+      // หันหน้าบูธตั้งฉากตามผัง 5 เขต (ไม่เอียงเฉียง) แล้วยืนชมห่างจากขอบหน้าบูธ 4.6 ม. เพื่อเห็นทั้งป้ายและโมเดลเต็มตา
+      let ux = 0;
+      let uz = 0;
+      let frontExtent = 0;
+      if (center.x < -15) {
+        ux = 1;
+        frontExtent = box.max.x - center.x;
+      } else if (center.x > 15) {
+        ux = -1;
+        frontExtent = center.x - box.min.x;
+      } else if (center.z < -15) {
+        uz = 1;
+        frontExtent = box.max.z - center.z;
+      } else {
+        uz = -1;
+        frontExtent = center.z - box.min.z;
+      }
+      const reach = frontExtent + 4.6;
       zoneAnchors.set(zone.id, {
         x: center.x + ux * reach,
         z: center.z + uz * reach,
         lookX: center.x,
         lookZ: center.z,
-        halfSpan: Math.min(halfSpan, 6),
+        halfSpan: Math.min(halfSpan, 6.5),
       });
     });
     getZoneAnchorRef.current = (zoneId: string) => zoneAnchors.get(zoneId);
@@ -3696,7 +3956,7 @@ const VirtualClassroom: React.FC = () => {
         banner.add(cable);
       });
       banner.add(frame, face);
-      banner.position.set(x, 5.9, z);
+      banner.position.set(x, 6.95, z);
       banner.rotation.y = rotY;
       scene.add(banner);
     };
@@ -3741,19 +4001,20 @@ const VirtualClassroom: React.FC = () => {
       const accent = new THREE.Color(zone.accent);
 
       // พื้นวงกลมสีประจำโซน + แสงสปอตไลต์จากเพดาน (ทรงกรวยโปร่งแสง ไม่ใช้ไฟจริงให้เครื่องเก่าไหว)
+      const ringRadius = Math.min(anchor.halfSpan + 1.4, 7.2);
       const floorRing = new THREE.Mesh(
-        new THREE.CircleGeometry(anchor.halfSpan + 2.2, 40),
-        new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.16, depthWrite: false }),
+        new THREE.CircleGeometry(ringRadius, 40),
+        new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.14, depthWrite: false }),
       );
       floorRing.rotation.x = -Math.PI / 2;
-      floorRing.position.set(anchor.lookX, 0.035, anchor.lookZ);
+      floorRing.position.set(anchor.lookX, 0.045, anchor.lookZ);
       scene.add(floorRing);
       const beam = new THREE.Mesh(
-        new THREE.ConeGeometry(anchor.halfSpan + 1.6, 7.6, 28, 1, true),
+        new THREE.ConeGeometry(Math.min(anchor.halfSpan + 1.0, 6.4), 7.6, 28, 1, true),
         new THREE.MeshBasicMaterial({
           color: accent,
           transparent: true,
-          opacity: 0.07,
+          opacity: 0.06,
           depthWrite: false,
           // ด้านนอกอย่างเดียว: ยืนอยู่ใต้แสงแล้วจอไม่ขาวฟ้าไปทั้งจอ
           side: THREE.FrontSide,
@@ -3763,11 +4024,11 @@ const VirtualClassroom: React.FC = () => {
       beam.position.set(anchor.lookX, 3.8, anchor.lookZ);
       scene.add(beam);
 
-      // เสาป้ายเลขโซน ตั้งข้างจุดยืนชม (ไม่บังทาง) และกันเดินทะลุ
+      // เสาป้ายเลขโซน ตั้งเยื้องขอบข้างจุดยืนชม 4.4 ม. (ไม่ขวางกลางทางและไม่ทับโมเดล)
       const sideX = -dz / len;
       const sideZ = dx / len;
-      const totemX = anchor.x + sideX * 2.2;
-      const totemZ = anchor.z + sideZ * 2.2;
+      const totemX = anchor.x + sideX * 4.4;
+      const totemZ = anchor.z + sideZ * 4.4;
       const totemMat = new THREE.MeshStandardMaterial({ map: makeTotemTexture(index, zone), roughness: 0.4 });
       const totem = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.12), totemMat);
       totem.position.set(totemX, 1.15, totemZ);
@@ -3783,8 +4044,8 @@ const VirtualClassroom: React.FC = () => {
       scene.add(totem, totemBase);
       staticColliders.push({ minX: totemX - 0.55, maxX: totemX + 0.55, minZ: totemZ - 0.55, maxZ: totemZ + 0.55, minY: 0, maxY: 2.1 });
 
-      // โปสเตอร์แขวนเหนือขอบหน้าของนิทรรศการ หันหาคนที่ยืนชม
-      const posterDist = Math.min(anchor.halfSpan + 0.8, len - 1);
+      // โปสเตอร์แขวนสูง (y = 6.95) เหนือแนวด้านหน้าของโซน หันตั้งฉากกับทางเดิน ไม่ทับป้ายความรู้ด้านล่าง
+      const posterDist = Math.max(1.2, len - 3.6);
       hangPoster(zone.id, anchor.lookX - (dx / len) * posterDist, anchor.lookZ - (dz / len) * posterDist, Math.atan2(-dx, -dz));
 
       // ลูกศรนำชมบนพื้น ชี้จากโซนนี้ไปโซนถัดไป ตามลำดับ 1 → 10
@@ -3816,35 +4077,81 @@ const VirtualClassroom: React.FC = () => {
       metalness: 0.65,
       roughness: 0.28,
     });
-    const addCyberArchway = (x: number, z: number, span: number, height: number, rotY: number, glowHex: number) => {
+    const addCyberArchway = (
+      x: number,
+      z: number,
+      span: number,
+      height: number,
+      rotY: number,
+      glowHex: number,
+      signTitle?: string,
+      signSub?: string,
+    ) => {
       const archGroup = new THREE.Group();
       const glowMat = new THREE.MeshBasicMaterial({ color: glowHex });
       const halfSpanArch = span / 2;
       [-halfSpanArch, halfSpanArch].forEach((px) => {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(0.44, height, 0.44), museumArchMat);
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.48, height, 0.48), museumArchMat);
         col.position.set(px, height / 2, 0);
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, height - 0.4, 0.5), glowMat);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, height - 0.4, 0.54), glowMat);
         strip.position.set(px, height / 2, 0);
         archGroup.add(col, strip);
       });
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 0.6, 0.34, 0.48), museumArchMat);
-      beam.position.set(0, height + 0.14, 0);
-      const beamGlow = new THREE.Mesh(new THREE.BoxGeometry(span + 0.2, 0.12, 0.54), glowMat);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 0.65, 0.38, 0.52), museumArchMat);
+      beam.position.set(0, height + 0.16, 0);
+      const beamGlow = new THREE.Mesh(new THREE.BoxGeometry(span + 0.25, 0.12, 0.58), glowMat);
       beamGlow.position.set(0, height - 0.06, 0);
       const centerJewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), glowMat);
-      centerJewel.position.set(0, height + 0.52, 0);
+      centerJewel.position.set(0, height + (signTitle ? 1.85 : 0.56), 0);
       archGroup.add(beam, beamGlow, centerJewel);
+
+      // ป้ายชื่อเขต 2 ด้านบนยอดซุ้มประตู (เดินเข้าจากฝั่งไหนก็เห็นชื่อเขตชัดเจน)
+      if (signTitle) {
+        const hexStr = `#${glowHex.toString(16).padStart(6, '0')}`;
+        const canvas = document.createElement('canvas');
+        canvas.width = 768;
+        canvas.height = 176;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#091124';
+        ctx.fillRect(0, 0, 768, 176);
+        ctx.strokeStyle = hexStr;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(8, 8, 752, 160);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 46px Sarabun, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(signTitle, 384, signSub ? 66 : 88);
+        if (signSub) {
+          ctx.fillStyle = hexStr;
+          ctx.font = '700 28px Sarabun, sans-serif';
+          ctx.fillText(signSub, 384, 126);
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        pixelTextures.push(tex);
+        const signBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.min(span - 0.6, 6.8), 1.35, 0.22),
+          new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 }),
+        );
+        signBoard.position.set(0, height + 1.05, 0);
+        archGroup.add(signBoard);
+      }
+
       archGroup.position.set(x, 0, z);
       archGroup.rotation.y = rotY;
       scene.add(archGroup);
     };
-    // ซุ้มทางเดินพิพิธภัณฑ์เหนือถนนหลักและปีกซ้าย-ขวา (โล่งโปร่ง ไม่บังจุดเกิดและโปสเตอร์ 11 ภาพ)
-    addCyberArchway(0, 13.6, 9.4, 6.6, 0, 0x38bdf8);
-    addCyberArchway(0, 32.2, 8.4, 6.4, 0, 0x22d3ee);
-    addCyberArchway(-12.8, 6.0, 6.2, 5.8, Math.PI / 2, 0x10b981);
-    addCyberArchway(12.8, 6.0, 6.2, 5.8, Math.PI / 2, 0xf59e0b);
+    // ซุ้มประตูใหญ่แยก 5 เขตพื้นที่รอบจัตุรัสกลาง + ทางเข้าเมืองนักสร้างฝั่งตะวันตก/ตะวันออก
+    addCyberArchway(0, 21.2, 8.6, 5.8, 0, 0x38bdf8, 'เขตใต้ · ZERO TO ONE & ลานสร้างรวม', 'Zone 0/1 · Team Yard 28×28');
+    addCyberArchway(0, -14.2, 8.0, 5.8, 0, 0xa855f7, 'เขตเหนือ · ควอนตัม & SKY OBBY', 'Quantum 0K · หอคอย 10 ด่าน');
+    addCyberArchway(-17.5, 0, 7.6, 5.6, Math.PI / 2, 0x10b981, 'เขตตะวันตก · พิพิธภัณฑ์ไอที & AI', 'เมทริกซ์ · รหัสลับ · 5G · AI');
+    addCyberArchway(17.5, 0, 7.6, 5.6, Math.PI / 2, 0xf59e0b, 'เขตตะวันออก · นวัตกรรม & สตูดิโอ', 'IBM 1620 · หุ่นสุนัข · Green Screen');
+    addCyberArchway(-56, 0, 7.2, 5.6, Math.PI / 2, 0x38bdf8, 'เมืองนักสร้างตะวันตก W1–W6', '6 แปลงใหญ่ 14×14 ช่อง');
+    addCyberArchway(56, 0, 7.2, 5.6, Math.PI / 2, 0xfacc15, 'เมืองนักสร้างตะวันออก E1–E6', '6 แปลงใหญ่ 14×14 ช่อง');
+    addCyberArchway(0, 54, 8.4, 5.8, 0, 0x22d3ee, 'ทางเข้าลานสร้างสรรค์รวม (TEAM YARD)', 'พื้นที่สร้างเมืองร่วมกัน 28×28 ช่อง');
 
-    // กระถางต้นไม้คริสตัลไซเบอร์เรืองแสง (Cyber Crystal Planters) + ม้านั่งชมนิทรรศการมีไฟใต้เบาะ
+    // กระถางต้นไม้คริสตัลไซเบอร์เรืองแสง (จัดเข้ามุมสวน 4 มุมจัตุรัส + ริมถนนหลัก ไม่กีดขวางทางเดิน)
     const planterBaseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 });
     const crystalLeafMats = [
       new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: new THREE.Color(0x0284c7), emissiveIntensity: 0.75, roughness: 0.2 }),
@@ -3852,13 +4159,18 @@ const VirtualClassroom: React.FC = () => {
       new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: new THREE.Color(0x7e22ce), emissiveIntensity: 0.75, roughness: 0.2 }),
     ];
     const crystalPlanterCoords: Array<[number, number]> = [
-      [-5.2, 11.5], [5.2, 11.5],
-      [-5.2, 24.8], [5.2, 24.8],
-      [-5.2, 33.5], [5.2, 33.5],
-      [-12.5, -7.8], [12.5, -7.8],
-      [-30.5, -10.0], [30.5, -10.0],
-      [-30.5, 6.0], [30.5, 6.0],
-      [-30.5, 22.0], [30.5, 22.0],
+      // มุมต้อนรับหน้าโดม & จุดนัดพบ
+      [-7.2, 11.2], [7.2, 11.2],
+      [-7.2, 18.8], [7.2, 18.8],
+      // 4 มุมสวนพักผ่อนระหว่างเขต
+      [-19.5, -16.5], [19.5, -16.5],
+      [-19.5, 22.5], [19.5, 22.5],
+      // ริมถนนสู่ลานสร้างรวม
+      [-5.6, 39.5], [5.6, 39.5],
+      [-5.6, 51.0], [5.6, 51.0],
+      // ริมถนนวงแหวนหน้าเมืองนักสร้าง
+      [-52.5, -18.0], [52.5, -18.0],
+      [-52.5, 18.0], [52.5, 18.0],
     ];
     const floatingCrystals: THREE.Mesh[] = [];
     crystalPlanterCoords.forEach(([px, pz], idx) => {
@@ -3893,12 +4205,14 @@ const VirtualClassroom: React.FC = () => {
       });
     });
 
-    // ม้านั่งพิพิธภัณฑ์ล้ำสมัยพร้อมแถบไฟ LED ใต้เบาะ
+    // ม้านั่งพิพิธภัณฑ์ล้ำสมัยพร้อมแถบไฟ LED ใต้เบาะ (จัดเข้ามุมพักผ่อนข้างลานจุดนัดพบและถนนใหญ่)
     const benchPositions: Array<[number, number, number]> = [
-      [-4.9, 14.5, Math.PI / 2],
-      [4.9, 14.5, -Math.PI / 2],
-      [-4.9, 28.5, Math.PI / 2],
-      [4.9, 28.5, -Math.PI / 2],
+      [-6.8, 14.8, Math.PI / 2],
+      [6.8, 14.8, -Math.PI / 2],
+      [-5.8, 45.0, Math.PI / 2],
+      [5.8, 45.0, -Math.PI / 2],
+      [-23.0, 9.0, Math.PI / 2],
+      [23.0, 9.0, -Math.PI / 2],
     ];
     benchPositions.forEach(([bx, bz, rotY]) => {
       const bench = new THREE.Group();
@@ -3923,15 +4237,15 @@ const VirtualClassroom: React.FC = () => {
       });
     });
 
-    // ⚡ เส้นทางใยแก้วนำแสงและแพ็กเก็ตข้อมูลเรืองแสงไหลผ่านถนนพิพิธภัณฑ์แบบเรียลไทม์
+    // ⚡ เส้นทางใยแก้วนำแสงและแพ็กเก็ตข้อมูลเรืองแสงไหลผ่านถนนสายหลักและถนนวงแหวนทั้ง 5 เขต
     const dataTrackDefs: Array<{ x1: number; z1: number; x2: number; z2: number; color: number; count: number; speed: number }> = [
-      { x1: -2.05, z1: 38.5, x2: -2.05, z2: 8.6, color: 0x38bdf8, count: 4, speed: 0.14 },
-      { x1: 2.05, z1: 8.6, x2: 2.05, z2: 38.5, color: 0x22d3ee, count: 4, speed: 0.14 },
-      { x1: -10.2, z1: 6.0, x2: -33.5, z2: 6.0, color: 0x10b981, count: 4, speed: 0.16 },
-      { x1: 10.2, z1: 6.0, x2: 33.5, z2: 6.0, color: 0xf59e0b, count: 4, speed: 0.16 },
-      { x1: -10.2, z1: -7.8, x2: -33.5, z2: -7.8, color: 0xa855f7, count: 3, speed: 0.15 },
-      { x1: 10.2, z1: -7.8, x2: 33.5, z2: -7.8, color: 0xf43f5e, count: 3, speed: 0.15 },
-      { x1: 0, z1: -8.6, x2: 0, z2: -24.5, color: 0xfacc15, count: 3, speed: 0.18 },
+      { x1: -2.45, z1: 60, x2: -2.45, z2: 8.8, color: 0x38bdf8, count: 4, speed: 0.12 },
+      { x1: 2.45, z1: 8.8, x2: 2.45, z2: 60, color: 0x22d3ee, count: 4, speed: 0.12 },
+      { x1: -10.4, z1: 0, x2: -64, z2: 0, color: 0x10b981, count: 4, speed: 0.13 },
+      { x1: 10.4, z1: 0, x2: 64, z2: 0, color: 0xf59e0b, count: 4, speed: 0.13 },
+      { x1: -56, z1: -40, x2: -56, z2: 54, color: 0x38bdf8, count: 4, speed: 0.11 },
+      { x1: 56, z1: -40, x2: 56, z2: 54, color: 0xfacc15, count: 4, speed: 0.11 },
+      { x1: 0, z1: -8.8, x2: 0, z2: -44, color: 0xa855f7, count: 3, speed: 0.15 },
     ];
     const dataPacketOrbs: Array<{
       mesh: THREE.Mesh;
@@ -3990,7 +4304,7 @@ const VirtualClassroom: React.FC = () => {
 
     // =========================================================================
     // 🏃‍♂️ หอคอยกระโดดลอยฟ้า 3D CYBER SKY OBBY (10 ด่านลอยฟ้า · บันทึกหลักฐาน P +5 XP)
-    // และตู้ Kiosk ศูนย์รวม 4 กิจกรรม & มินิเกมเชื่อมระบบ K / P / A จริง (x = 0, z = -25.2..-47.5)
+    // ขยายออกไปเขตเหนือ (z = -45.2..-68) ห่างจากโซนควอนตัม 15 เมตร โล่งโปร่งไม่ทับกัน
     // =========================================================================
     const obbyKiosk = new THREE.Mesh(
       new THREE.BoxGeometry(5.6, 2.3, 0.28),
@@ -4011,7 +4325,7 @@ const VirtualClassroom: React.FC = () => {
         roughness: 0.25,
       }),
     );
-    obbyKiosk.position.set(0, 1.65, -25.2);
+    obbyKiosk.position.set(0, 1.65, -45.2);
     obbyKiosk.userData = { kind: 'minigame_kiosk' };
     techExhibitMeshes.push(obbyKiosk);
     scene.add(obbyKiosk);
@@ -4022,9 +4336,9 @@ const VirtualClassroom: React.FC = () => {
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
     );
     obbyLaunchRing.rotation.x = -Math.PI / 2;
-    obbyLaunchRing.position.set(0, 0.05, -26.35);
+    obbyLaunchRing.position.set(0, 0.055, -46.35);
     scene.add(obbyLaunchRing);
-    addCyberArchway(0, -25.2, 6.6, 4.4, 0, 0xfacc15);
+    addCyberArchway(0, -45.2, 6.8, 4.6, 0, 0xfacc15, 'CYBER SKY OBBY', 'หอคอยกระโดด 10 ด่านลอยฟ้า');
 
     const makeStageBadgeTexture = (num: number, hexNum: number) => {
       const canvas = document.createElement('canvas');
@@ -4051,16 +4365,16 @@ const VirtualClassroom: React.FC = () => {
     };
 
     const obbyStages: Array<{ x: number; y: number; z: number; w: number; d: number; color: number }> = [
-      { x: 0, y: 1.0, z: -27.5, w: 3.2, d: 2.4, color: 0x38bdf8 },
-      { x: -3.2, y: 1.9, z: -29.8, w: 2.8, d: 2.4, color: 0x22d3ee },
-      { x: -6.2, y: 2.8, z: -32.2, w: 2.8, d: 2.4, color: 0x4ade80 },
-      { x: -3.0, y: 3.7, z: -34.8, w: 2.7, d: 2.4, color: 0xa3e635 },
-      { x: 0.4, y: 4.6, z: -37.0, w: 2.7, d: 2.4, color: 0xfacc15 },
-      { x: 3.8, y: 5.5, z: -39.2, w: 2.7, d: 2.4, color: 0xfb923c },
-      { x: 6.6, y: 6.4, z: -41.5, w: 2.7, d: 2.4, color: 0xf43f5e },
-      { x: 3.4, y: 7.4, z: -43.5, w: 2.7, d: 2.4, color: 0xe879f9 },
-      { x: -0.2, y: 8.4, z: -44.8, w: 2.8, d: 2.4, color: 0xa78bfa },
-      { x: 0, y: 9.5, z: -47.5, w: 4.6, d: 4.6, color: 0xfacc15 },
+      { x: 0, y: 1.0, z: -48.0, w: 3.2, d: 2.4, color: 0x38bdf8 },
+      { x: -3.2, y: 1.9, z: -50.3, w: 2.8, d: 2.4, color: 0x22d3ee },
+      { x: -6.2, y: 2.8, z: -52.7, w: 2.8, d: 2.4, color: 0x4ade80 },
+      { x: -3.0, y: 3.7, z: -55.3, w: 2.7, d: 2.4, color: 0xa3e635 },
+      { x: 0.4, y: 4.6, z: -57.5, w: 2.7, d: 2.4, color: 0xfacc15 },
+      { x: 3.8, y: 5.5, z: -59.7, w: 2.7, d: 2.4, color: 0xfb923c },
+      { x: 6.6, y: 6.4, z: -62.0, w: 2.7, d: 2.4, color: 0xf43f5e },
+      { x: 3.4, y: 7.4, z: -64.0, w: 2.7, d: 2.4, color: 0xe879f9 },
+      { x: -0.2, y: 8.4, z: -65.3, w: 2.8, d: 2.4, color: 0xa78bfa },
+      { x: 0, y: 9.5, z: -68.0, w: 4.8, d: 4.8, color: 0xfacc15 },
     ];
     obbyStages.forEach((st, stageIdx) => {
       const padMesh = new THREE.Mesh(
@@ -4146,11 +4460,11 @@ const VirtualClassroom: React.FC = () => {
     victoryCrownRing.rotation.x = Math.PI / 2;
     victoryCrownRing.position.y = 3.25;
     trophyPavilion.add(victoryCrownRing);
-    trophyPavilion.position.set(0, 9.5, -47.5);
+    trophyPavilion.position.set(0, 9.5, -68.0);
     scene.add(trophyPavilion);
 
     const skyObbyTrophyPivot = new THREE.Group();
-    skyObbyTrophyPivot.position.set(0, 9.55, -47.5);
+    skyObbyTrophyPivot.position.set(0, 9.55, -68.0);
     const skyObbyTrophy = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.75, 0),
       new THREE.MeshStandardMaterial({
@@ -5438,7 +5752,7 @@ const VirtualClassroom: React.FC = () => {
         setActiveTechZone(zone);
       }
     };
-    teleportToCoordsRef.current = (tx: number, ty: number, tz: number, label: string) => {
+    teleportToCoordsRef.current = (tx: number, ty: number, tz: number, label: string, lookX?: number, lookZ?: number) => {
       playerPosition.set(tx, ty, tz);
       verticalVelocity = 0;
       velX = 0;
@@ -5446,7 +5760,17 @@ const VirtualClassroom: React.FC = () => {
       grounded = true;
       flyingRef.current = false;
       setIsFlying(false);
+      if (typeof lookX === 'number' && typeof lookZ === 'number' && (lookX !== tx || lookZ !== tz)) {
+        yaw = Math.atan2(-(lookX - tx), -(lookZ - tz));
+        avatarYaw = yaw;
+      }
       pitch = 0;
+      const nextDist = getDistrictForPos(tx, tz);
+      if (nextDist !== currentDistrictRef.current) {
+        currentDistrictRef.current = nextDist;
+        setCurrentDistrictId(nextDist);
+      }
+      setPlayerMapPos({ x: Math.round(tx), z: Math.round(tz) });
       publishPresence(true, 'idle');
       setStatus(label);
     };
@@ -5994,8 +6318,21 @@ const VirtualClassroom: React.FC = () => {
         respawnTimers.push(timer);
       });
 
+      // อัปเดตชื่อเขตพื้นที่ที่ยืนอยู่และตำแหน่งบนแผนที่ (throttle ทุก 350ms เพื่อไม่กระทบ 60fps)
+      if (now - lastDistrictSyncAt >= 350) {
+        lastDistrictSyncAt = now;
+        const distId = getDistrictForPos(playerPosition.x, playerPosition.z);
+        if (distId !== currentDistrictRef.current) {
+          currentDistrictRef.current = distId;
+          setCurrentDistrictId(distId);
+        }
+        const rx = Math.round(playerPosition.x);
+        const rz = Math.round(playerPosition.z);
+        setPlayerMapPos((prev) => (prev.x === rx && prev.z === rz ? prev : { x: rx, z: rz }));
+      }
+
       // ตรวจสอบการกระโดดพิชิตด่านหอคอยลอยฟ้า 3D Cyber Sky Obby (10 ด่าน)
-      if (!flyingRef.current && grounded && playerPosition.z < -26) {
+      if (!flyingRef.current && grounded && playerPosition.z < -44) {
         for (let idx = 0; idx < obbyStages.length; idx += 1) {
           const st = obbyStages[idx];
           if (
@@ -6403,6 +6740,35 @@ const VirtualClassroom: React.FC = () => {
             fontSize: '0.75rem',
           }}
         >
+          <button
+            type="button"
+            onClick={() => {
+              if (document.pointerLockElement) document.exitPointerLock();
+              setCampusMapOpen(true);
+            }}
+            title="เปิดแผนผัง 5 เขตพื้นที่ 240×240 (คลิกวาร์ปไปเขต โซน หรือแปลงสร้างได้ทันที)"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              flexShrink: 0,
+              padding: '3px 10px',
+              borderRadius: 999,
+              border: `1.5px solid ${CAMPUS_DISTRICTS.find((d) => d.id === currentDistrictId)?.accent || '#38bdf8'}`,
+              background: 'rgba(14, 165, 233, 0.25)',
+              color: '#f8fafc',
+              fontSize: '0.74rem',
+              fontWeight: 900,
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            <span>🗺️ แผนที่ 5 เขต</span>
+            <span style={{ opacity: 0.7 }}>·</span>
+            <span style={{ color: CAMPUS_DISTRICTS.find((d) => d.id === currentDistrictId)?.accent || '#38bdf8' }}>
+              📍 {CAMPUS_DISTRICTS.find((d) => d.id === currentDistrictId)?.shortName || 'โดมห้องเรียน'}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -9019,7 +9385,7 @@ const VirtualClassroom: React.FC = () => {
                         teleportToCoordsRef.current(
                           0,
                           1.7,
-                          -25.8,
+                          -46.2,
                           '🏃‍♂️ วาร์ปมาจุดเริ่ม 3D Cyber Sky Obby แล้ว! กด Space กระโดดไต่แท่นนีออน 10 ชั้นขึ้นไปแตะถ้วยทองเลย!',
                         );
                       }}
@@ -9042,7 +9408,7 @@ const VirtualClassroom: React.FC = () => {
 
                 <div>
                   <div style={{ fontWeight: 900, fontSize: '0.95rem', color: '#0f172a', marginBottom: 8 }}>
-                    🏗️ ลานสร้างสรรค์ของนักเรียน 13 แปลง (แปลงละ 10×10 ช่อง และลานรวม 20×20 สูง 36 ชั้น)
+                    🏗️ ลานสร้างสรรค์ของนักเรียน 13 แปลงใหญ่ (แปลงละ 14×14 ช่อง และลานรวม 28×28 สูง 36 ชั้น)
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 8 }}>
                     {BUILDER_PLOTS.map((plot) => (
@@ -9473,6 +9839,237 @@ const VirtualClassroom: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {campusMapOpen && (
+        <div
+          className="world-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="แผนผัง 5 เขตพื้นที่ห้องเรียน 3D"
+          onClick={() => setCampusMapOpen(false)}
+        >
+          <div
+            className="world-modal-card world-campus-map-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="world-modal-header">
+              <div className="world-modal-title">
+                <span style={{ fontSize: '1.35rem' }}>🗺️</span>
+                <div>
+                  <h3>แผนผัง 5 เขตพื้นที่โลกเทคโนโลยี 3D (240×240 ม.)</h3>
+                  <div style={{ fontSize: '0.78rem', color: '#475569', fontWeight: 600 }}>
+                    ตำแหน่งของคุณ: ({playerMapPos.x}, {playerMapPos.z}) · เขตปัจจุบัน: <strong>{CAMPUS_DISTRICTS.find((d) => d.id === currentDistrictId)?.name}</strong>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="world-modal-close-btn"
+                onClick={() => setCampusMapOpen(false)}
+                aria-label="ปิดแผนที่ 5 เขต"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="world-campus-map-layout">
+              {/* แผนที่มุมสูง Top-Down 2D แบบ Interactive (-116..+116 ม.) */}
+              <div className="world-campus-radar" aria-label="แผนที่ตำแหน่งในห้อง 3D">
+                <div className="radar-compass radar-n">N · เขตเหนือ (ควอนตัม & Sky Obby)</div>
+                <div className="radar-compass radar-s">S · เขตใต้ (Team Yard 28×28)</div>
+                <div className="radar-compass radar-w">W</div>
+                <div className="radar-compass radar-e">E</div>
+
+                {/* ถนนกากบาทหลักและวงแหวน */}
+                <div className="radar-road-v" />
+                <div className="radar-road-h" />
+                <div className="radar-ring-road" />
+
+                {/* กล่องพื้นที่ 5 เขต */}
+                <button
+                  type="button"
+                  className="radar-zone-box radar-zone-north"
+                  onClick={() => {
+                    const d = CAMPUS_DISTRICTS.find((x) => x.id === 'north_arena')!;
+                    setCampusMapOpen(false);
+                    teleportToCoordsRef.current(d.warpX, 1.7, d.warpZ, `⚛️ วาร์ปมายัง ${d.name} แล้ว!`, d.lookX, d.lookZ);
+                  }}
+                >
+                  <span>⚛️ เขตเหนือ</span>
+                  <small>ควอนตัม · Sky Obby</small>
+                </button>
+
+                <button
+                  type="button"
+                  className="radar-zone-box radar-zone-center"
+                  onClick={() => {
+                    const d = CAMPUS_DISTRICTS.find((x) => x.id === 'central_hub')!;
+                    setCampusMapOpen(false);
+                    teleportToCoordsRef.current(d.warpX, 1.7, d.warpZ, `🏛️ วาร์ปกลับ ${d.name} แล้ว!`, d.lookX, d.lookZ);
+                  }}
+                >
+                  <span>🏛️ เขตกลาง</span>
+                  <small>โดมห้องเรียน</small>
+                </button>
+
+                <button
+                  type="button"
+                  className="radar-zone-box radar-zone-west"
+                  onClick={() => {
+                    const d = CAMPUS_DISTRICTS.find((x) => x.id === 'west_museum')!;
+                    setCampusMapOpen(false);
+                    teleportToCoordsRef.current(d.warpX, 1.7, d.warpZ, `🧭 วาร์ปมายัง ${d.name} แล้ว!`, d.lookX, d.lookZ);
+                  }}
+                >
+                  <span>🧭 ตะวันตก</span>
+                  <small>พิพิธภัณฑ์ไอที</small>
+                </button>
+
+                <button
+                  type="button"
+                  className="radar-zone-box radar-zone-east"
+                  onClick={() => {
+                    const d = CAMPUS_DISTRICTS.find((x) => x.id === 'east_innovation')!;
+                    setCampusMapOpen(false);
+                    teleportToCoordsRef.current(d.warpX, 1.7, d.warpZ, `🔬 วาร์ปมายัง ${d.name} แล้ว!`, d.lookX, d.lookZ);
+                  }}
+                >
+                  <span>🔬 ตะวันออก</span>
+                  <small>นวัตกรรม & สตูดิโอ</small>
+                </button>
+
+                <button
+                  type="button"
+                  className="radar-zone-box radar-zone-south"
+                  onClick={() => {
+                    const d = CAMPUS_DISTRICTS.find((x) => x.id === 'builder_city')!;
+                    setCampusMapOpen(false);
+                    teleportToCoordsRef.current(d.warpX, 1.7, d.warpZ, `🏗️ วาร์ปมายัง ${d.name} แล้ว!`, d.lookX, d.lookZ);
+                  }}
+                >
+                  <span>🤝 Team Yard 28×28</span>
+                  <small>ลานสร้างรวม & W6/E6</small>
+                </button>
+
+                {/* หมุด 13 แปลงสร้าง */}
+                {BUILDER_PLOTS.map((plot) => {
+                  const leftPct = ((plot.x + 116) / 232) * 100;
+                  const topPct = ((plot.z + 116) / 232) * 100;
+                  return (
+                    <button
+                      key={plot.id}
+                      type="button"
+                      className="radar-pin radar-pin-plot"
+                      style={{ left: `${leftPct}%`, top: `${topPct}%`, borderColor: plot.hex }}
+                      title={`วาร์ปไป ${plot.label}`}
+                      onClick={() => {
+                        setCampusMapOpen(false);
+                        setMode('build');
+                        teleportToCoordsRef.current(
+                          plot.x,
+                          1.7,
+                          plot.z,
+                          `🏗️ วาร์ปมายัง "${plot.label}" (${plot.size ?? 14}×${plot.size ?? 14}) แล้ว!`,
+                        );
+                      }}
+                    >
+                      {plot.id === 'plot_team' ? '🤝' : plot.id.replace('plot_', '').toUpperCase()}
+                    </button>
+                  );
+                })}
+
+                {/* หมุด 10 โซนพิพิธภัณฑ์ */}
+                {TECH_ZONES.map((zone, idx) => {
+                  const leftPct = ((zone.lookX + 116) / 232) * 100;
+                  const topPct = ((zone.lookZ + 116) / 232) * 100;
+                  return (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      className="radar-pin radar-pin-zone"
+                      style={{ left: `${leftPct}%`, top: `${topPct}%`, background: zone.accent }}
+                      title={`วาร์ปไป ${zone.shortTitle}`}
+                      onClick={() => {
+                        setCampusMapOpen(false);
+                        teleportToTechZoneRef.current(zone, false);
+                      }}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+
+                {/* หมุดเพื่อนในห้อง */}
+                {otherPlayers.map((p) => {
+                  const leftPct = Math.min(97, Math.max(3, ((p.x + 116) / 232) * 100));
+                  const topPct = Math.min(97, Math.max(3, ((p.z + 116) / 232) * 100));
+                  return (
+                    <span
+                      key={p.id}
+                      className="radar-dot radar-dot-friend"
+                      style={{ left: `${leftPct}%`, top: `${topPct}%`, background: p.color }}
+                      title={p.name}
+                    />
+                  );
+                })}
+
+                {/* หมุดตำแหน่งตัวเรา (You Are Here) */}
+                <span
+                  className="radar-dot radar-dot-self"
+                  style={{
+                    left: `${Math.min(97, Math.max(3, ((playerMapPos.x + 116) / 232) * 100))}%`,
+                    top: `${Math.min(97, Math.max(3, ((playerMapPos.z + 116) / 232) * 100))}%`,
+                  }}
+                  title="ตำแหน่งของคุณ"
+                />
+              </div>
+
+              {/* รายการวาร์ปด่วน 5 เขตพื้นที่ */}
+              <div className="world-campus-district-list">
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#334155', marginBottom: 4 }}>
+                  คลิกเลือกเขตเพื่อวาร์ปทันที:
+                </div>
+                {CAMPUS_DISTRICTS.map((dist) => {
+                  const isHere = dist.id === currentDistrictId;
+                  return (
+                    <button
+                      key={dist.id}
+                      type="button"
+                      className={`world-district-card ${isHere ? 'is-current' : ''}`}
+                      style={{ borderLeftColor: dist.accent }}
+                      onClick={() => {
+                        setCampusMapOpen(false);
+                        teleportToCoordsRef.current(
+                          dist.warpX,
+                          1.7,
+                          dist.warpZ,
+                          `${dist.icon} วาร์ปมายัง ${dist.name} แล้ว!`,
+                          dist.lookX,
+                          dist.lookZ,
+                        );
+                      }}
+                    >
+                      <span className="world-district-icon">{dist.icon}</span>
+                      <span className="world-district-body">
+                        <strong>
+                          {dist.name}
+                          {isHere && <em className="world-district-here">อยู่ที่นี่</em>}
+                        </strong>
+                        <small>{dist.desc}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+                <div className="world-campus-legend">
+                  <span><i className="legend-dot self" /> คุณอยู่ตรงนี้</span>
+                  <span><i className="legend-dot zone" /> โซน 1–10</span>
+                  <span><i className="legend-dot plot" /> แปลงสร้าง 14×14 / 28×28</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

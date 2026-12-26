@@ -183,11 +183,10 @@ const BugCatcher: React.FC = () => {
     setBugs((prev) => prev.filter((b) => b.id !== bug.id));
   };
 
-  const bugEmoji = (type: Bug['type']) => {
-    if (type === 'good') return '🦋';
-    if (type === 'fast') return '🐞';
-    if (type === 'big') return '🐛';
-    return '🐞';
+  const bugSprite = (type: Bug['type']) => {
+    if (type === 'good') return '/images/games/blender/bug_butterfly.png';
+    if (type === 'big') return '/images/games/blender/bug_caterpillar.png';
+    return '/images/games/blender/bug_beetle.png';
   };
 
   const bugSize = (type: Bug['type']) => {
@@ -200,7 +199,10 @@ const BugCatcher: React.FC = () => {
     <div className="game-page">
       <div className="game-topbar">
         <Link to="/games" className="game-back"><ChevronLeft size={18} /> เกมทั้งหมด</Link>
-        <h2>🐞 จับบั๊ก (Bug Catcher!)</h2>
+        <h2>
+          <img src="/images/games/blender/bug_beetle.png" alt="" className="blender-inline-icon" />
+          จับบั๊ก 3D (Bug Catcher!)
+        </h2>
       </div>
 
       <div className="game-stats">
@@ -217,7 +219,12 @@ const BugCatcher: React.FC = () => {
       <div className="bug-arena" ref={arenaRef}>
         {!running ? (
           <div className="game-overlay">
-            <h1 style={{ fontSize: '3rem' }}>🐞</h1>
+            <img
+              src={lives <= 0 && score > 0 ? '/images/games/blender/gold_star_3d.png' : '/images/games/blender/bug_beetle.png'}
+              alt="บั๊ก 3D"
+              className="blender-hero-sprite"
+              style={{ width: 96, height: 96 }}
+            />
             {lives <= 0 ? (
               <>
                 <h2>เกมจบ!</h2>
@@ -227,17 +234,16 @@ const BugCatcher: React.FC = () => {
             ) : (
               <>
                 <h2>จับบั๊กให้ทัน!</h2>
-                <p>คลิกบั๊กก่อนหนีไป — ถ้าหนีได้เสียชีวิต</p>
-                <ul style={{ textAlign: 'left', marginTop: 12, listStyle: 'none' }}>
-                  <li>🐞 บั๊กธรรมดา = +10 คะแนน</li>
-                  <li>🐞 บั๊กเร็ว = +20 (หายเร็ว!)</li>
-                  <li>🐛 บั๊กใหญ่ = +15</li>
-                  <li>🦋 ผีเสื้อ = <strong style={{ color: '#ef4444' }}>ห้ามตี! เสียชีวิต</strong></li>
-                  <li>🔥 Combo: ตอบติดต่อกัน คะแนน bonus</li>
+                <p>คลิกบั๊ก 3D ก่อนหนีไป — ถ้าปล่อยหนีเสีย 1 ชีวิต</p>
+                <ul className="bug-legend">
+                  <li><img src="/images/games/blender/bug_beetle.png" alt="" /> บั๊กธรรมดา = <strong>+10</strong> คะแนน</li>
+                  <li><img src="/images/games/blender/bug_beetle.png" alt="" style={{ width: 22, height: 22 }} /> บั๊กจิ๋วเร็ว = <strong>+20</strong> (หายไว!)</li>
+                  <li><img src="/images/games/blender/bug_caterpillar.png" alt="" /> บั๊กใหญ่ = <strong>+15</strong> คะแนน</li>
+                  <li><img src="/images/games/blender/bug_butterfly.png" alt="" /> ผีเสื้อ = <strong style={{ color: '#f87171' }}>ห้ามตี! เสียชีวิต</strong></li>
                 </ul>
               </>
             )}
-            <button className="btn-game-start" onClick={start}>
+            <button type="button" className="btn-game-start" onClick={start}>
               <Play size={20} /> {lives <= 0 ? 'เล่นใหม่' : 'เริ่มจับบั๊ก!'}
             </button>
           </div>
@@ -250,13 +256,18 @@ const BugCatcher: React.FC = () => {
                 style={{
                   left: b.x,
                   top: b.y,
-                  width: bugSize(b.type),
-                  height: bugSize(b.type),
-                  fontSize: bugSize(b.type) * 0.7,
+                  width: bugSize(b.type) + 8,
+                  height: bugSize(b.type) + 8,
+                  padding: 0,
+                  background: 'transparent',
                 }}
                 onClick={(e) => hit(b, e)}
               >
-                {bugEmoji(b.type)}
+                <img
+                  src={bugSprite(b.type)}
+                  alt={b.type === 'good' ? 'ผีเสื้อ ห้ามตี' : 'บั๊ก'}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.35))' }}
+                />
               </button>
             ))}
             {particles.map((p) => (

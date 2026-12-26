@@ -990,8 +990,8 @@
 
 @media print {
   @page {
-    size: A4;
-    margin: 1.5cm;
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
   }
 
   body:has(.p1plan-print-document) * {
@@ -1001,6 +1001,9 @@
   .p1plan-print-document,
   .p1plan-print-document * {
     visibility: visible !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
   }
 
   .p1plan-print-document {
@@ -1008,37 +1011,72 @@
     position: absolute;
     inset: 0;
     width: 100%;
-    color: #000;
-    font-size: 12pt;
-    line-height: 1.5;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', serif !important;
+    font-size: 16pt !important;
+    line-height: 1.45 !important;
   }
 
   .p1plan-print-cover {
     display: grid;
     align-content: center;
-    min-height: 245mm;
+    min-height: 240mm;
     text-align: center;
     break-after: page;
   }
 
   .p1plan-print-cover h1 {
     margin: 18px 0 4px;
-    font-size: 24pt;
+    font-size: 24pt !important;
+    font-weight: 700 !important;
   }
 
   .p1plan-print-cover h2 {
     margin: 0 0 24px;
-    font-size: 20pt;
+    font-size: 20pt !important;
+    font-weight: 700 !important;
   }
 
   .p1plan-print-document > section {
     break-after: page;
   }
 
+  .p1plan-print-document > section:last-child {
+    break-after: auto;
+  }
+
   .p1plan-print-document .p1plan-detail {
     padding: 0;
     border: 0;
+    background: #fff !important;
     break-before: page;
+  }
+
+  .p1plan-print-document table {
+    width: 100%;
+    border-collapse: collapse !important;
+    font-size: 15pt !important;
+  }
+
+  .p1plan-print-document thead {
+    display: table-header-group;
+  }
+
+  .p1plan-print-document tr {
+    break-inside: avoid;
+  }
+
+  .p1plan-print-document th,
+  .p1plan-print-document td {
+    border: 1px solid #000 !important;
+    padding: 4px 6px !important;
+    background: #fff !important;
+  }
+
+  .p1plan-print-document th {
+    background: #f2f2f2 !important;
+    font-weight: 700 !important;
   }
 
   .p1plan-print-document .p1plan-section,
@@ -1048,15 +1086,28 @@
   .p1plan-print-document .official-plan-header,
   .p1plan-print-document .p1plan-reflection {
     break-inside: avoid;
+    background: #fff !important;
+    border-color: #000 !important;
+  }
+
+  .p1plan-print-document [class*='p1plan-domain'],
+  .p1plan-print-document [class*='badge'],
+  .p1plan-print-document [class*='tag'],
+  .p1plan-print-document [class*='chip'],
+  .p1plan-print-document .p1plan-step-time {
+    background: #f2f2f2 !important;
+    border: 1px solid #000 !important;
+    color: #000 !important;
   }
 
   .p1plan-print-document .p1plan-links a {
-    color: #000;
+    color: #000 !important;
+    text-decoration: none;
   }
 
   .p1plan-print-document .p1plan-links svg,
   .p1plan-print-document .p1plan-hours {
-    display: none;
+    display: none !important;
   }
 
   .p1plan-print-document .p1plan-objectives,

@@ -1,20 +1,55 @@
-/* ===== Bug Catcher ===== */
+/* ===== Bug Catcher (Blender 3D Cyber-Arcade) ===== */
 .bug-arena {
   position: relative;
   width: 100%;
   height: 540px;
+  background-color: #071124;
   background-image:
-    linear-gradient(rgba(5, 35, 25, 0.2), rgba(5, 35, 25, 0.42)),
-    url('/media/games/pixel-world/pixel-learning-world.webp');
-  background-color: #14532d;
-  background-position: center;
-  background-size: cover;
-  border: 5px solid #f3c955;
-  border-radius: 6px;
+    radial-gradient(ellipse at 30% 25%, rgba(16, 185, 129, 0.2) 0%, transparent 52%),
+    radial-gradient(ellipse at 76% 78%, rgba(56, 189, 248, 0.16) 0%, transparent 54%),
+    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.06) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.06) 0 1px, transparent 1px 44px),
+    linear-gradient(180deg, #0b162d 0%, #091d2b 100%);
+  border: 2px solid rgba(56, 189, 248, 0.42);
+  border-radius: 20px;
   overflow: hidden;
   cursor: crosshair;
-  box-shadow: 0 0 0 4px #39250f, 0 9px 0 #061914, inset 0 0 60px rgba(0,0,0,0.3);
-  image-rendering: pixelated;
+  box-shadow: 0 20px 44px rgba(2, 6, 23, 0.55), inset 0 0 60px rgba(2, 6, 23, 0.55);
+}
+
+.bug-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  text-align: left;
+  margin: 10px auto 12px;
+  padding: 12px 14px;
+  list-style: none;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  max-width: 520px;
+}
+
+.bug-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #e2e8f0;
+}
+
+.bug-legend img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .bug-legend {
+    grid-template-columns: 1fr;
+  }
 }
 
 .bug {

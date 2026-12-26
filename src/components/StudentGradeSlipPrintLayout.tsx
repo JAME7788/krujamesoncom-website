@@ -7,6 +7,10 @@ import {
   SCHOOL_DIRECTOR_NAME,
 } from '../services/gradeExportService';
 import {
+  OFFICIAL_DATE_DOTS,
+  SCHOOL_DIRECTOR_TITLE,
+} from '../config/schoolProfile';
+import {
   downloadClassroomPp6Excel,
   downloadClassroomPp6Docx,
 } from '../services/pp5CompleteGeneratorService';
@@ -248,7 +252,7 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
                         </tr>
                         <tr>
                           <td className="text-left">4. กิจกรรมพัฒนาผู้เรียน (แนะแนว/ลูกเสือ/ชุมนุม/เพื่อสังคม)</td>
-                          <td className="font-bold text-pass">ผ่าน (ผ)</td>
+                          <td className="font-bold">☐ ผ่าน &nbsp; ☐ ไม่ผ่าน</td>
                         </tr>
                       </tbody>
                     </table>
@@ -295,27 +299,31 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
                     : 'ควรติดตามส่งชิ้นงานหรือสอบซ่อมเสริมตัวชี้วัดที่ยังไม่ผ่านเกณฑ์เพื่อพัฒนาผลการเรียน'}
                 </div>
 
-                {/* ลงนาม 4 ฝ่ายตามแบบ ปพ.6 โรงเรียน */}
+                {/* ลงนาม 4 ฝ่ายตามแบบ ปพ.6 โรงเรียน (บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ") */}
                 <div className="pp6-signatures-grid">
                   <div className="slip-sig-box">
                     <div className="slip-sig-line">ลงชื่อ..................................................</div>
                     <div className="slip-sig-name">({COURSE_TEACHER_NAME})</div>
                     <div className="slip-sig-role">ครูผู้สอน</div>
+                    <div className="slip-sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
                   <div className="slip-sig-box">
                     <div className="slip-sig-line">ลงชื่อ..................................................</div>
                     <div className="slip-sig-name">({summary.advisorName.split(',')[0]?.trim() || COURSE_TEACHER_NAME})</div>
                     <div className="slip-sig-role">ครูประจำชั้น / ครูที่ปรึกษา</div>
+                    <div className="slip-sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
                   <div className="slip-sig-box">
                     <div className="slip-sig-line">ลงชื่อ..................................................</div>
                     <div className="slip-sig-name">({SCHOOL_DIRECTOR_NAME})</div>
-                    <div className="slip-sig-role">ผู้อำนวยการโรงเรียนบ้านคลองมดแดง</div>
+                    <div className="slip-sig-role">{SCHOOL_DIRECTOR_TITLE}</div>
+                    <div className="slip-sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
                   <div className="slip-sig-box">
                     <div className="slip-sig-line">ลงชื่อ..................................................</div>
                     <div className="slip-sig-name">(..................................................)</div>
                     <div className="slip-sig-role">ผู้ปกครองผู้รับทราบ</div>
+                    <div className="slip-sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
                 </div>
               </div>
@@ -391,24 +399,27 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
                   </div>
                 </div>
 
-                {/* Signatures */}
+                {/* Signatures (บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ") */}
                 <div className="slip-footer">
                   <div className="slip-sig-box">
-                    <div className="slip-sig-line">ลงชื่อ........................................................</div>
+                    <div className="slip-sig-line">ลงชื่อ..................................................</div>
                     <div className="slip-sig-name">({COURSE_TEACHER_NAME})</div>
                     <div className="slip-sig-role">ครูผู้สอน</div>
+                    <div className="slip-sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
 
                   <div className="slip-sig-box">
-                    <div className="slip-sig-line">ลงชื่อ........................................................</div>
+                    <div className="slip-sig-line">ลงชื่อ..................................................</div>
                     <div className="slip-sig-name">({SCHOOL_DIRECTOR_NAME})</div>
-                    <div className="slip-sig-role">ผู้อำนวยการโรงเรียน</div>
+                    <div className="slip-sig-role">{SCHOOL_DIRECTOR_TITLE}</div>
+                    <div className="slip-sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
 
                   <div className="slip-sig-box">
-                    <div className="slip-sig-line">ลงชื่อ........................................................</div>
-                    <div className="slip-sig-name">(........................................................)</div>
+                    <div className="slip-sig-line">ลงชื่อ..................................................</div>
+                    <div className="slip-sig-name">(..................................................)</div>
                     <div className="slip-sig-role">ผู้ปกครองผู้รับทราบ</div>
+                    <div className="slip-sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
                 </div>
               </div>
@@ -729,17 +740,22 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
         }
 
         .slip-sig-box {
-          display: flex;
+          display: inline-flex;
           flex-direction: column;
-          align-items: center;
+          align-items: stretch;
+          text-align: left;
+          page-break-inside: avoid;
+          break-inside: avoid;
         }
 
-        .slip-sig-name { font-weight: 600; margin-top: 2px; }
-        .slip-sig-role { font-size: 0.8rem; color: #64748b; }
+        .slip-sig-line { text-align: left; white-space: nowrap; }
+        .slip-sig-name { font-weight: 600; margin-top: 2px; text-align: center; }
+        .slip-sig-role { font-size: 0.85em; color: #334155; text-align: center; }
+        .slip-sig-date { font-size: 0.82em; color: #334155; margin-top: 2px; text-align: left; white-space: nowrap; }
 
         .slip-cut-line {
           text-align: center;
-          color: #94a3b8;
+          color: #475569;
           font-size: 0.8rem;
           margin-top: 12px;
         }
@@ -747,11 +763,12 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
         @media print {
           @page {
             size: A4 portrait;
-            margin: 8mm;
+            margin: 1.5cm 1.5cm 1.5cm 2.5cm;
           }
 
           body {
-            background: white !important;
+            background: #ffffff !important;
+            color: #000000 !important;
           }
 
           body:has(.slip-print-container) * {
@@ -761,6 +778,8 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
           .slip-print-container,
           .slip-print-container * {
             visibility: visible !important;
+            color: #000000 !important;
+            font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
           }
 
           .slip-no-print,
@@ -773,9 +792,62 @@ export const StudentGradeSlipPrintLayout: React.FC<StudentGradeSlipPrintLayoutPr
             top: 0 !important;
             left: 0 !important;
             width: 100% !important;
-            background: white !important;
+            background: #ffffff !important;
             padding: 0 !important;
             overflow: visible !important;
+            font-size: 16pt !important;
+          }
+
+          .pp6-section-heading {
+            background: #f2f2f2 !important;
+            border: 1px solid #000000 !important;
+            border-left: 1px solid #000000 !important;
+          }
+
+          .pp6-bio-table,
+          .pp6-comment-box,
+          .slip-student-info,
+          .slip-attributes-grid {
+            background: #ffffff !important;
+            border-color: #000000 !important;
+          }
+
+          .slip-card-inner,
+          .pp6-page-inner {
+            border-color: #000000 !important;
+          }
+
+          .slip-table,
+          .pp6-bio-table {
+            font-size: 14pt !important;
+          }
+
+          .slip-table thead {
+            display: table-header-group !important;
+          }
+
+          .slip-table tr,
+          .pp6-bio-table tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+
+          .slip-table th,
+          .slip-table td,
+          .pp6-bio-table td {
+            border: 1px solid #000000 !important;
+            background: #ffffff !important;
+          }
+
+          .slip-table th {
+            background: #f2f2f2 !important;
+          }
+
+          .pp6-signatures-grid,
+          .slip-footer {
+            justify-items: center !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
           }
 
           .slip-pages-wrapper {

@@ -19,7 +19,8 @@ import { CHOICE_LABELS } from '../utils/answerSheet';
 import './ExamTools.css';
 
 const downloadCsvFile = (csv: string, filename: string) => {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const withBom = csv.startsWith('\uFEFF') ? csv : `\uFEFF${csv}`;
+  const blob = new Blob([withBom], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

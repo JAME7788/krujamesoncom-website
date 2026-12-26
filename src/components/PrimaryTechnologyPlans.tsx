@@ -22,6 +22,13 @@ import {
 import type { PrimaryGrade, PrimaryTechnologyCompetencyPlan } from '../data/primaryTechnologyCompetencyPlans';
 import { ACADEMIC_YEAR, COURSE_TEACHER_NAME } from '../services/gradeService';
 import {
+  COURSE_TEACHER_POSITION,
+  OFFICIAL_DATE_DOTS,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
+import {
   calculateAssessmentResult,
   loadPrimaryCompetencyAssessment,
   savePrimaryCompetencyAssessment,
@@ -324,7 +331,20 @@ const PrimaryTechnologyPlans: React.FC = () => {
             <label>สิ่งที่ผู้เรียนทำได้ดี<span /></label>
             <label>ปัญหาและสาเหตุ<span /></label>
             <label>แนวทางปรับปรุงครั้งถัดไป<span /></label>
-            <div className="ptplan-signature"><p>ลงชื่อ ........................................................ ครูผู้สอน</p><strong>({COURSE_TEACHER_NAME})</strong></div>
+            <div className="ptplan-signature official-sig-grid">
+              <div className="official-sig-item">
+                <div className="sig-line">ลงชื่อ..................................................ครูผู้สอน</div>
+                <div className="sig-name">({COURSE_TEACHER_NAME})</div>
+                <div className="sig-pos">ตำแหน่ง {COURSE_TEACHER_POSITION} {SCHOOL_NAME}</div>
+                <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+              </div>
+              <div className="official-sig-item">
+                <div className="sig-line">ลงชื่อ..................................................ผู้รับรอง</div>
+                <div className="sig-name">({SCHOOL_DIRECTOR_NAME})</div>
+                <div className="sig-pos">{SCHOOL_DIRECTOR_TITLE}</div>
+                <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+              </div>
+            </div>
           </section>
         </article>
       )}

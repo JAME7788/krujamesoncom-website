@@ -17,7 +17,6 @@ import {
   ClipboardCheck,
   Box,
   Radio,
-  Library,
   GraduationCap,
   Calendar,
   CheckCircle2,
@@ -96,8 +95,15 @@ const Home: React.FC = () => {
         .map((tpl) => ({ tpl, assignmentId: assignedTemplateById.get(tpl.id)! }));
       const summary = getSummary(user.id, user.classroom);
       const latestUnit = [...summary.units].sort((a, b) => b.updatedAt - a.updatedAt)[0] || null;
-      let resumePath = '/courses';
-      let resumeLabel = `เปิดบทเรียนชั้น ${user.classroom}`;
+      const defaultGradeId = user.classroom.startsWith('ป.')
+        ? `p${user.classroom.replace('ป.', '').trim()}`
+        : user.classroom.startsWith('ม.')
+          ? `m${user.classroom.replace('ม.', '').trim()}`
+          : '';
+      const defaultGrade = defaultGradeId ? findGrade(defaultGradeId) : null;
+      const firstUnit = defaultGrade?.units?.[0] || null;
+      let resumePath = defaultGrade && firstUnit ? `/curriculum/${defaultGrade.id}/unit/${firstUnit.no}` : '/courses';
+      let resumeLabel = firstUnit ? `หน่วยที่ ${firstUnit.no}: ${firstUnit.title}` : `เปิดบทเรียนชั้น ${user.classroom}`;
       if (latestUnit) {
         const [gId, uNo] = latestUnit.key.split('_');
         const g = findGrade(gId);
@@ -132,11 +138,91 @@ const Home: React.FC = () => {
   // =========================================================================
   if (scoreEligible && user && studentWorkspace) {
     const { overview, assignedTemplates, summary, resumePath, resumeLabel, activeSlot, nextSlot } = studentWorkspace;
+    const isYoungKid = /^ป\.[1-5]/.test(user.classroom);
+
+    // โหมดเด็กประถม (ป.1–ป.5): หน้าแรกปุ่มใหญ่ 2 ปุ่มหลัก กดทีเดียวเข้าเรียนหรือเล่นเกมได้เลย
+    if (isYoungKid) {
+      return (
+        <div className="home-page page-transition" style={{ paddingTop: '5.5rem', paddingBottom: '4rem' }}>
+          <div className="container">
+            <div style={{ marginBottom: '1rem' }}>
+              <AnnouncementBanner compact />
+            </div>
+
+            <section className="kid-home-hero">
+              <div className="kid-home-greet">
+                <span className="kid-home-badge">🌟 ห้องเรียนชั้น {user.classroom}</span>
+                <h1>
+                  สวัสดี {user.name.replace(/^เด็กชาย|^เด็กหญิง/, '').trim()}!
+                  {partner ? ` และ ${partner.name.replace(/^เด็กชาย|^เด็กหญิง/, '').trim().split(' ')[0]}` : ''}
+                </h1>
+                <p>วันนี้เลือกได้เลยว่าจะเข้าเรียนบทเรียน หรือไปเล่นเกมสนุกๆ ก่อน</p>
+              </div>
+
+              {/* 2 ปุ่มยักษ์หลัก: 1 คลิกถึงสไลด์บทเรียนวันนี้ หรือเข้าสนามเกมทันที */}
+              <div className="kid-home-big-grid">
+                <Link to={resumePath} className="kid-big-card kid-big-learn">
+                  <div className="kid-big-icon" aria-hidden>📖</div>
+                  <div className="kid-big-body">
+                    <span className="kid-big-tag">กดที่นี่เพื่อเข้าเรียนเลย!</span>
+                    <strong>▶ เข้าเรียนบทนี้เลย!</strong>
+                    <small>{resumeLabel}</small>
+                  </div>
+                  <ChevronRight size={32} className="kid-big-arrow" />
+                </Link>
+
+                <Link to="/games" className="kid-big-card kid-big-games">
+                  <div className="kid-big-icon" aria-hidden>🎮</div>
+                  <div className="kid-big-body">
+                    <span className="kid-big-tag">ฝึกสมอง & ดวล 2 คน</span>
+                    <strong>🎮 เล่นเกมสนุกๆ</strong>
+                    <small>มี {TOTAL_GAMES_COUNT} เกมภาพ 3D เล่นได้เลย!</small>
+                  </div>
+                  <ChevronRight size={32} className="kid-big-arrow" />
+                </Link>
+              </div>
+
+              {/* การ์ดรอง 3 ใบ กดง่าย ไม่รก */}
+              <div className="kid-home-sub-grid">
+                <Link to="/courses" className="kid-sub-card kid-sub-map">
+                  <span className="kid-sub-emoji" aria-hidden>🗺️</span>
+                  <div>
+                    <strong>เลือกบทเรียนทั้งหมด</strong>
+                    <small>ดูแผนที่ด่านของชั้น {user.classroom}</small>
+                  </div>
+                </Link>
+
+                <Link to="/homework" className={`kid-sub-card ${overview.totalMissingCount > 0 ? 'kid-sub-warn' : 'kid-sub-ok'}`}>
+                  <span className="kid-sub-emoji" aria-hidden>✏️</span>
+                  <div>
+                    <strong>ใบงานของฉัน</strong>
+                    <small>
+                      {overview.totalMissingCount > 0
+                        ? `มีใบงานรอทำ ${overview.totalMissingCount} ชิ้น`
+                        : 'ส่งงานครบแล้ว เก่งมาก!'}
+                    </small>
+                  </div>
+                </Link>
+
+                <Link to="/dashboard" className="kid-sub-card kid-sub-star">
+                  <span className="kid-sub-emoji" aria-hidden>⭐</span>
+                  <div>
+                    <strong>ดาวของฉัน ({summary.totalPoints})</strong>
+                    <small>ดูคะแนนและรางวัลสะสม</small>
+                  </div>
+                </Link>
+              </div>
+            </section>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="home-page page-transition" style={{ paddingTop: '5.5rem', paddingBottom: '4rem' }}>
         <div className="container">
           <div style={{ marginBottom: '1rem' }}>
-            <AnnouncementBanner />
+            <AnnouncementBanner compact />
           </div>
 
           {/* แถบต้อนรับ + สถานะคาบเรียน */}
@@ -162,14 +248,14 @@ const Home: React.FC = () => {
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Link to="/live" className="btn-secondary home-ws-quick-live">
+                <Link to="/games/cyber-duel-2p" className="btn-secondary home-ws-quick-live">
+                  <Gamepad2 size={15} /> ⚔️ ดวล 2 คนเลย!
+                </Link>
+                <Link to="/live" className="btn-secondary home-ws-quick-btn">
                   <Radio size={15} /> เข้าร่วมควิซสด
                 </Link>
                 <Link to="/world" className="btn-secondary home-ws-quick-btn">
                   <Box size={15} /> ห้องเรียน 3D
-                </Link>
-                <Link to="/resources" className="btn-secondary home-ws-quick-btn">
-                  <Library size={15} /> แหล่งเรียนรู้
                 </Link>
                 <Link to="/report-card" className="btn-secondary home-ws-quick-btn">
                   <GraduationCap size={15} /> สมุดรายงานผล
@@ -209,12 +295,12 @@ const Home: React.FC = () => {
 
               <Link to="/games" className="home-ws-step step-gold">
                 <div className="home-ws-step-head">
-                  <span>ขั้นที่ 3 • เกมฝึกทักษะ</span>
+                  <span>ขั้นที่ 3 • สนามเกมอาร์เคด</span>
                   <Gamepad2 size={17} />
                 </div>
-                <strong className="home-ws-step-main">คลังเกม {TOTAL_GAMES_COUNT} เกม (แยกโซนชัดเจน)</strong>
+                <strong className="home-ws-step-main">เล่นเลย {TOTAL_GAMES_COUNT} เกม (มีโหมดดวล 2 คน!)</strong>
                 <span className="home-ws-step-meta">
-                  เล่นกิจกรรมสะสมแล้ว {summary.totalActivities} ครั้ง
+                  คลิกเข้าเล่นได้ทันที • เล่นสะสมแล้ว {summary.totalActivities} ครั้ง
                 </span>
               </Link>
 
@@ -281,7 +367,7 @@ const Home: React.FC = () => {
       <div className="home-page page-transition" style={{ paddingTop: '5.5rem', paddingBottom: '4rem' }}>
         <div className="container">
           <div style={{ marginBottom: '1rem' }}>
-            <AnnouncementBanner />
+            <AnnouncementBanner compact />
           </div>
           <section className="card home-ws-card home-ws-teacher-shell">
             <h1 className="home-ws-title">
@@ -334,7 +420,7 @@ const Home: React.FC = () => {
   return (
     <div className="home-page page-transition">
       <div className="container home-announcements">
-        <AnnouncementBanner />
+        <AnnouncementBanner compact />
       </div>
 
       {/* Hero Section */}
@@ -389,22 +475,22 @@ const Home: React.FC = () => {
       <section className="features section-padding" style={{ background: 'var(--surface)' }}>
         <div className="container">
           <div className="section-header">
-            <h2>ครบ 4 ขั้นการเรียนรู้ในเว็บเดียว</h2>
+            <h2>ครบ 3 ขั้นการเรียนรู้ในเว็บเดียว</h2>
             <p>ออกแบบเพื่อห้องคอมพิวเตอร์โรงเรียนโดยเฉพาะ ไม่ต้องสมัครหลายแอปและไม่ต้องใช้ Gmail ของนักเรียน</p>
           </div>
 
           <div className="features-grid">
-            <div className="feature-card" role="button" tabIndex={0} onClick={() => navigate('/courses')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/courses'); }} style={{ cursor: 'pointer' }}>
+            <div className="feature-card" role="button" tabIndex={0} onClick={() => navigate('/courses')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/courses'); } }} style={{ cursor: 'pointer' }}>
               <div className="f-icon"><BookOpen size={30} /></div>
               <h3>1. บทเรียนและสไลด์ ป.1–ม.3</h3>
               <p>สไลด์ภาพ วิดีโอ และแบบทดสอบตรงตามตัวชี้วัด ว 4.2, ว 4.1 และทักษะอาชีพ IS</p>
             </div>
-            <div className="feature-card" role="button" tabIndex={0} onClick={() => navigate('/homework')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/homework'); }} style={{ cursor: 'pointer' }}>
+            <div className="feature-card" role="button" tabIndex={0} onClick={() => navigate('/homework')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/homework'); } }} style={{ cursor: 'pointer' }}>
               <div className="f-icon"><ClipboardCheck size={30} /></div>
               <h3>2. ใบงานโต้ตอบตรวจคะแนนทันที</h3>
               <p>ปรนัย ถามต่อ ลากบล็อกต่อบล็อก และจัดหมวดหมู่ ตอบในเว็บและตัดคะแนนลง ปพ.5 อัตโนมัติ</p>
             </div>
-            <div className="feature-card" role="button" tabIndex={0} onClick={() => navigate('/games')} onKeyDown={(e) => { if (e.key === 'Enter') navigate('/games'); }} style={{ cursor: 'pointer' }}>
+            <div className="feature-card" role="button" tabIndex={0} onClick={() => navigate('/games')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/games'); } }} style={{ cursor: 'pointer' }}>
               <div className="f-icon"><Gamepad2 size={30} /></div>
               <h3>3. เกมหลักสูตรและห้องเรียน 3D</h3>
               <p>แยกชัดเจนระหว่างเกมตามหลักสูตร {CURRICULUM_GAMES_COUNT} เกม และโซนอาร์เคดฝึกไหวพริบ {ARCADE_GAMES_COUNT} เกม</p>

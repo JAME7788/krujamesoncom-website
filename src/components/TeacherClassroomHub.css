@@ -845,3 +845,67 @@ html[data-theme="dark"] .radar-badge.today { background: rgba(245, 158, 11, 0.22
 html[data-theme="dark"] .radar-badge.offline { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
 html[data-theme="dark"] .radar-done { color: #86efac; }
 html[data-theme="dark"] .radar-missing { color: #fcd34d; }
+html[data-theme="dark"] .teacher-classroom-actions button,
+html[data-theme="dark"] .panel-heading button,
+html[data-theme="dark"] .remedial-button,
+html[data-theme="dark"] .attendance-options button {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .teacher-classroom-actions .primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+html[data-theme="dark"] .teacher-classroom-actions .action-spinner { background: linear-gradient(135deg, #b45309, #92400e); border-color: #b45309; color: #fff; }
+html[data-theme="dark"] .teacher-classroom-actions .action-auto-record { background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #d97706; color: #0f172a; }
+html[data-theme="dark"] .teacher-classroom-actions .action-slips { background: #0284c7; border-color: #0284c7; color: #fff; }
+html[data-theme="dark"] .teacher-classroom-actions .complete,
+html[data-theme="dark"] .save-post-button { background: #059669; border-color: #059669; color: #fff; }
+html[data-theme="dark"] .panel-heading { border-bottom-color: rgba(255, 255, 255, 0.1); }
+html[data-theme="dark"] .panel-heading > b,
+html[data-theme="dark"] .student-no,
+html[data-theme="dark"] .lesson-steps p,
+html[data-theme="dark"] .lesson-steps small,
+html[data-theme="dark"] .snapshot-grid span,
+html[data-theme="dark"] .evidence-summary,
+html[data-theme="dark"] .post-form label,
+html[data-theme="dark"] .post-counts label,
+html[data-theme="dark"] .post-calc small,
+html[data-theme="dark"] .auto-post-toggle small { color: #94a3b8; }
+html[data-theme="dark"] .attendance-row,
+html[data-theme="dark"] .snapshot-grid > div,
+html[data-theme="dark"] .post-calc,
+html[data-theme="dark"] .auto-post-toggle,
+html[data-theme="dark"] .teacher-classroom-loading {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #f1f5f9;
+}
+html[data-theme="dark"] .auto-post-toggle.active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+html[data-theme="dark"] .essential-question {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.38);
+  color: #fef3c7;
+}
+html[data-theme="dark"] .lesson-steps li {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+}
+html[data-theme="dark"] .lesson-steps li > span {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+html[data-theme="dark"] .all-clear {
+  background: rgba(16, 185, 129, 0.18);
+  color: #86efac;
+}
+html[data-theme="dark"] .risk-list > div {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+}
+html[data-theme="dark"] .post-counts input {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+}

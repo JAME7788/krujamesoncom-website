@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#6366f1" />
+    <meta name="theme-color" content="#f59e0b" />
 
     <!-- Primary Meta -->
     <title>Kru James Soncom — ห้องเรียนเทคโนโลยี ป.1 - ม.3</title>
@@ -82,25 +82,45 @@
       })();
     </script>
 
-    <!-- Fonts -->
+    <!-- Apply saved theme before first paint (ป้องกันหน้าขาววาบในโหมดมืด) -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('krujames_theme_v1');
+          var mode = raw ? (JSON.parse(raw).mode || 'light') : 'light';
+          if (mode === 'auto') {
+            mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          document.documentElement.setAttribute('data-theme', mode);
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Fonts (ชุดเดียวทั้งเว็บ: Outfit + Sarabun ไม่โหลดฟอนต์ซ้ำ) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800;900&family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-    <!-- Initial loading style (anti-FOUC) -->
+    <!-- Initial loading style (anti-FOUC + Dark Mode parity) -->
     <style>
-      html, body { margin: 0; padding: 0; font-family: 'Prompt', 'Sarabun', system-ui, sans-serif; }
+      html, body { margin: 0; padding: 0; font-family: 'Outfit', 'Sarabun', system-ui, sans-serif; }
       #root:empty::before {
         content: '';
         position: fixed; inset: 0;
         display: block;
-        background: linear-gradient(135deg, #f8fafc, #eef2ff);
+        background: #FAF9F6;
       }
       #root:empty::after {
         content: 'กำลังโหลด Kru James Portal...';
         position: fixed; inset: 0;
         display: flex; align-items: center; justify-content: center;
-        font-weight: 700; color: #6366f1; font-size: 1.1rem;
+        font-weight: 700; color: #92400E; font-size: 1.05rem;
+      }
+      html[data-theme="dark"] #root:empty::before {
+        background: #0f172a;
+      }
+      html[data-theme="dark"] #root:empty::after {
+        color: #fcd34d;
       }
     </style>
   </head>

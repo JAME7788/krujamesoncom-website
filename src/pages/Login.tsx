@@ -3,13 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { Navigate, Link } from 'react-router-dom';
 import {
-  LogIn, GraduationCap, Sparkles, Users, ChevronLeft, ChevronRight,
-  Search, CheckCircle2, UserPlus, Lock, Globe2, ShieldCheck,
+  LogIn, GraduationCap, Sparkles, Users, ChevronLeft,
+  Search, CheckCircle2, UserPlus, Lock, Globe2, ShieldCheck, Volume2,
 } from 'lucide-react';
 import { allClassrooms2569 } from '../data/students2569';
 import type { StudentInfo } from '../data/students2569';
 import { fetchRostersFromFirebase, loadAllRosters } from '../services/rosterService';
 import { loadSiteSettings, fetchSiteSettingsFromFirebase } from '../services/siteSettingsService';
+import { isTTSSupported, speak as speakTTS, stop as stopTTS } from '../services/ttsService';
 import './Login.css';
 
 type Step = 'classroom' | 'student';
@@ -82,7 +83,11 @@ const Login: React.FC = () => {
   }
   if (user?.accountType === 'admin') return <Navigate to="/admin" />;
   if (user?.accountType === 'external') return <Navigate to="/games" />;
-  if (user) return <Navigate to="/dashboard" />;
+  if (user) {
+    // เด็ก ป.1–ป.5 พาไปหน้าแรกโหมดเด็กประถม (ปุ่มยักษ์ 2 ปุ่ม: เข้าเรียนเลย / เล่นเกม) ไม่ต้องงงกราฟคะแนน
+    if (/^ป\.[1-5]/.test(user.classroom || '')) return <Navigate to="/" />;
+    return <Navigate to="/dashboard" />;
+  }
 
   // ขั้นที่ 0: ต้องใส่รหัสเข้าระบบก่อน (รหัสเดียวทั้งโรงเรียน — ครูแจ้ง)
   if (!accessGranted) {
@@ -146,8 +151,20 @@ const Login: React.FC = () => {
             <p>
               {externalMode
                 ? 'กรอกชื่อเพื่อทดลองบทเรียนและเกม โดยไม่บันทึกคะแนน'
-                : 'กรุณาใส่รหัสที่ครูแจ้งก่อนเข้าใช้งาน'}
+                : 'พิมพ์รหัสที่ครูเขียนบนกระดาน แล้วกดปุ่มสีเหลืองด้านล่าง'}
             </p>
+            {isTTSSupported() && !externalMode && (
+              <button
+                type="button"
+                className="login-voice-help-btn"
+                onClick={() => {
+                  stopTTS();
+                  speakTTS('วิธีเข้าห้องเรียน ให้นักเรียนพิมพ์รหัสที่ครูบอกบนกระดาน ลงในช่องสีขาว แล้วกดปุ่มเข้าใช้งานด้านล่างครับ', { rate: 0.92 });
+                }}
+              >
+                <Volume2 size={16} /> ฟังเสียงครูอธิบาย
+              </button>
+            )}
           </div>
 
           <div className="portal-mode-switch" role="tablist" aria-label="ประเภทผู้เข้าใช้งาน">
@@ -331,39 +348,44 @@ const Login: React.FC = () => {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
             >
-              <h3 style={{ marginBottom: 12 }}>
-                <Users size={20} style={{ verticalAlign: 'middle' }} /> ห้องเรียนของคุณ
+              <h3 style={{ marginBottom: 6 }}>
+                <Users size={20} style={{ verticalAlign: 'middle' }} /> จิ้มเลือกห้องเรียนของคุณได้เลย!
               </h3>
-              <div className="class-grid">
-                {allClassrooms2569.map((c) => {
-                  const count = students2569[c]?.length || 0;
-                  return (
-                    <button
-                      key={c}
-                      className={`class-card ${classroom === c ? 'selected' : ''}`}
-                      onClick={() => {
-                        setClassroom(c);
-                        setSelected([]);
-                        setSearch('');
-                        setLoginError('');
-                      }}
-                    >
-                      <div className="class-name">{c}</div>
-                      <div className="class-count">{count} คน</div>
-                      {classroom === c && <CheckCircle2 size={18} className="class-check" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                className="btn-login-submit"
-                disabled={!classroom}
-                onClick={() => setStep('student')}
-                style={{ marginTop: '1.5rem' }}
-              >
-                ถัดไป — เลือกชื่อ <ChevronRight size={20} />
-              </button>
+              <p style={{ margin: '0 0 14px', fontSize: '0.92rem', color: '#64748b' }}>
+                แตะที่ปุ่มห้องของตัวเอง 1 ครั้ง ระบบจะพาไปหน้าเลือกชื่อทันที
+              </p>
+              {[
+                { label: '🌈 ประถมต้น (ป.1 – ป.3)', tone: 'primary-early', rooms: allClassrooms2569.filter((c) => /^ป\.[1-3]$/.test(c)) },
+                { label: '📘 ประถมปลาย (ป.4 – ป.6)', tone: 'primary-upper', rooms: allClassrooms2569.filter((c) => /^ป\.[4-6]$/.test(c)) },
+                { label: '🚀 มัธยมต้น (ม.1 – ม.3)', tone: 'secondary', rooms: allClassrooms2569.filter((c) => /^ม\./.test(c)) },
+              ].map((group) => (
+                <div key={group.tone} className={`class-group class-group-${group.tone}`}>
+                  <div className="class-group-label">{group.label}</div>
+                  <div className="class-grid">
+                    {group.rooms.map((c) => {
+                      const count = students2569[c]?.length || 0;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          className={`class-card class-card-${group.tone} ${classroom === c ? 'selected' : ''}`}
+                          onClick={() => {
+                            setClassroom(c);
+                            setSelected([]);
+                            setSearch('');
+                            setLoginError('');
+                            setStep('student');
+                          }}
+                        >
+                          <div className="class-name">{c}</div>
+                          <div className="class-count">{count} คน</div>
+                          {classroom === c && <CheckCircle2 size={18} className="class-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </motion.div>
           )}
 
@@ -426,7 +448,7 @@ const Login: React.FC = () => {
                       ไม่พบนักเรียน — ลองเปลี่ยนคำค้น
                     </p>
                   ) : (
-                    <div className="student-grid">
+                    <div className={`student-grid ${/^ป\.[1-5]$/.test(classroom) ? 'kid-student-grid' : ''}`}>
                       {studentList.map((s) => {
                         const idx = selected.indexOf(s.studentCode);
                         const isSelected = idx !== -1;
@@ -442,7 +464,7 @@ const Login: React.FC = () => {
                             )}
                             <div className="sc-emoji">{s.emoji}</div>
                             <div className="sc-info">
-                              <div className="sc-no">เลข {s.no}</div>
+                              <div className="sc-no">เลขที่ {s.no}</div>
                               <div className="sc-name">{s.name}</div>
                             </div>
                             {submitting === s.studentCode && (

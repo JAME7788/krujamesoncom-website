@@ -244,3 +244,192 @@
     columns: 1;
   }
 }
+
+/* Official Exam Sheet Screen + Print Styles */
+.qbm-print-sheet {
+  background: #ffffff;
+  border: 1px solid #dce3ee;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.qbm-print-official-head {
+  display: none;
+}
+
+.qbm-screen-head {
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+
+.qbm-questions-list {
+  display: grid;
+  gap: 14px;
+}
+
+.qbm-question-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.qbm-question-text {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+
+.qbm-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.qbm-option-item {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+}
+
+.qbm-option-item.is-key {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+  font-weight: 700;
+}
+
+.qbm-explanation {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-style: italic;
+  background: #f1f5f9;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
+  }
+
+  body:has(.qbm-print-sheet) * {
+    visibility: hidden !important;
+  }
+
+  .qbm-print-sheet,
+  .qbm-print-sheet * {
+    visibility: visible !important;
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
+  }
+
+  .qbm-print-sheet {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    font-size: 16pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .qbm-screen-head {
+    display: none !important;
+  }
+
+  .qbm-print-official-head {
+    display: block !important;
+    text-align: center;
+    border-bottom: 1.5pt solid #000000;
+    padding-bottom: 8pt;
+    margin-bottom: 12pt;
+  }
+
+  .qbm-print-official-head h2 {
+    margin: 0;
+    font-size: 18pt;
+    font-weight: 700;
+  }
+
+  .qbm-print-official-head h3 {
+    margin: 2pt 0;
+    font-size: 17pt;
+    font-weight: 700;
+  }
+
+  .qbm-print-official-head p {
+    margin: 0;
+    font-size: 15pt;
+  }
+
+  .qbm-student-line {
+    margin-top: 8pt;
+    text-align: left;
+    font-size: 15pt;
+    font-weight: 700;
+  }
+
+  .qbm-questions-list {
+    display: block !important;
+  }
+
+  .qbm-question-item {
+    background: #ffffff !important;
+    border: 0 !important;
+    border-bottom: 1px dotted #000000 !important;
+    border-radius: 0 !important;
+    padding: 6pt 0 8pt !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .qbm-question-text {
+    font-size: 16pt !important;
+    margin-bottom: 4pt !important;
+  }
+
+  .qbm-options-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 2pt 12pt !important;
+    margin-left: 16pt;
+    margin-bottom: 2pt !important;
+  }
+
+  .qbm-option-item,
+  .qbm-option-item.is-key {
+    background: #ffffff !important;
+    border: 0 !important;
+    padding: 1pt 0 !important;
+    font-size: 15.5pt !important;
+    font-weight: 400 !important;
+  }
+
+  /* ซ่อนเฉลยและคำอธิบายโดยอัตโนมัติตอนพิมพ์แจกนักเรียน เว้นแต่ครูติ๊ก "แสดงเฉลยตอนพิมพ์" */
+  .qbm-print-sheet:not(.with-answer-key) .qbm-key-mark,
+  .qbm-print-sheet:not(.with-answer-key) .qbm-explanation {
+    display: none !important;
+  }
+
+  .qbm-print-sheet.with-answer-key .qbm-option-item.is-key {
+    font-weight: 700 !important;
+    text-decoration: underline;
+  }
+
+  .qbm-print-sheet.with-answer-key .qbm-explanation {
+    background: #f2f2f2 !important;
+    border: 1px solid #000000 !important;
+    font-size: 14pt !important;
+    font-style: normal !important;
+    margin-top: 4pt;
+  }
+}

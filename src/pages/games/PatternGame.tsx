@@ -279,7 +279,10 @@ const PatternGame: React.FC = () => {
     <div className="game-page">
       <div className="game-topbar">
         <Link to="/games" className="game-back"><ChevronLeft size={18} /> เกมทั้งหมด</Link>
-        <h2>🔍 หาแพทเทิร์น</h2>
+        <h2>
+          <img src="/images/games/blender/prop_pattern_prism.png" alt="" className="blender-inline-icon" />
+          หาแพทเทิร์น 3D
+        </h2>
       </div>
 
       <div className="game-stats">
@@ -292,6 +295,12 @@ const PatternGame: React.FC = () => {
       </div>
 
       <div className="puzzle-card">
+        <img
+          src="/images/games/blender/prop_pattern_prism.png"
+          alt="ปริซึมรูปแบบ 3D"
+          className="blender-hero-sprite"
+          style={{ width: 72, height: 72, marginBottom: 4 }}
+        />
         <h3 style={{ textAlign: 'center', marginBottom: 16 }}>ทายตัวต่อไปในลำดับนี้</h3>
 
         <div className="pattern-sequence">

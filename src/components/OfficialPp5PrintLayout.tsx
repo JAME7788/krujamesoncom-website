@@ -7,6 +7,10 @@ import {
   SCHOOL_DIRECTOR_NAME,
 } from '../services/gradeExportService';
 import {
+  OFFICIAL_DATE_DOTS,
+  SCHOOL_DIRECTOR_TITLE,
+} from '../config/schoolProfile';
+import {
   downloadClassroomPp5CompleteExcel,
   downloadClassroomPp5Docx,
 } from '../services/pp5CompleteGeneratorService';
@@ -116,7 +120,7 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
       {/* เนื้อหาการพิมพ์ */}
       {printMode === 'score_sheet' ? (
         /* โหมด 1: ตารางคะแนนมาตรฐาน A4 แนวนอน */
-        <div className="pp5-page">
+        <div className="pp5-page official-landscape-section">
           <div className="pp5-header">
             <div className="pp5-emblem-space">
               <span className="pp5-thai-garuda">🏫</span>
@@ -278,35 +282,35 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
             </div>
           </div>
 
-          {/* ส่วนลงนาม 3 ฝ่าย */}
+          {/* ส่วนลงนาม 3 ฝ่าย (บรรทัดวันที่ชิดซ้ายตรงแนวคำว่า "ลงชื่อ" และไม่เติมปีล่วงหน้า) */}
           <div className="pp5-signatures">
             <div className="signature-col">
-              <div className="sig-line">ลงชื่อ........................................................</div>
+              <div className="sig-line">ลงชื่อ..................................................</div>
               <div className="sig-name">({COURSE_TEACHER_NAME})</div>
               <div className="sig-role">ครูผู้สอน</div>
-              <div className="sig-date">วันที่ ..... เดือน .................... พ.ศ. {summary.academicYear}</div>
+              <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
             </div>
 
             <div className="signature-col">
-              <div className="sig-line">ลงชื่อ........................................................</div>
+              <div className="sig-line">ลงชื่อ..................................................</div>
               <div className="sig-name">({ACADEMIC_HEAD_NAME})</div>
               <div className="sig-role">หัวหน้างานวัดและประเมินผล</div>
-              <div className="sig-date">วันที่ ..... เดือน .................... พ.ศ. {summary.academicYear}</div>
+              <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
             </div>
 
             <div className="signature-col">
-              <div className="sig-line">ลงชื่อ........................................................</div>
+              <div className="sig-line">ลงชื่อ..................................................</div>
               <div className="sig-name">({SCHOOL_DIRECTOR_NAME})</div>
-              <div className="sig-role">ผู้อำนวยการโรงเรียนบ้านคลองมดแดง</div>
-              <div className="sig-date">วันที่ ..... เดือน .................... พ.ศ. {summary.academicYear}</div>
+              <div className="sig-role">{SCHOOL_DIRECTOR_TITLE}</div>
+              <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
             </div>
           </div>
         </div>
       ) : (
-        /* โหมด 2: เล่ม ปพ.5 สมบูรณ์ 4 แผ่นครบตามแบบฟอร์มโรงเรียนบ้านคลองมดแดง (Booklet Pages) */
+        /* โหมด 2: เล่ม ปพ.5 สมบูรณ์ — หน้าปกแนวตั้ง, ตารางกว้างแนวนอนเฉพาะส่วน */
         <div className="pp5-booklet-container">
-          {/* หน้าที่ 1: หน้าปกเล่ม ปพ.5 มาตรฐาน สพฐ. */}
-          <div className="pp5-booklet-page pp5-page-break">
+          {/* หน้าที่ 1: หน้าปกเล่ม ปพ.5 มาตรฐาน สพฐ. (แนวตั้ง A4) */}
+          <div className="pp5-booklet-page pp5-cover-portrait pp5-page-break">
             <div className="pp5-cover-inner">
               <div className="pp5-cover-badge">แบบ ปพ.5</div>
               <div className="pp5-cover-logo">🏫</div>
@@ -455,37 +459,40 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
                 </div>
               </div>
 
-              {/* 3. การอนุมัติผลการเรียน (ตรงตามหน้าปกไฟล์ Excel ต้นฉบับ) */}
-              <div style={{ maxWidth: '880px', margin: '8px auto 0', border: '1px solid #475569', borderRadius: '8px', padding: '10px 14px', textAlign: 'left', fontSize: '0.88rem' }}>
-                <div style={{ fontWeight: 'bold', textAlign: 'center', marginBottom: '8px', fontSize: '0.95rem' }}>
+              {/* 3. การอนุมัติผลการเรียน (ไม่ตัดข้ามหน้า + บรรทัดวันที่ตรงแนวลงชื่อ) */}
+              <div className="pp5-cover-approval">
+                <div style={{ fontWeight: 'bold', textAlign: 'center', marginBottom: '8px', fontSize: '0.98rem' }}>
                   การอนุมัติผลการเรียนประจำรายวิชา
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.15fr', gap: '12px', textAlign: 'center', alignItems: 'end' }}>
-                  <div>
-                    <div>ลงชื่อ..................................................ครูผู้สอน</div>
-                    <div style={{ fontWeight: 600 }}>({COURSE_TEACHER_NAME})</div>
-                    <div style={{ fontSize: '0.8rem', color: '#475569' }}>ครูผู้สอนรายวิชา {summary.subjectTitle}</div>
+                <div className="pp5-cover-sig-grid">
+                  <div className="signature-col">
+                    <div className="sig-line">ลงชื่อ..................................................ครูผู้สอน</div>
+                    <div className="sig-name">({COURSE_TEACHER_NAME})</div>
+                    <div className="sig-role">ครูผู้สอนรายวิชา {summary.subjectTitle}</div>
+                    <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
-                  <div>
-                    <div>ลงชื่อ..................................................หัวหน้าวิชาการ</div>
-                    <div style={{ fontWeight: 600 }}>({ACADEMIC_HEAD_NAME})</div>
-                    <div style={{ fontSize: '0.8rem', color: '#475569' }}>หัวหน้ากลุ่มสาระ / งานวัดผลการศึกษา</div>
+                  <div className="signature-col">
+                    <div className="sig-line">ลงชื่อ..................................................หัวหน้าวิชาการ</div>
+                    <div className="sig-name">({ACADEMIC_HEAD_NAME})</div>
+                    <div className="sig-role">หัวหน้ากลุ่มสาระ / งานวัดผลการศึกษา</div>
+                    <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
-                  <div style={{ borderLeft: '1px dashed #94a3b8', paddingLeft: '10px' }}>
-                    <div style={{ fontWeight: 700, marginBottom: '4px' }}>
-                      เรียนเสนอเพื่อพิจารณา &nbsp; [ &nbsp; ] อนุมัติ &nbsp; [ &nbsp; ] ไม่อนุมัติ
+                  <div className="signature-col pp5-director-box">
+                    <div style={{ fontWeight: 700, marginBottom: '4px', textAlign: 'center' }}>
+                      เรียนเสนอเพื่อพิจารณา &nbsp; ☐ อนุมัติ &nbsp; ☐ ไม่อนุมัติ
                     </div>
-                    <div>ลงชื่อ..................................................ผู้อำนวยการ</div>
-                    <div style={{ fontWeight: 600 }}>({SCHOOL_DIRECTOR_NAME})</div>
-                    <div style={{ fontSize: '0.8rem', color: '#475569' }}>ผู้อำนวยการ{summary.schoolName}</div>
+                    <div className="sig-line">ลงชื่อ..................................................ผู้อำนวยการ</div>
+                    <div className="sig-name">({SCHOOL_DIRECTOR_NAME})</div>
+                    <div className="sig-role">{SCHOOL_DIRECTOR_TITLE}</div>
+                    <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* หน้าที่ 2: ข้อมูลเกี่ยวกับนักเรียนและบันทึกสรุปเวลาเรียน */}
-          <div className="pp5-booklet-page pp5-page-break">
+          {/* หน้าที่ 2: ข้อมูลเกี่ยวกับนักเรียนและบันทึกสรุปเวลาเรียน (แนวนอนเฉพาะตารางกว้าง) */}
+          <div className="pp5-booklet-page official-landscape-section pp5-page-break">
             <h2 className="pp5-booklet-h2">หมวดที่ 1: ข้อมูลเกี่ยวกับนักเรียนและสรุปเวลาเรียน ({summary.classroom} • เวลาเรียนเต็ม {summary.totalHours} ชั่วโมง)</h2>
             <table className="pp5-table" style={{ fontSize: '0.82rem' }}>
               <thead>
@@ -529,8 +536,8 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
             </table>
           </div>
 
-          {/* หน้าที่ 3: โครงสร้างตัวชี้วัดและตารางสรุปคะแนนรายตัวชี้วัด */}
-          <div className="pp5-booklet-page pp5-page-break">
+          {/* หน้าที่ 3: โครงสร้างตัวชี้วัดและตารางสรุปคะแนนรายตัวชี้วัด (แนวนอนเฉพาะตารางกว้าง) */}
+          <div className="pp5-booklet-page official-landscape-section pp5-page-break">
             <h2 className="pp5-booklet-h2">หมวดที่ 2: โครงสร้างตัวชี้วัดและสรุปคะแนนผลการเรียนรู้รายตัวชี้วัด ({summary.subjectTitle} {summary.subjectCode})</h2>
             <div style={{ marginBottom: '8px', fontSize: '0.8rem', display: 'flex', flexWrap: 'wrap', gap: '6px 14px', background: '#f8fafc', padding: '6px 10px', border: '1px solid #cbd5e1', borderRadius: '6px' }}>
               {summary.indicators.map((ind, idx) => (
@@ -600,8 +607,8 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
             </table>
           </div>
 
-          {/* หน้าที่ 4: แบบประเมินคุณลักษณะอันพึงประสงค์ 8 ข้อ และการอ่าน คิดวิเคราะห์ และเขียน 5 ข้อ */}
-          <div className="pp5-booklet-page">
+          {/* หน้าที่ 4: แบบประเมินคุณลักษณะอันพึงประสงค์ 8 ข้อ และการอ่าน คิดวิเคราะห์ และเขียน 5 ข้อ (แนวนอน) */}
+          <div className="pp5-booklet-page official-landscape-section">
             <h2 className="pp5-booklet-h2">หมวดที่ 3: แบบประเมินคุณลักษณะอันพึงประสงค์ (8 ข้อ) และการอ่าน คิดวิเคราะห์ และเขียน (5 ข้อ)</h2>
             <table className="pp5-table" style={{ fontSize: '0.8rem' }}>
               <thead>
@@ -994,26 +1001,67 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
         .pp5-signatures {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 20px;
-          margin-top: 24px;
-          text-align: center;
-          font-size: 0.9rem;
+          gap: 18px;
+          margin-top: 22px;
+          justify-items: center;
+          font-size: 0.95rem;
           page-break-inside: avoid;
+          break-inside: avoid;
         }
 
-        .sig-line { margin-bottom: 4px; }
-        .sig-name { font-weight: 600; }
-        .sig-role { color: #475569; margin-top: 2px; }
-        .sig-date { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+        .pp5-cover-approval {
+          max-width: 880px;
+          margin: 10px auto 0;
+          border: 1px solid #000000;
+          border-radius: 4px;
+          padding: 10px 14px;
+          text-align: left;
+          font-size: 0.9rem;
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        .pp5-cover-sig-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1.15fr;
+          gap: 12px;
+          justify-items: center;
+          align-items: end;
+        }
+
+        .pp5-director-box {
+          border-left: 1px solid #000000;
+          padding-left: 10px;
+        }
+
+        .signature-col {
+          display: inline-flex;
+          flex-direction: column;
+          align-items: stretch;
+          text-align: left;
+          page-break-inside: avoid;
+          break-inside: avoid;
+        }
+
+        .sig-line { margin-bottom: 3px; text-align: left; white-space: nowrap; }
+        .sig-name { font-weight: 600; text-align: center; }
+        .sig-role { color: #334155; margin-top: 2px; text-align: center; }
+        .sig-date { font-size: 0.88em; color: #334155; margin-top: 3px; text-align: left; white-space: nowrap; }
 
         @media print {
           @page {
+            size: A4 portrait;
+            margin: 2cm 2cm 2cm 3cm;
+          }
+
+          @page landscape {
             size: A4 landscape;
-            margin: 8mm;
+            margin: 1.5cm 1.5cm 1.5cm 2.5cm;
           }
 
           body {
-            background: white !important;
+            background: #ffffff !important;
+            color: #000000 !important;
           }
 
           body:has(.pp5-print-container) * {
@@ -1023,10 +1071,14 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
           .pp5-print-container,
           .pp5-print-container * {
             visibility: visible !important;
+            color: #000000 !important;
+            font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
           }
 
           .pp5-no-print,
-          .pp5-no-print * {
+          .pp5-no-print *,
+          .pp5-emblem-space,
+          .pp5-cover-logo {
             display: none !important;
           }
 
@@ -1035,9 +1087,10 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
             top: 0 !important;
             left: 0 !important;
             width: 100% !important;
-            background: white !important;
+            background: #ffffff !important;
             padding: 0 !important;
             overflow: visible !important;
+            font-size: 16pt !important;
           }
 
           .pp5-page, .pp5-booklet-page {
@@ -1046,6 +1099,66 @@ export const OfficialPp5PrintLayout: React.FC<OfficialPp5PrintLayoutProps> = ({
             margin: 0 !important;
             padding: 0 !important;
             box-shadow: none !important;
+            background: #ffffff !important;
+          }
+
+          .pp5-booklet-h2 {
+            border-bottom: 1.5pt solid #000000 !important;
+          }
+
+          .pp5-meta-grid,
+          .pp5-cover-subject-box,
+          .pp5-summary-box,
+          .stat-card {
+            background: #ffffff !important;
+            border: 1px solid #000000 !important;
+            border-radius: 0 !important;
+          }
+
+          .pp5-table,
+          .pp5-stat-table {
+            font-size: 13pt !important;
+          }
+
+          .pp5-table thead,
+          .pp5-stat-table thead {
+            display: table-header-group !important;
+          }
+
+          .pp5-table tr,
+          .pp5-stat-table tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+
+          .pp5-table th,
+          .pp5-table td,
+          .pp5-stat-table th,
+          .pp5-stat-table td {
+            border: 1px solid #000000 !important;
+            color: #000000 !important;
+            background: #ffffff !important;
+          }
+
+          .pp5-table th,
+          .pp5-stat-table th,
+          .sub-th,
+          .grade-4 {
+            background: #f2f2f2 !important;
+          }
+
+          .grade-0,
+          .eval-pass,
+          .eval-fail {
+            background: #ffffff !important;
+            color: #000000 !important;
+          }
+
+          .pp5-signatures,
+          .pp5-cover-approval,
+          .signature-col {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
           }
 
           .pp5-page-break {

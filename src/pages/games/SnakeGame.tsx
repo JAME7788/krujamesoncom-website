@@ -97,7 +97,10 @@ const SnakeGame: React.FC = () => {
     <div className="game-page">
       <div className="game-topbar">
         <Link to="/games" className="game-back"><ChevronLeft size={18} /> เกมทั้งหมด</Link>
-        <h2>🐍 งูกินผลไม้</h2>
+        <h2>
+          <img src="/images/games/blender/snake_head.png" alt="" className="blender-inline-icon" />
+          งูกินผลไม้ 3D
+        </h2>
       </div>
 
       <div className="game-stats">
@@ -128,15 +131,51 @@ const SnakeGame: React.FC = () => {
             const isFood = food?.x === x && food?.y === y;
             return (
               <div key={i} className={`snake-cell ${isHead ? 'head' : isBody ? 'body' : ''} ${isFood ? 'food' : ''}`}>
-                {isFood && '🍎'}
-                {isHead && (dir === 'U' ? '⬆️' : dir === 'D' ? '⬇️' : dir === 'L' ? '⬅️' : '➡️')}
+                {isFood && (
+                  <img
+                    src="/images/games/blender/snake_apple.png"
+                    alt="แอปเปิล"
+                    style={{ width: '92%', height: '92%', objectFit: 'contain' }}
+                  />
+                )}
+                {isHead && (
+                  <img
+                    src="/images/games/blender/snake_head.png"
+                    alt="หัวงู"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      transform:
+                        dir === 'U' ? 'rotate(0deg)'
+                        : dir === 'R' ? 'rotate(90deg)'
+                        : dir === 'D' ? 'rotate(180deg)'
+                        : 'rotate(-90deg)',
+                    }}
+                  />
+                )}
               </div>
             );
           })}
 
           {(!running || gameOver) && (
             <div className="game-overlay">
-              <h1 style={{ fontSize: '3rem' }}>🐍</h1>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                <img
+                  src={gameOver && score === bestScore && score > 0 ? '/images/games/blender/gold_star_3d.png' : '/images/games/blender/snake_head.png'}
+                  alt="งู 3D"
+                  className="blender-hero-sprite"
+                  style={{ width: 92, height: 92, margin: 0 }}
+                />
+                {!gameOver && (
+                  <img
+                    src="/images/games/blender/snake_apple.png"
+                    alt="แอปเปิล 3D"
+                    className="blender-hero-sprite"
+                    style={{ width: 76, height: 76, margin: 0, animationDelay: '0.4s' }}
+                  />
+                )}
+              </div>
               {gameOver ? (
                 <>
                   <h2>เกมจบ!</h2>
@@ -150,7 +189,7 @@ const SnakeGame: React.FC = () => {
                   <p>📱 ใช้ปุ่มลูกศรด้านล่าง<br/>💻 หรือกด WASD / ปุ่มลูกศรบนคีย์บอร์ด</p>
                 </>
               )}
-              <button className="btn-game-start" onClick={reset}>
+              <button type="button" className="btn-game-start" onClick={reset}>
                 <Play size={20} /> {gameOver ? 'เล่นใหม่' : 'เริ่มเลย'}
               </button>
             </div>

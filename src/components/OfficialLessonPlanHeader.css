@@ -41,6 +41,12 @@
 }
 
 @media print {
+  .official-plan-header,
+  .official-plan-header * {
+    color: #000000 !important;
+    font-family: "TH Sarabun New", "TH SarabunPSK", "Sarabun", sans-serif !important;
+  }
+
   .official-plan-header h1 {
     margin-bottom: 8pt;
     font-size: 18pt;
@@ -49,11 +55,12 @@
   .official-plan-header-grid {
     grid-template-columns: 1.35fr 0.65fr;
     gap: 1pt 18pt;
-    font-size: 14pt;
+    font-size: 16pt;
   }
 
   .official-plan-header-rule {
     height: 1.5pt;
     margin-top: 6pt;
+    background: #000000 !important;
   }
 }

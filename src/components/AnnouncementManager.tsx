@@ -218,13 +218,13 @@ const AnnouncementManager: React.FC = () => {
               width: '100%',
               padding: '0.75rem',
               borderRadius: 10,
-              background: '#f0f9ff',
-              border: '1px solid #bae6fd',
+              background: 'var(--banner-info-bg, #eff6ff)',
+              border: '1px solid var(--banner-info-border, #93c5fd)',
               display: 'grid',
               gap: 10,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.88rem', color: '#0369a1' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.88rem', color: 'var(--banner-info-ink, #1d4ed8)' }}>
               <Link2 size={16} /> แนบลิงก์ปุ่มกดเปิดทันที (ใส่เว็บภายนอก Google Form / Drive / YouTube หรือเลือกหน้าในเว็บ)
             </div>
             <div className="filter-row" style={{ width: '100%', margin: 0 }}>

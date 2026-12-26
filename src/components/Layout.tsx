@@ -34,6 +34,9 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [isCookieOpen, setIsCookieOpen] = useState(false);
   const isImmersive = location.pathname.startsWith('/world')
     || location.pathname === '/games/tycoon';
+  const isLessonUnitPage = /^\/curriculum\/[^/]+\/unit\/\d+/.test(location.pathname);
+  const isYoungPrimaryUnitPage = /^\/curriculum\/p[1-5]\/unit\/\d+/.test(location.pathname);
+  const hideFloatingWidgets = isImmersive || isYoungPrimaryUnitPage || isLessonUnitPage;
   const scoreEligible = isScoreEligibleUser(user);
   const externalVisitor = isExternalVisitor(user);
   const adminUser = isAdminPortalUser(user);
@@ -93,20 +96,25 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   }
 
 
-  // Lock body scroll เมื่อเปิดเมนู
+  // Lock body scroll + Escape ปิดเมนูและโมดอล
   useEffect(() => {
-    if (!isMenuOpen) return;
+    const anyModal = isMenuOpen || isContactOpen || isPrivacyOpen || isCookieOpen;
+    if (!anyModal) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsMenuOpen(false);
+      if (event.key !== 'Escape') return;
+      if (isContactOpen) setIsContactOpen(false);
+      else if (isPrivacyOpen) setIsPrivacyOpen(false);
+      else if (isCookieOpen) setIsCookieOpen(false);
+      else if (isMenuOpen) setIsMenuOpen(false);
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', closeOnEscape);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isContactOpen, isPrivacyOpen, isCookieOpen]);
 
   // เมนูหลัก 5 รายการกระชับ ไม่มีวันชนกันที่ความละเอียดจอโน้ตบุ๊กโรงเรียน (1280px–1366px)
   const navLinks: { name: string; path: string; icon: React.ReactNode; badge?: number; badgeOverdue?: boolean }[] = [
@@ -160,11 +168,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                 to={link.path}
                 className={`nav-item ${isPortalNavActive(location.pathname, link.path) ? 'active' : ''}`}
                 aria-current={isPortalNavActive(location.pathname, link.path) ? 'page' : undefined}
+                title={link.name}
+                aria-label={link.name}
               >
                 {link.icon}
-                <span>{link.name}</span>
+                <span className="nav-label">{link.name}</span>
                 {typeof link.badge === 'number' && link.badge > 0 && (
                   <span
+                    className="nav-badge"
                     title={link.badgeOverdue ? `มีงานค้างส่ง/เลยกำหนด ${link.badge} ชิ้น` : `มีงานรอส่ง ${link.badge} ชิ้น`}
                     style={{
                       display: 'inline-flex',
@@ -198,9 +209,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               </Suspense>
             )}
             <button 
+              type="button"
               className="icon-btn" 
               onClick={() => setIsContactOpen(true)} 
               title="ติดต่อสอบถาม"
+              aria-label="ติดต่อสอบถามครูเจมส์"
             >
               <Mail size={18} />
             </button>
@@ -222,7 +235,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                     เปลี่ยน
                   </Link>
                 )}
-                <button className="user-chip-logout" onClick={logout} title="ออกจากระบบ">
+                <button type="button" className="user-chip-logout" onClick={logout} title="ออกจากระบบ" aria-label="ออกจากระบบ">
                   <LogOut size={14} />
                 </button>
               </div>
@@ -302,7 +315,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                   )}
                 </Link>
               ))}
-              <div style={{ margin: '10px 12px 4px', borderTop: '1px solid #e5e7eb', paddingTop: 10, fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>
+              <div className="mobile-nav-divider">
                 พื้นที่เพิ่มเติม
               </div>
               {mobileExtraLinks
@@ -344,8 +357,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
       <main id="portal-main" tabIndex={-1}>{children}</main>
 
-      {/* Floating AI Tutor & แชทรวมกับครู / ส่งลิงก์ให้ทุกคน (เฉพาะ login แล้ว — lazy-load ไม่ถ่วงหน้าแรก) */}
-      {user && !isImmersive && (
+      {/* Floating AI Tutor & แชทรวมกับครู / ส่งลิงก์ให้ทุกคน (ซ่อนในหน้าสไลด์บทเรียนเพื่อไม่ให้ทับปุ่มเปลี่ยนสไลด์) */}
+      {user && !hideFloatingWidgets && (
         <Suspense fallback={null}>
           <ClassroomChatWidget />
           <AITutor />
@@ -433,7 +446,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
       {isContactOpen && (
         <div className="contact-overlay" onClick={() => setIsContactOpen(false)}>
-          <div className="contact-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="contact-modal" role="dialog" aria-modal="true" aria-label="ช่องทางการติดต่อสอบถาม" onClick={(e) => e.stopPropagation()}>
             <div className="contact-header">
               <h2>📞 ช่องทางการติดต่อสอบถาม</h2>
               <button className="contact-close-btn" onClick={() => setIsContactOpen(false)} aria-label="ปิด">
@@ -495,7 +508,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       {/* Privacy Policy Modal */}
       {isPrivacyOpen && (
         <div className="contact-overlay" onClick={() => setIsPrivacyOpen(false)}>
-          <div className="contact-modal policy-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="contact-modal policy-modal" role="dialog" aria-modal="true" aria-label="นโยบายความเป็นส่วนตัว" onClick={(e) => e.stopPropagation()}>
             <div className="contact-header">
               <h2 className="policy-title">🛡️ นโยบายความเป็นส่วนตัว (Privacy Policy)</h2>
               <button className="contact-close-btn" onClick={() => setIsPrivacyOpen(false)} aria-label="ปิด">
@@ -530,7 +543,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       {/* Cookie Policy Modal */}
       {isCookieOpen && (
         <div className="contact-overlay" onClick={() => setIsCookieOpen(false)}>
-          <div className="contact-modal policy-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="contact-modal policy-modal" role="dialog" aria-modal="true" aria-label="นโยบายคุกกี้" onClick={(e) => e.stopPropagation()}>
             <div className="contact-header">
               <h2 className="policy-title">🍪 นโยบายคุกกี้ (Cookie Policy)</h2>
               <button className="contact-close-btn" onClick={() => setIsCookieOpen(false)} aria-label="ปิด">

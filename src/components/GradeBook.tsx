@@ -24,6 +24,15 @@ import { loadAssignments } from '../services/homeworkService';
 import { OfficialGradeExportModal } from './OfficialGradeExportModal';
 import { StudentGradeSlipPrintLayout } from './StudentGradeSlipPrintLayout';
 import { getClassroomExportSummary } from '../services/gradeExportService';
+import {
+  ACADEMIC_HEAD_NAME,
+  ACADEMIC_HEAD_TITLE,
+  OFFICIAL_DATE_DOTS,
+  SCHOOL_AFFILIATION,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
 import { calculatePresetScore, type ScorePresetRatio } from '../utils/scorePresets';
 import { getActiveGradingPeriod, setActiveGradingPeriod, gradingPeriodKey, type GradingPeriod } from '../services/gradingPeriodService';
 import {
@@ -843,10 +852,11 @@ const GradeBook: React.FC = () => {
   );
 
   return (
-    <div className={`gradebook ${printableMode ? 'print-mode' : ''}`}>
+    <div className={`gradebook ${printableMode ? 'print-mode official-landscape-section' : ''}`}>
       {/* Printable header */}
       <div className="gb-print-header">
-        <h1>โรงเรียนบ้านคลองมดแดง</h1>
+        <h1>{SCHOOL_NAME}</h1>
+        <p>{SCHOOL_AFFILIATION}</p>
         <p>รายงานผลคะแนนเก็บวิชาเทคโนโลยี (K/P/A) • {getGradingPeriodLabel(classroom)}</p>
         <p style={{ fontWeight: 'bold', marginTop: '0.25rem' }}>
           ชั้น {classroom} • วิชา{subjectsAvailable.find((s) => s.id === subject)?.title || ''} ({subjectsAvailable.find((s) => s.id === subject)?.code || ''})
@@ -854,7 +864,7 @@ const GradeBook: React.FC = () => {
         <p style={{ marginTop: '0.25rem' }}>ครูประจำวิชา: {COURSE_TEACHER_NAME}</p>
       </div>
       {/* Toolbar */}
-      <div role="status" aria-live="polite" style={{ padding: '10px 14px', marginBottom: 12, background: saveStatus.state === 'error' ? '#fff1f2' : '#f1f5f9', borderRadius: 8 }}>
+      <div className="no-print" role="status" aria-live="polite" style={{ padding: '10px 14px', marginBottom: 12, background: saveStatus.state === 'error' ? '#fff1f2' : '#f1f5f9', borderRadius: 8 }}>
         {saveStatus.state === 'idle' && 'ยังไม่มีรายการแก้คะแนนส่งขึ้นคลาวด์ในรอบนี้'}
         {saveStatus.state === 'saving' && `กำลังบันทึกขึ้นคลาวด์ (${saveStatus.pending} รายการ)`}
         {saveStatus.state === 'saved' && saveStatus.pending === 0 && 'บันทึกการแก้คะแนนขึ้นคลาวด์แล้ว'}
@@ -1858,17 +1868,25 @@ const GradeBook: React.FC = () => {
         </ul>
       </div>
 
-      {/* Printable signatures */}
-      <div className="gb-print-signatures">
+      {/* Printable signatures — มาตรฐานราชการ บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ" */}
+      <div className="gb-print-signatures official-sig-block">
         <div className="gb-sig-block">
-          <div className="gb-sig-line"></div>
-          <p>{COURSE_TEACHER_NAME}</p>
-          <small>ครูประจำวิชา</small>
+          <div className="gb-sig-dots">ลงชื่อ..................................................</div>
+          <p className="gb-sig-name">({COURSE_TEACHER_NAME})</p>
+          <small className="gb-sig-role">ครูผู้สอน</small>
+          <div className="gb-sig-date">{OFFICIAL_DATE_DOTS}</div>
         </div>
         <div className="gb-sig-block">
-          <div className="gb-sig-line"></div>
-          <p>ลงชื่อ.........................................................</p>
-          <small>ผู้บริหารโรงเรียน / หัวหน้าฝ่ายวิชาการ</small>
+          <div className="gb-sig-dots">ลงชื่อ..................................................</div>
+          <p className="gb-sig-name">({ACADEMIC_HEAD_NAME})</p>
+          <small className="gb-sig-role">{ACADEMIC_HEAD_TITLE}</small>
+          <div className="gb-sig-date">{OFFICIAL_DATE_DOTS}</div>
+        </div>
+        <div className="gb-sig-block">
+          <div className="gb-sig-dots">ลงชื่อ..................................................</div>
+          <p className="gb-sig-name">({SCHOOL_DIRECTOR_NAME})</p>
+          <small className="gb-sig-role">{SCHOOL_DIRECTOR_TITLE}</small>
+          <div className="gb-sig-date">{OFFICIAL_DATE_DOTS}</div>
         </div>
       </div>
 

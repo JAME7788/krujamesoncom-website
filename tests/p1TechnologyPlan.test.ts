@@ -66,8 +66,8 @@ describe('P.1 hourly technology lesson plans', () => {
     expect(html).toContain('13. แบบสังเกตพฤติกรรมของนักเรียน');
     expect(html).toContain('14. แบบประเมินใบงานและชิ้นงาน');
     expect(html).toContain('15. บันทึกหลังสอน');
-    expect(html).toContain('font-family:"TH SarabunPSK"');
-    expect(html).toContain('margin: 2.54cm');
+    expect(html).toContain('TH Sarabun New');
+    expect(html).toContain('margin: 2cm 2cm 2cm 3cm');
   });
 
   it('exports saved post-teaching records inside the same Word document', () => {

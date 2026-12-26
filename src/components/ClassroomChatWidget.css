@@ -1,14 +1,14 @@
-/* Floating trigger: อยู่เหนือปุ่ม AI Tutor (bottom: 24px) ไม่ชนกันทุกขนาดจอ */
+/* Floating trigger: วางเหนือปุ่ม AI Tutor (bottom: 20px) โทน Warm Classroom Studio */
 .ccw-trigger {
   position: fixed;
-  bottom: 92px;
-  right: 24px;
-  height: 48px;
+  bottom: 86px;
+  right: 20px;
+  height: 46px;
   padding: 0 14px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #0f766e, #0284c7);
-  color: #ffffff;
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #fde68a;
+  border: 2px solid #f59e0b;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -17,13 +17,13 @@
   font-size: 0.86rem;
   font-weight: 800;
   z-index: 998;
-  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.36);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .ccw-trigger:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px rgba(2, 132, 199, 0.48);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.38);
 }
 
 .ccw-unread-dot {
@@ -50,18 +50,18 @@
   gap: 11px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #0f172a, #134e4a);
+  background: linear-gradient(135deg, #0f172a, #1e293b);
   color: #f8fafc;
-  border: 2px solid #2dd4bf;
+  border: 2px solid #f59e0b;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.36);
 }
 
 .ccw-broadcast-icon {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: rgba(45, 212, 191, 0.2);
-  color: #5eead4;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -76,7 +76,7 @@
   display: flex;
   gap: 6px;
   font-size: 0.74rem;
-  color: #99f6e4;
+  color: #fde68a;
   font-weight: 700;
   margin-bottom: 2px;
 }
@@ -143,7 +143,16 @@
   border: 0;
   color: #cbd5e1;
   cursor: pointer;
-  padding: 2px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ccw-broadcast-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 /* Chat Overlay & Drawer */
@@ -177,8 +186,9 @@
   align-items: center;
   gap: 10px;
   padding: 12px 15px;
-  background: linear-gradient(135deg, #0f766e, #0369a1);
+  background: linear-gradient(135deg, #1e293b, #0f172a);
   color: #ffffff;
+  border-bottom: 2px solid #f59e0b;
   flex-shrink: 0;
 }
 
@@ -196,7 +206,7 @@
 .ccw-head-title small {
   display: block;
   font-size: 0.76rem;
-  opacity: 0.9;
+  color: #fde68a;
 }
 
 .ccw-head-actions {
@@ -205,11 +215,11 @@
 }
 
 .ccw-head-actions button {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 8px;
   border: 0;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   cursor: pointer;
   display: grid;
@@ -263,9 +273,9 @@
 
 .ccw-room-pills button.active,
 .ccw-mode-switch button.active {
-  background: #0f766e;
-  border-color: #0f766e;
-  color: #ffffff;
+  background: #f59e0b;
+  border-color: #d97706;
+  color: #0f172a;
 }
 
 .ccw-pinned-bar {
@@ -371,7 +381,7 @@
 
 .ccw-mod-btns {
   display: inline-flex;
-  gap: 4px;
+  gap: 6px;
 }
 
 .ccw-mod-btns button {
@@ -379,10 +389,15 @@
   border: 0;
   color: #64748b;
   cursor: pointer;
-  padding: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
 }
 
 .ccw-mod-btns button:hover {
+  background: rgba(220, 38, 38, 0.1);
   color: #dc2626;
 }
 
@@ -399,9 +414,9 @@
 }
 
 .ccw-msg.is-mine .ccw-bubble {
-  background: #0284c7;
-  border-color: #0284c7;
-  color: #ffffff;
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
 }
 
 .ccw-msg.is-teacher .ccw-bubble {
@@ -421,9 +436,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 11px;
+  padding: 7px 12px;
   border-radius: 10px;
-  background: #0f766e;
+  background: #d97706;
   color: #ffffff;
   font-size: 0.82rem;
   font-weight: 800;
@@ -481,8 +496,8 @@
 
 .ccw-attach-btn,
 .ccw-send-btn {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: 0;
   cursor: pointer;
@@ -497,13 +512,13 @@
 }
 
 .ccw-attach-btn.active {
-  background: #0284c7;
-  color: #ffffff;
+  background: #f59e0b;
+  color: #0f172a;
 }
 
 .ccw-send-btn {
-  background: #0f766e;
-  color: #ffffff;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #111827;
 }
 
 .ccw-send-btn:disabled {
@@ -549,9 +564,9 @@
   gap: 8px;
   padding: 9px 11px;
   border-radius: 10px;
-  background: #ecfeff;
-  border: 1px solid #67e8f9;
-  color: #155e75;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
   font-size: 0.82rem;
   line-height: 1.45;
 }
@@ -593,8 +608,8 @@
   padding: 11px 14px;
   border-radius: 11px;
   border: 0;
-  background: linear-gradient(135deg, #0f766e, #0284c7);
-  color: #ffffff;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #111827;
   font-family: inherit;
   font-size: 0.92rem;
   font-weight: 800;
@@ -659,14 +674,69 @@
 }
 
 [data-theme='dark'] .ccw-attach-box {
-  background: #0c2336;
-  border-color: #0369a1;
+  background: #172554;
+  border-color: #3b82f6;
+}
+
+[data-theme='dark'] .ccw-room-pills button.active,
+[data-theme='dark'] .ccw-mode-switch button.active {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #0f172a;
+}
+
+[data-theme='dark'] .ccw-pinned-bar {
+  background: rgba(245, 158, 11, 0.16);
+  border-bottom-color: rgba(251, 191, 36, 0.35);
+  color: #fef3c7;
+}
+
+[data-theme='dark'] .ccw-pinned-link,
+[data-theme='dark'] .ccw-unpin-btn {
+  color: #fcd34d;
+}
+
+[data-theme='dark'] .ccw-empty strong {
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .ccw-empty p,
+[data-theme='dark'] .ccw-msg-meta {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .ccw-msg.is-mine .ccw-bubble {
+  background: #334155;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .ccw-mod-btns button {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .ccw-attach-btn {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .ccw-locked-notice,
+[data-theme='dark'] .ccw-error {
+  background: rgba(220, 38, 38, 0.2);
+  color: #fecaca;
+}
+
+[data-theme='dark'] .ccw-bf-banner {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
 }
 
 @media (max-width: 600px) {
+  /* วางเหนือ .ai-tutor-trigger (bottom: 16px, height: 48px) ช่องไฟ 10px ไม่ทับกัน */
   .ccw-trigger {
     right: 16px;
-    bottom: 86px;
+    bottom: 74px;
     padding: 0 12px;
     height: 44px;
     font-size: 0.8rem;

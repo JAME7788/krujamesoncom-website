@@ -542,21 +542,21 @@
   .pattern-cell { width: 50px; height: 50px; font-size: 1.4rem; }
 }
 
-/* ================= Pixel Learning World Theme ================= */
+/* ================= Blender 3D Cyber-Arcade Theme (Modern Poki-Style) ================= */
 .game-page {
-  --pixel-ink: #10261f;
-  --pixel-deep: #061d17;
-  --pixel-green: #174936;
-  --pixel-green-2: #246b48;
-  --pixel-gold: #f5c84b;
-  --pixel-gold-deep: #855412;
-  --pixel-paper: #fff9df;
-  --pixel-cyan: #39d8d0;
+  --arcade-ink: #0f172a;
+  --arcade-bg-deep: #091124;
+  --arcade-surface: rgba(15, 23, 42, 0.84);
+  --arcade-border: rgba(148, 163, 184, 0.26);
+  --arcade-cyan: #38bdf8;
+  --arcade-indigo: #6366f1;
+  --arcade-emerald: #10b981;
+  --arcade-gold: #fde047;
   position: relative;
   isolation: isolate;
   width: min(100%, 1440px);
   max-width: 1440px;
-  color: var(--pixel-ink);
+  color: #f8fafc;
 }
 
 .game-page::before,
@@ -569,13 +569,19 @@
 
 .game-page::before {
   z-index: -2;
-  background: #071d18 url('/media/games/pixel-world/pixel-learning-world.webp') center top / cover no-repeat;
-  image-rendering: pixelated;
+  background:
+    radial-gradient(circle at 16% 12%, rgba(56, 189, 248, 0.2), transparent 42%),
+    radial-gradient(circle at 84% 10%, rgba(168, 85, 247, 0.2), transparent 44%),
+    radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.14), transparent 50%),
+    linear-gradient(180deg, #070d1d 0%, #0d1630 55%, #091122 100%);
 }
 
 .game-page::after {
   z-index: -1;
-  background: rgba(2, 15, 12, 0.52);
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
 .game-page > * {
@@ -583,191 +589,445 @@
   z-index: 1;
 }
 
+/* Blender 3D Hero Sprite (shared across overlays & victory cards) */
+.blender-hero-sprite {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 6px;
+  filter:
+    drop-shadow(0 14px 24px rgba(2, 6, 23, 0.55))
+    drop-shadow(0 0 22px rgba(56, 189, 248, 0.32));
+  animation: blenderHeroFloat 3.2s ease-in-out infinite;
+  user-select: none;
+  pointer-events: none;
+}
+
+.blender-inline-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 6px rgba(2, 6, 23, 0.35));
+}
+
+@keyframes blenderHeroFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.03); }
+}
+
 .game-topbar {
-  min-height: 70px;
-  padding: 0.8rem 1rem;
-  border: 4px solid #f5ce62;
-  border-radius: 6px;
-  background: rgba(7, 29, 24, 0.94);
-  box-shadow: 0 0 0 4px #40270f, 0 7px 0 #07120f;
+  min-height: 58px;
+  padding: 0.65rem 1rem;
+  border: 1.5px solid rgba(99, 102, 241, 0.35);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(2, 6, 23, 0.35);
 }
 
 .game-topbar h1,
 .game-topbar h2,
 .game-topbar h3,
 .game-topbar p {
-  color: #fff7cb;
-  text-shadow: 0 2px 0 #65400e;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #f8fafc;
+  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.5);
 }
 
 .game-back,
 .compact-game-page .btn-ghost {
-  min-height: 42px;
-  border: 3px solid #17392e;
-  border-radius: 4px;
-  background: #fff8d7;
-  box-shadow: 0 4px 0 #99601b;
-  color: #17392e;
-  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  border: 1.5px solid rgba(148, 163, 184, 0.38);
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.92);
+  box-shadow: 0 3px 10px rgba(2, 6, 23, 0.25);
+  color: #f1f5f9;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s;
 }
 
 .game-back:hover,
 .compact-game-page .btn-ghost:hover {
-  border-color: #14372d;
-  color: #0d5b43;
+  border-color: #38bdf8;
+  background: rgba(51, 65, 85, 0.96);
+  color: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 #99601b;
+  box-shadow: 0 5px 14px rgba(56, 189, 248, 0.22);
 }
 
 .game-back:active,
 .compact-game-page .btn-ghost:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #99601b;
+  transform: translateY(1px);
 }
 
 .game-stats {
-  gap: 10px;
-  padding: 0.9rem;
-  border: 3px solid #5e8a65;
-  border-radius: 5px;
-  background: rgba(9, 40, 31, 0.94);
-  box-shadow: 0 5px 0 #061914;
+  gap: 8px;
+  padding: 0.65rem 0.9rem;
+  border: 1.5px solid rgba(56, 189, 248, 0.26);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.3);
 }
 
 .gstat {
   min-height: 38px;
-  border: 2px solid #c7932e;
-  border-radius: 4px;
-  background: #fff9df;
-  box-shadow: 0 3px 0 #6d4717;
-  color: #1d3528;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-weight: 700;
 }
 
 .gstat strong {
-  color: #0b7556;
+  color: #38bdf8;
+  font-weight: 900;
+}
+
+.gstat select {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 8px;
+  padding: 2px 8px;
+  font-family: inherit;
+  font-weight: 700;
 }
 
 .btn-game-start,
 .compact-game-page .btn-primary {
-  min-height: 46px;
-  border: 3px solid #49310d;
-  border-radius: 5px;
-  background: #f6c744;
-  box-shadow: 0 5px 0 #8f5511;
-  color: #14261e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0.7rem 1.7rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #22c55e 0%, #10b981 55%, #06b6d4 100%);
+  box-shadow: 0 5px 0 #047857, 0 12px 26px rgba(16, 185, 129, 0.38);
+  color: #ffffff;
   font-weight: 900;
-  text-shadow: none;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.35);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s, box-shadow 0.14s, filter 0.14s;
 }
 
 .btn-game-start:hover,
 .compact-game-page .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 7px 0 #8f5511;
+  filter: brightness(1.06);
+  box-shadow: 0 7px 0 #047857, 0 16px 32px rgba(16, 185, 129, 0.48);
 }
 
 .btn-game-start:active,
 .compact-game-page .btn-primary:active {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 #8f5511;
+  box-shadow: 0 2px 0 #047857;
 }
 
-.game-page .btn-secondary,
+.game-page .btn-secondary {
+  min-height: 42px;
+  padding: 0.55rem 1.2rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  box-shadow: 0 3px 0 #cbd5e1;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.game-page .btn-secondary:hover {
+  border-color: #6366f1;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
 .mode-btn {
   min-height: 42px;
-  border: 3px solid #234d3b;
-  border-radius: 4px;
-  background: #f8f1cf;
-  box-shadow: 0 4px 0 #173328;
-  color: #173b2d;
+  padding: 0.55rem 1.05rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 0 #cbd5e1;
+  color: #1e293b;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s, border-color 0.14s, background 0.14s;
+}
+
+.mode-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #6366f1;
 }
 
 .mode-btn.active {
-  border-color: #66420d;
-  background: #f8d861;
-  color: #153326;
+  border-color: #4f46e5;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
 }
 
 .puzzle-card,
 .binary-card,
 .compact-game-page .card {
-  border: 4px solid #193d30;
-  border-radius: 6px;
-  background: var(--pixel-paper);
-  box-shadow:
-    0 0 0 3px #c78d2b,
-    0 8px 0 #071b15,
-    0 16px 28px rgba(0, 0, 0, 0.3);
+  border: 1.5px solid rgba(148, 163, 184, 0.26);
+  border-radius: 20px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 20px 48px rgba(2, 6, 23, 0.42);
+}
+
+.puzzle-card h2,
+.puzzle-card h3,
+.binary-card h2,
+.binary-card h3,
+.compact-game-page .card h2,
+.compact-game-page .card h3 {
+  color: #0f172a;
+}
+
+.puzzle-card p,
+.binary-card p,
+.compact-game-page .card p {
+  color: #334155;
 }
 
 .compact-game-page > h1 {
   clear: both;
-  margin: 0 0 0.3rem;
-  padding: 1rem;
-  border: 4px solid #f5ce62;
-  border-radius: 5px;
-  background: rgba(7, 29, 24, 0.94);
-  box-shadow: 0 6px 0 #07120f;
-  color: #fff7cb;
-  text-shadow: 0 3px 0 #65400e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0.5rem 0 0.4rem;
+  padding: 0.9rem 1.15rem;
+  border: 1.5px solid rgba(99, 102, 241, 0.4);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.88);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.38);
+  color: #f8fafc;
+  text-shadow: 0 2px 10px rgba(56, 189, 248, 0.25);
 }
 
 .compact-game-page > p,
 .compact-game-page > div:not(.card) {
-  color: #fffbdc !important;
-  text-shadow: 0 2px 0 #07120f;
+  color: #e2e8f0 !important;
+  text-shadow: 0 1px 4px rgba(2, 6, 23, 0.45);
 }
 
 .compact-game-page .card p {
-  color: #3f5147 !important;
+  color: #334155 !important;
   text-shadow: none;
 }
 
 .compact-game-page .card button {
-  border-radius: 4px !important;
-  box-shadow: 0 4px 0 rgba(41, 62, 48, 0.8);
+  border-radius: 12px;
 }
 
+/* High-Contrast Frosted Dark Cyber-Arcade Overlay (fixes white-on-cream contrast bug permanently) */
 .game-overlay {
-  border: 4px solid #f5ce62;
-  background: rgba(255, 249, 223, 0.96);
-  box-shadow: inset 0 0 0 4px #1b4535;
+  border: 1.5px solid rgba(56, 189, 248, 0.38);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(37, 99, 235, 0.34) 0%, rgba(9, 15, 32, 0.92) 64%),
+    rgba(7, 13, 28, 0.92);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+.game-overlay h1,
+.game-overlay h2,
+.game-overlay h3 {
+  color: #ffffff;
+  margin: 2px 0;
+  text-shadow: 0 2px 12px rgba(2, 6, 23, 0.6);
+}
+
+.game-overlay p,
+.game-overlay li {
+  color: #e2e8f0;
+}
+
+.game-overlay strong {
+  color: #fde047;
+}
+
+.game-overlay .mode-btn {
+  border: 1.5px solid rgba(148, 163, 184, 0.42);
+  background: rgba(30, 41, 59, 0.88);
+  box-shadow: 0 3px 0 rgba(2, 6, 23, 0.55);
+  color: #f1f5f9;
+}
+
+.game-overlay .mode-btn:hover:not(:disabled) {
+  border-color: #38bdf8;
+  background: rgba(51, 65, 85, 0.95);
+}
+
+.game-overlay .mode-btn.active {
+  border-color: #7dd3fc;
+  background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 18px rgba(56, 189, 248, 0.42);
 }
 
 .game-tips {
-  border: 3px solid #a86b17;
-  border-left-width: 9px;
-  border-radius: 5px;
-  background: #fff2b9;
-  box-shadow: 0 4px 0 #533711;
-  color: #4c350b;
+  border: 1.5px solid rgba(56, 189, 248, 0.3);
+  border-left: 5px solid #38bdf8;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.84);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.28);
+  color: #e2e8f0;
 }
 
-.mouse-arena,
+.game-tips strong {
+  color: #fde047;
+}
+
 .kb-arena,
 .bug-arena {
-  border: 5px solid #f3c955;
-  border-radius: 6px;
-  background-color: #123c2e;
+  border: 2px solid rgba(56, 189, 248, 0.4);
+  border-radius: 20px;
+  background-color: #070f22;
   background-image:
-    linear-gradient(rgba(5, 28, 21, 0.28), rgba(5, 28, 21, 0.28)),
-    url('/media/games/pixel-world/pixel-learning-world.webp');
-  background-position: center;
-  background-size: cover;
-  box-shadow: 0 0 0 4px #39250f, 0 9px 0 #061914;
-  image-rendering: pixelated;
+    radial-gradient(ellipse at 50% 28%, rgba(56, 189, 248, 0.16) 0%, transparent 56%),
+    radial-gradient(ellipse at 50% 92%, rgba(168, 85, 247, 0.16) 0%, transparent 52%),
+    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.06) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.06) 0 1px, transparent 1px 44px),
+    linear-gradient(180deg, #0a142d 0%, #0d1b3a 60%, #071024 100%);
+  box-shadow:
+    0 18px 42px rgba(2, 6, 23, 0.55),
+    inset 0 0 60px rgba(2, 6, 23, 0.55);
 }
 
-.mouse-target,
+/* 3D Glowing Mechanical Keycap Meteors for KeyboardPractice */
 .falling-letter {
-  border: 3px solid #57380f;
-  border-radius: 4px;
-  background: #f6cf54;
-  box-shadow: 0 5px 0 #7d4e12, 0 0 0 3px #fff3b6;
+  width: 72px;
+  height: 72px;
+  border: 2px solid rgba(186, 230, 253, 0.85);
+  border-radius: 16px;
+  background: linear-gradient(160deg, #38bdf8 0%, #3b82f6 52%, #6366f1 100%);
+  color: #ffffff;
+  font-size: 2.35rem;
+  font-weight: 900;
+  text-shadow: 0 2px 6px rgba(15, 23, 42, 0.55);
+  box-shadow:
+    0 6px 0 #1e3a8a,
+    0 12px 24px rgba(56, 189, 248, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.08s;
+}
+
+.falling-letter.danger {
+  border-color: #fecaca;
+  background: linear-gradient(160deg, #f97316 0%, #ef4444 65%, #be123c 100%);
+  box-shadow:
+    0 6px 0 #7f1d1d,
+    0 0 24px rgba(239, 68, 68, 0.65),
+    inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  animation: dangerPulse 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes dangerPulse {
+  from { transform: translate(-50%, 0) scale(1); }
+  to { transform: translate(-50%, 0) scale(1.08); }
 }
 
 .kb-floor {
-  border-top: 4px solid #f3c955;
-  background: rgba(6, 26, 20, 0.9);
+  border-top: 2px solid #f43f5e;
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.28) 0%, rgba(15, 23, 42, 0.92) 100%);
+  color: #fecdd3;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 -4px 20px rgba(244, 63, 94, 0.45);
+}
+
+.kb-burst {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 8;
+  animation: kbBurstPop 0.55s ease-out forwards;
+}
+
+.kb-burst img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px rgba(253, 224, 71, 0.8));
+}
+
+.kb-burst span {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 2px 6px rgba(2, 6, 23, 0.85);
+}
+
+@keyframes kbBurstPop {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.75); }
+  100% { opacity: 0; transform: translate(-50%, -115%) scale(1.2); }
+}
+
+.kb-touch-pad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.kb-touch-key {
+  min-width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #f8fafc;
+  font-weight: 900;
+  font-size: 1rem;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #020617;
+  transition: transform 0.1s, border-color 0.12s, background 0.12s;
+}
+
+.kb-touch-key:hover {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+}
+
+.kb-touch-key:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #020617;
+}
+
+.kb-touch-key.target-hint {
+  border-color: #fde047;
+  background: linear-gradient(135deg, #0284c7, #4f46e5);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55), 0 3px 0 #1e1b4b;
 }
 
 .sortable-item,
@@ -775,86 +1035,99 @@
 .pattern-opt,
 .bit-btn,
 .level-pill {
-  border-radius: 4px;
-  box-shadow: 0 3px 0 #7c5b25;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14);
+}
+
+.sortable-item {
+  color: #0f172a;
 }
 
 .si-num {
-  border: 2px solid #fff1ad;
-  border-radius: 4px;
-  box-shadow: 2px 2px 0 #172c23;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
 }
 
 .puzzle-result {
-  border-width: 3px;
-  border-radius: 4px;
-  box-shadow: 0 3px 0 rgba(19, 49, 37, 0.45);
+  border-width: 2px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
 }
 
 .bits-row {
   padding: 1rem;
-  border: 3px dashed #b98424;
-  background: #f4e7b9;
+  border: 2px dashed #93c5fd;
+  border-radius: 16px;
+  background: #f0f9ff;
+}
+
+.bit-btn {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .bit-btn.on {
-  border-color: #65400e;
-  background: #f4c33e;
-  box-shadow: 0 5px 0 #815015;
+  border-color: #0284c7;
+  background: linear-gradient(135deg, #0ea5e9, #4f46e5);
+  box-shadow: 0 5px 0 #1e3a8a, 0 8px 18px rgba(56, 189, 248, 0.35);
+  color: #ffffff;
 }
 
 .bin-string {
-  border: 3px solid #2dd4bf;
-  border-radius: 3px;
-  background: #092820;
-  color: #ffdc59;
+  border: 2px solid #38bdf8;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #fde047;
 }
 
 .mem-card-front,
 .mem-card-back {
-  border: 3px solid #f0c852;
-  border-radius: 4px;
-  box-shadow: 0 5px 0 #17382c;
+  border: 2.5px solid rgba(56, 189, 248, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 6px 0 rgba(15, 23, 42, 0.45), 0 10px 22px rgba(2, 6, 23, 0.35);
 }
 
 .mem-card-front {
-  background: #164b38;
-  color: #ffda5f;
-  text-shadow: 2px 2px 0 #071b15;
+  background: linear-gradient(145deg, #1e3a8a 0%, #4f46e5 55%, #0284c7 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(2, 6, 23, 0.45);
 }
 
 .mem-card-back {
-  background: #fff7d4;
-  border-color: #2b6f52;
+  background: #ffffff;
+  border-color: #6366f1;
+  color: #0f172a;
 }
 
 .pattern-cell {
-  border-color: #2a6b50;
-  background: #e6f2c9;
-  color: #16402f;
+  border-color: #a5b4fc;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  color: #312e81;
 }
 
 .pattern-cell.unknown {
-  border-color: #b77417;
-  background: #ffe182;
-  color: #6e430c;
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #92400e;
 }
 
 .game-page input,
 .game-page select,
 .game-page textarea {
-  border: 3px solid #315846;
-  border-radius: 4px;
-  background: #fffdf0;
-  box-shadow: inset 0 2px 0 rgba(45, 70, 55, 0.12);
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
 }
 
 .game-page button:focus-visible,
 .game-page a:focus-visible,
 .game-page input:focus-visible,
 .game-page select:focus-visible {
-  outline: 4px solid var(--pixel-cyan);
-  outline-offset: 4px;
+  outline: 3px solid var(--arcade-cyan);
+  outline-offset: 3px;
 }
 
 .game-page button:disabled {
@@ -868,8 +1141,7 @@
   }
 
   .game-topbar {
-    padding: 0.65rem;
-    border-width: 3px;
+    padding: 0.55rem 0.75rem;
   }
 
   .game-topbar h2 {
@@ -877,7 +1149,7 @@
   }
 
   .game-stats {
-    padding: 0.65rem;
+    padding: 0.55rem;
   }
 
   .gstat {
@@ -885,10 +1157,9 @@
     justify-content: center;
   }
 
-  .mouse-arena,
   .kb-arena,
   .bug-arena {
-    height: min(62vh, 500px);
+    height: min(58vh, 460px);
   }
 }
 
@@ -897,112 +1168,89 @@
   .games-hub * {
     scroll-behavior: auto !important;
   }
+
+  .blender-hero-sprite {
+    animation: none;
+  }
 }
 
 
-/* ================= Fit-to-screen + readability (all pixel-world games) ================= */
+/* ================= Fit-to-screen + readability (all games) ================= */
 /* ภายในกรอบเกม (GameFitFrame) แถบเมนูถูกเว้นไว้แล้ว — ไม่ต้องเว้น 6rem และไม่บังคับสูงเต็มจอ */
 .game-fit-inner .game-page {
-  padding-top: 0.75rem;
+  padding-top: 0.5rem;
   padding-bottom: 1rem;
   min-height: 0;
 }
 
 .game-page {
-  font-size: 1.0625rem;
-  line-height: 1.6;
+  font-size: 1.05rem;
+  line-height: 1.55;
 }
 
 .game-topbar {
   min-height: 0;
-  padding: 0.6rem 0.9rem;
-  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  margin-bottom: 0.7rem;
 }
 
 .game-topbar h2 {
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-size: clamp(1.25rem, 2.1vw, 1.6rem);
   letter-spacing: 0;
 }
 
 .game-stats {
-  padding: 0.6rem 0.75rem;
-  margin-bottom: 0.75rem;
-  font-size: 1rem;
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.98rem;
 }
 
 .gstat {
-  font-size: 1rem;
-  padding: 6px 14px;
+  font-size: 0.96rem;
+  padding: 5px 13px;
 }
 
 .game-back {
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .btn-game-start,
 .compact-game-page .btn-primary {
-  font-size: 1.1rem;
-  padding-inline: 1.4rem;
+  font-size: 1.08rem;
+  padding-inline: 1.65rem;
 }
 
 .puzzle-card,
 .binary-card {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .puzzle-header h3 {
-  font-size: 1.35rem;
+  font-size: 1.3rem;
 }
 
 .sortable-item,
 .pattern-opt,
 .mode-btn {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
 }
 
 .game-tips {
-  font-size: 1rem;
+  font-size: 0.96rem;
 }
 
 /* พื้นที่เล่นยืดหยุ่นตามความสูงจอ แทนการล็อก 500px */
-.mouse-arena,
 .kb-arena {
-  height: clamp(320px, calc(100dvh - 330px), 620px);
+  height: clamp(320px, calc(100dvh - 350px), 540px);
 }
 
 .bug-arena {
-  min-height: clamp(320px, calc(100dvh - 330px), 620px);
+  min-height: clamp(340px, calc(100dvh - 320px), 580px);
 }
 
-/* ================= Arena polish: แยกสนามเล่นออกจากพื้นหลังให้ชัด ================= */
-.mouse-arena,
-.kb-arena,
-.bug-arena {
-  background-image:
-    radial-gradient(ellipse at 50% 40%, rgba(255, 236, 160, 0.12) 0%, transparent 55%),
-    linear-gradient(rgba(4, 20, 15, 0.55), rgba(4, 20, 15, 0.72)),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 48px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 48px),
-    url('/media/games/pixel-world/pixel-learning-world.webp');
-  background-size: auto, auto, auto, auto, cover;
-  background-position: center;
-  box-shadow:
-    0 0 0 4px #39250f,
-    0 9px 0 #061914,
-    inset 0 0 60px rgba(0, 0, 0, 0.55);
-}
-
-/* ตัวอักษรที่ตกลงมา: ใหญ่ขึ้น อ่านง่ายสำหรับเด็ก */
-.falling-letter {
-  width: 76px;
-  height: 76px;
-  font-size: 2.6rem;
-  font-weight: 900;
-}
-
-/* แมลง: ใหญ่ขึ้น มีวงแสงให้เห็นชัดบนพื้นหลังเข้ม */
+/* แมลง: มีวงแสงนุ่มให้เห็นชัดบนสนาม Cyber-Neon */
 .bug {
-  filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.5)) drop-shadow(0 0 10px rgba(255, 230, 120, 0.35));
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.35));
 }
 
 /* การ์ดเนื้อหาอยู่กลางจอ ไม่ชิดซ้าย */

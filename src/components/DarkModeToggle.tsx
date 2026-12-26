@@ -9,10 +9,11 @@ const DarkModeToggle: React.FC = () => {
 
   return (
     <button
+      type="button"
       className="icon-btn"
       onClick={toggleMode}
       title={isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
-      aria-label="Toggle dark mode"
+      aria-label={isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
     >
       {isDark ? <Sun size={18} /> : <Moon size={18} />}
     </button>

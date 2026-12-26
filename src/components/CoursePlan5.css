@@ -411,40 +411,127 @@
   }
 }
 
+.techschedule-print-only,
+.techschedule-print-signatures {
+  display: none;
+}
+
 @media print {
-  .techschedule-actions,
-  .techschedule-controls {
-    display: none !important;
+  @page {
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
+  }
+
+  @page landscape {
+    size: A4 landscape;
+    margin: 1.5cm 1.5cm 1.5cm 2.5cm;
+  }
+
+  body:has(.techschedule-shell) * {
+    visibility: hidden !important;
+  }
+
+  .techschedule-shell,
+  .techschedule-shell * {
+    visibility: visible !important;
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
   }
 
   .techschedule-shell {
-    color: #000;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: #ffffff !important;
+    font-size: 16pt !important;
+    line-height: 1.35 !important;
+  }
+
+  .techschedule-header,
+  .techschedule-actions,
+  .techschedule-controls,
+  .techschedule-metrics,
+  .techschedule-focus,
+  .techschedule-shell .no-print {
+    display: none !important;
+  }
+
+  .techschedule-print-only {
+    display: block !important;
+  }
+
+  .techschedule-print-signatures {
+    display: grid !important;
+  }
+
+  .techschedule-landscape-section {
+    page: landscape;
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .techschedule-formal-heading,
+  .techschedule-section,
+  .techschedule-score-note {
+    background: #ffffff !important;
+    border-color: #000000 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin-bottom: 10pt !important;
+  }
+
+  .techschedule-score-note {
+    padding: 6pt 8pt !important;
+    border: 1px solid #000000 !important;
+    background: #f2f2f2 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   .techschedule-table-wrap {
-    overflow: visible;
-    border: 0;
-  }
-
-  .techschedule-hour-table {
-    min-width: 0;
-    font-size: 8pt;
+    overflow: visible !important;
+    border: 0 !important;
   }
 
   .techschedule-unit-table {
-    min-width: 0;
-    font-size: 9pt;
+    min-width: 0 !important;
+    font-size: 14.5pt !important;
+  }
+
+  .techschedule-hour-table {
+    min-width: 0 !important;
+    font-size: 13pt !important;
+  }
+
+  .techschedule-unit-table thead,
+  .techschedule-hour-table thead {
+    display: table-header-group !important;
+  }
+
+  .techschedule-unit-table tr,
+  .techschedule-hour-table tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   .techschedule-unit-table th,
   .techschedule-unit-table td,
   .techschedule-hour-table th,
   .techschedule-hour-table td {
-    padding: 4px;
-    border: 1px solid #333;
+    padding: 4pt 5pt !important;
+    border: 1px solid #000000 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .techschedule-unit-table th,
+  .techschedule-hour-table th,
+  .techschedule-unit-table tfoot td,
+  .techschedule-hour-table tr.exam-row td {
+    background: #f2f2f2 !important;
   }
 
   .techschedule-hour-table th {
-    position: static;
+    position: static !important;
   }
 }

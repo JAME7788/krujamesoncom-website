@@ -36,14 +36,16 @@ describe('All-games gameplay bug regression invariants', () => {
   it('makes ClawPlatformerGame exit portals reachable and keeps Level 1 Terminal #3 clear of the cloud', () => {
     const src = readRepoFile('src/pages/games/ClawPlatformerGame.tsx');
     // Player center vs portal center (exitY - 32), not top-left p.y vs exitY
-    expect(src).toContain('p.x + p.w / 2 - lvl.exitX');
+    expect(src).toContain('const pCenterX = p.x + p.w / 2');
+    expect(src).toContain('pCenterX - lvl.exitX');
     expect(src).toContain('lvl.exitY - 32');
+    expect(src).toContain('insideExitZone');
     // Level 1 Terminal #3 raised to y: 100 above cloud at y: 200 (player height 46 -> 14px clearance)
     expect(src).toContain("{ x: 2000, y: 100, w: 40, h: 40, type: 'terminal' as const }");
     // World horizontal bounds clamp
     expect(src).toContain('Math.max(0, Math.min(lvl.worldWidth - p.w, p.x))');
-    // One-way cloud/spring ceiling pass-through
-    expect(src).toContain("(plat.type === 'solid' || plat.type === 'terminal')");
+    // Elevated desks & clouds are one-way pass-through from below; only quiz terminals collide from below
+    expect(src).toContain("plat.type === 'terminal' &&");
   });
 
   it('ensures CodingMaze Level 6 has uniform 11-column rows and cancellable run tokens', () => {

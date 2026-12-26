@@ -39,19 +39,19 @@
   color: var(--text-muted);
 }
 
-/* Stats */
+/* Stats — กริดสมมาตรไม่ทิ้งช่องโหว่ขวาล่าง */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
-  margin-bottom: 3rem;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 1.15rem;
+  margin-bottom: 2rem;
 }
 
 .stat-card {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 2rem;
+  gap: 1rem;
+  padding: 1.25rem;
   border-radius: var(--radius-md);
 }
 
@@ -517,6 +517,32 @@ html[data-theme="dark"] .schedule-btn {
   color: #f8fafc;
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
+.dash-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dash-header-actions.junior a {
+  min-height: 44px;
+  font-size: 0.96rem;
+}
+.dash-event-item {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0);
+  color: var(--text-main);
+}
+.dash-event-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 html[data-theme="dark"] .dashboard-gate {
   border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-theme="dark"] .dash-event-item {
+  background: rgba(15, 23, 42, 0.75);
 }

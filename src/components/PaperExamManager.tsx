@@ -72,9 +72,9 @@ import {
 import { appConfirm } from '../services/appDialogService';
 import { useToast } from './Toast';
 import LiveOmrCameraScanner, { type LiveCapturePayload } from './LiveOmrCameraScanner';
+import { OFFICIAL_FONT_FAMILY, SCHOOL_NAME } from '../config/schoolProfile';
 import './ExamTools.css';
 
-const SCHOOL_NAME = 'โรงเรียนบ้านคลองมดแดง';
 const QUESTION_PRESETS = [10, 20, 30, 40] as const;
 
 const TARGET_LABEL: Record<GradebookTarget, string> = {
@@ -109,19 +109,18 @@ const printResultSlips = (exam: PaperExam, scored: ExamAttempt[]): boolean => {
     });
   if (!slips.length) return true;
   const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ใบแจ้งผล ${escHtml(exam.title)} (${escHtml(exam.classroom)})</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
 <style>
-@page { size: A4 portrait; margin: 8mm; }
-body { margin: 0; font-family: Sarabun, sans-serif; color: #111; }
+@page { size: A4 portrait; margin: 1cm 1cm 1cm 1.5cm; }
+body { margin: 0; font-family: ${OFFICIAL_FONT_FAMILY}; color: #000000; background: #ffffff; }
 .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
-.slip { border: 1px dashed #888; border-radius: 3mm; padding: 3mm 4mm; min-height: 88mm; box-sizing: border-box; break-inside: avoid; overflow: visible; }
-.head { display: flex; justify-content: space-between; gap: 4mm; font-size: 11pt; }
-.title { font-size: 9pt; color: #555; margin: 1mm 0; }
+.slip { border: 1px dashed #000000; padding: 3mm 4mm; min-height: 84mm; box-sizing: border-box; break-inside: avoid; page-break-inside: avoid; overflow: visible; }
+.head { display: flex; justify-content: space-between; gap: 4mm; font-size: 13pt; }
+.title { font-size: 12pt; color: #000000; margin: 1mm 0; }
 .score { font-size: 16pt; font-weight: 700; margin-bottom: 1.5mm; }
-.score small { font-size: 10pt; font-weight: 400; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6mm 2mm; font-size: 8pt; }
+.score small { font-size: 12pt; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6mm 2mm; font-size: 11pt; }
 .q b { display: inline-block; min-width: 5mm; text-align: right; }
-.q.wrong { color: #b91c1c; font-weight: 700; }
+.q.wrong { color: #000000; font-weight: 700; text-decoration: underline; }
 </style></head><body><div class="sheet">${slips.join('')}</div>
 <script>window.addEventListener('load', function () { (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(function () { window.print(); }, 300); }); });</script>
 </body></html>`;
@@ -134,7 +133,7 @@ body { margin: 0; font-family: Sarabun, sans-serif; color: #111; }
 };
 
 const downloadCsv = (csv: string, filename: string) => {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([csv.startsWith('\uFEFF') ? csv : `\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

@@ -1347,6 +1347,8 @@ const UnitDetail: React.FC = () => {
   const slides = slidesEntry?.slides || [];
   const extras = (gradeId && unitExtras[gradeId]?.[unitNumber]) || {};
 
+  const isYoungPrimaryGrade = /^p[1-5]$/.test(gradeId || '');
+  const [kidMode, setKidMode] = useState<boolean>(() => /^p[1-5]$/.test(gradeId || ''));
   const [slideIdx, setSlideIdx] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
@@ -1354,7 +1356,7 @@ const UnitDetail: React.FC = () => {
   const [attempts, setAttempts] = useState(0);
   const [completedPractices, setCompletedPractices] = useState<string[]>([]);
   const [savingPractice, setSavingPractice] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 768);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !/^p[1-5]$/.test(gradeId || '') && window.innerWidth > 768);
   const [activeTab, setActiveTab] = useState('slides');
   const [quizIdx, setQuizIdx] = useState(0);
   const [customSlides, setCustomSlides] = useState<RichSlide[] | null>(null);
@@ -1364,6 +1366,7 @@ const UnitDetail: React.FC = () => {
   const [showExitTicketModal, setShowExitTicketModal] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSlideNotes, setShowSlideNotes] = useState(false);
+  const [slideSpeaking, setSlideSpeaking] = useState(false);
 
   const quizItems = useMemo(
     () => grade && unit ? buildQuizItems(grade, unit, extras.quiz || []) : [],
@@ -1435,17 +1438,23 @@ const UnitDetail: React.FC = () => {
 
   useEffect(() => {
     stopTTS();
-    const stopTimer = window.setTimeout(() => setQuizSpeaking(false), 0);
+    const stopTimer = window.setTimeout(() => {
+      setQuizSpeaking(false);
+      setSlideSpeaking(false);
+    }, 0);
     return () => {
       window.clearTimeout(stopTimer);
       stopTTS();
     };
-  }, [quizIdx, activeTab, quizSubmitted]);
+  }, [quizIdx, slideIdx, activeTab, quizSubmitted]);
 
   // Reset states when changing unit + load saved attempt count
   useEffect(() => {
     let alive = true;
+    const isKid = /^p[1-5]$/.test(gradeId || '');
     const timer = setTimeout(() => {
+      setKidMode(isKid);
+      setSidebarOpen(!isKid && window.innerWidth > 768);
       setSlideIdx(0);
       setShowSlideNotes(false);
       setQuizAnswers({});
@@ -1619,12 +1628,12 @@ const UnitDetail: React.FC = () => {
 
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth <= 768) setSidebarOpen(false);
+      if (window.innerWidth <= 768 || kidMode) setSidebarOpen(false);
       else setSidebarOpen(true);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [kidMode]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1738,6 +1747,36 @@ const UnitDetail: React.FC = () => {
   const parsed = currentSlide ? parseLessonSlide(currentSlide) : { title: '', bullets: [], emoji: '✨', note: undefined };
   const teachingExplanation = parsed.note || buildTeachingExplanation(parsed.title, parsed.bullets, unit.title);
 
+  // ข้อความเสียงอ่านสำหรับสไลด์ปัจจุบัน (ช่วยให้เด็ก ป.1–ป.5 กดฟังเสียงอ่านได้ทุกหน้า)
+  const slideSpokenText = (() => {
+    const rich = richSlideList[Math.min(slideIdx, Math.max(0, richSlideList.length - 1))];
+    if (rich) {
+      const parts: string[] = [rich.title];
+      if (rich.learnerSummary) parts.push(rich.learnerSummary);
+      else if (rich.body) parts.push(rich.body);
+      if (rich.bullets?.length) parts.push(rich.bullets.map((b) => b.text).join(' '));
+      if (rich.callout?.text) parts.push(rich.callout.text);
+      const joined = parts.filter(Boolean).join('. ').trim();
+      if (joined) return `หน้าที่ ${slideIdx + 1}. ${joined}`;
+    }
+    if (parsed.title || parsed.bullets.length > 0) {
+      return `หน้าที่ ${slideIdx + 1}. ${parsed.title}. ${parsed.bullets.join('. ')}`;
+    }
+    const topicHint = unit.topics?.[slideIdx] || unit.topics?.[0] || extras.intro || '';
+    return `หน่วยที่ ${unit.no} ${unit.title}. หน้าที่ ${slideIdx + 1}. ${topicHint}`;
+  })();
+
+  const toggleSpeakSlide = () => {
+    if (!isTTSSupported()) return;
+    if (slideSpeaking) {
+      stopTTS();
+      setSlideSpeaking(false);
+      return;
+    }
+    setSlideSpeaking(true);
+    speakTTS(slideSpokenText, { rate: 0.92, onEnd: () => setSlideSpeaking(false) });
+  };
+
   const score = quizItems.reduce((acc, q, i) => (quizAnswers[i] === q.answer ? acc + 1 : acc), 0);
   const maxScore = quizItems.length;
 
@@ -1769,25 +1808,41 @@ const UnitDetail: React.FC = () => {
       ? `/homework?template=${encodeURIComponent(unitWorksheet.id)}`
       : '/homework';
 
-  const tabList = [
-    { id: 'overview', icon: <Sparkles size={16} />, label: 'ภาพรวมบทเรียน' },
+  // แยกแท็บหลัก (4 ขั้นต้องทำ) ออกจากสื่อเสริม (เลือกดูเพิ่มได้ ไม่บังคับ) เพื่อไม่ให้เด็กงงกับ 7 เมนูเรียงยาว
+  const extraTabs: Array<{ id: string; icon: React.ReactNode; label: string }> = [
+    { id: 'overview', icon: <Sparkles size={15} />, label: 'ภาพรวมและจุดประสงค์' },
   ];
+  if (extras.videos?.length) extraTabs.push({ id: 'videos', icon: <Video size={15} />, label: 'วิดีโอประกอบ' });
+  if (fileItems.length) extraTabs.push({ id: 'files', icon: <Download size={15} />, label: 'ไฟล์ประกอบ' });
+  if (articleItems.length) extraTabs.push({ id: 'articles', icon: <BookOpen size={15} />, label: 'อ่านเพิ่มเติม' });
+
+  const tabList: Array<{ id: string; icon: React.ReactNode; label: string }> = [];
   if (totalSlides > 0) tabList.push({ id: 'slides', icon: <FileText size={16} />, label: 'สไลด์/เนื้อหา' });
-  if (extras.videos?.length) tabList.push({ id: 'videos', icon: <Video size={16} />, label: 'วิดีโอประกอบ' });
-  if (fileItems.length) tabList.push({ id: 'files', icon: <Download size={16} />, label: 'ไฟล์ประกอบ' });
-  if (extras.fun?.length) tabList.push({ id: 'fun', icon: <Gamepad2 size={16} />, label: 'กิจกรรมสนุก' });
+  if (extras.fun?.length) tabList.push({ id: 'fun', icon: <Gamepad2 size={16} />, label: 'เกมฝึกทักษะ' });
   if (quizItems.length) tabList.push({ id: 'quiz', icon: <Award size={16} />, label: 'แบบทดสอบ' });
-  if (articleItems.length) tabList.push({ id: 'articles', icon: <BookOpen size={16} />, label: 'อ่านเพิ่มเติม' });
+  extraTabs.forEach((t) => tabList.push(t));
 
   return (
-    <div className="lms-layout">
+    <div className={`lms-layout ${kidMode ? 'kid-mode' : ''}`}>
       {/* SIDEBAR NAVIGATION */}
       <aside className={`lms-sidebar ${sidebarOpen ? '' : 'closed'}`}>
         <div className="lms-sidebar-header">
           <button className="lms-back-btn" onClick={() => navigate('/courses')} title="กลับไปหน้ารายวิชา">
             <ChevronLeft size={20} />
           </button>
-          <h3>{grade.title}</h3>
+          <h3>{kidMode ? `เลือกด่าน · ${grade.title}` : grade.title}</h3>
+          {(kidMode || window.innerWidth <= 768) && (
+            <button
+              type="button"
+              className="lms-back-btn"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => setSidebarOpen(false)}
+              aria-label="ปิดแถบเลือกบทเรียน"
+              title="ปิด"
+            >
+              ✕
+            </button>
+          )}
         </div>
         
         <nav className="lms-sidebar-nav">
@@ -1798,40 +1853,128 @@ const UnitDetail: React.FC = () => {
               <div key={u.no} className="lms-unit-group">
                 <Link 
                   to={isLocked ? '#' : `/curriculum/${grade.id}/unit/${u.no}`} 
-                  className={`lms-unit-title ${isActive ? 'active' : ''} ${isLocked ? 'sidebar-unit-locked' : ''}`}
+                  className={`lms-unit-title ${isActive ? 'active' : ''} ${isLocked ? 'sidebar-unit-locked' : ''} ${kidMode ? 'kid-sidebar-unit' : ''}`}
                   onClick={(e) => {
                     if (isLocked) {
                       e.preventDefault();
                       toast.show(`🔒 บทเรียนที่ ${u.no} ยังไม่เปิดให้เข้าเรียนในขณะนี้ คุณครูจะค่อยๆ ปลดล็อกให้เรียนตามลำดับค่ะ`, 'info');
-                    } else if (window.innerWidth <= 768) {
+                    } else if (kidMode || window.innerWidth <= 768) {
                       setSidebarOpen(false);
                     }
                   }}
                 >
                   <div className={`unit-number-badge ${isLocked ? 'badge-locked' : ''}`}>{u.no}</div>
-                  <span>{u.title} {isLocked && '🔒'}</span>
+                  <span>{kidMode ? `ด่านที่ ${u.no}: ${u.title}` : u.title} {isLocked && '🔒'}</span>
                 </Link>
-                {isActive && (
-                  <ul className="lms-unit-tabs">
-                    {tabList.map(tab => (
-                      <li key={tab.id} className={activeTab === tab.id ? 'active' : ''}>
+
+                {/* โหมดปกติ (ป.6–ม.3): แสดงเฉพาะ 4 ขั้นหลักชัดเจน + พับสื่อเสริมเก็บไว้ไม่ให้รก */}
+                {isActive && !kidMode && (
+                  <div className="lms-unit-steps-wrap">
+                    <div className="lms-steps-heading">ทำตามลำดับ 4 ขั้น</div>
+                    <ul className="lms-unit-tabs lms-core-steps">
+                      {totalSlides > 0 && (
+                        <li className={activeTab === 'slides' ? 'active' : ''}>
+                          <button
+                            type="button"
+                            aria-current={activeTab === 'slides' ? 'page' : undefined}
+                            onClick={() => {
+                              setActiveTab('slides');
+                              if (window.innerWidth <= 768) setSidebarOpen(false);
+                            }}
+                          >
+                            <span className="step-dot s1">1</span> สไลด์บทเรียน
+                          </button>
+                        </li>
+                      )}
+                      <li className={activeTab === 'fun' ? 'active' : ''}>
                         <button
                           type="button"
-                          aria-current={activeTab === tab.id ? 'page' : undefined}
+                          aria-current={activeTab === 'fun' ? 'page' : undefined}
                           onClick={() => {
-                            setActiveTab(tab.id);
+                            if (extras.fun?.length) setActiveTab('fun');
+                            else navigate('/games');
                             if (window.innerWidth <= 768) setSidebarOpen(false);
                           }}
                         >
-                          {tab.icon} {tab.label}
+                          <span className="step-dot s2">2</span> เกมฝึกทักษะ
                         </button>
                       </li>
-                    ))}
-                  </ul>
+                      <li>
+                        <Link
+                          to={unitWorksheetHref}
+                          className="lms-step-link"
+                          onClick={() => { if (window.innerWidth <= 768) setSidebarOpen(false); }}
+                        >
+                          <span className="step-dot s3">3</span> ใบงานโต้ตอบ
+                        </Link>
+                      </li>
+                      {quizItems.length > 0 && (
+                        <li className={activeTab === 'quiz' ? 'active' : ''}>
+                          <button
+                            type="button"
+                            aria-current={activeTab === 'quiz' ? 'page' : undefined}
+                            onClick={() => {
+                              setActiveTab('quiz');
+                              if (window.innerWidth <= 768) setSidebarOpen(false);
+                            }}
+                          >
+                            <span className="step-dot s4">4</span> แบบทดสอบ
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+
+                    {extraTabs.length > 0 && (
+                      <details
+                        className="lms-extra-accordion"
+                        open={extraTabs.some((t) => t.id === activeTab)}
+                      >
+                        <summary>📂 สื่อเสริมเพิ่มเติม ({extraTabs.length})</summary>
+                        <ul className="lms-unit-tabs lms-extra-tabs">
+                          {extraTabs.map((tab) => (
+                            <li key={tab.id} className={activeTab === tab.id ? 'active' : ''}>
+                              <button
+                                type="button"
+                                aria-current={activeTab === tab.id ? 'page' : undefined}
+                                onClick={() => {
+                                  setActiveTab(tab.id);
+                                  if (window.innerWidth <= 768) setSidebarOpen(false);
+                                }}
+                              >
+                                {tab.icon} {tab.label}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
                 )}
               </div>
             );
           })}
+
+          {/* ใน Kid Mode: แสดงสื่อเสริมวิดีโอ/ไฟล์เฉพาะคุณครู (เด็กเห็นแค่ด่าน 1–4 ไม่งง!) */}
+          {kidMode && isAdmin && extraTabs.length > 0 && (
+            <details className="lms-extra-accordion" style={{ margin: '12px 14px' }}>
+              <summary>🧑‍🏫 สื่อเสริมสำหรับครู ({extraTabs.length})</summary>
+              <ul className="lms-unit-tabs lms-extra-tabs">
+                {extraTabs.map((tab) => (
+                  <li key={tab.id} className={activeTab === tab.id ? 'active' : ''}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        setSidebarOpen(false);
+                      }}
+                    >
+                      {tab.icon} {tab.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </nav>
       </aside>
       {/* มือถือ: แตะพื้นที่ว่างเพื่อปิดหัวข้อ (CSS แสดงเฉพาะจอ ≤768px) */}
@@ -1846,6 +1989,87 @@ const UnitDetail: React.FC = () => {
 
       {/* MAIN CONTENT AREA */}
       <div className="lms-main">
+        {kidMode ? (
+          <div className="kid-topbar">
+            <div className="kid-topbar-row">
+              <button
+                type="button"
+                className="kid-back-btn"
+                onClick={() => navigate('/courses')}
+              >
+                <ChevronLeft size={20} />
+                <span>กลับหน้าบทเรียน</span>
+              </button>
+              <div className="kid-unit-heading">
+                <span className="kid-grade-pill">{grade.title}</span>
+                <h1>หน่วยที่ {unit.no}: {unit.title}</h1>
+              </div>
+              <div className="kid-topbar-utils">
+                <button
+                  type="button"
+                  className="kid-more-btn"
+                  onClick={() => setSidebarOpen(!sidebarOpen)}
+                  aria-expanded={sidebarOpen}
+                  title="เปลี่ยนหน่วยการเรียน"
+                >
+                  <ListOrdered size={16} />
+                  <span>เปลี่ยนด่าน</span>
+                </button>
+                {(isAdmin || !isYoungPrimaryGrade) && (
+                  <button
+                    type="button"
+                    className="kid-more-btn"
+                    onClick={() => {
+                      setKidMode(false);
+                      if (window.innerWidth > 768) setSidebarOpen(true);
+                    }}
+                    title="สลับกลับเป็นมุมมองเต็มสำหรับครู/เด็กโต"
+                  >
+                    <span>โหมดเต็ม</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="kid-stepper" role="navigation" aria-label="4 ด่านการเรียน">
+              <button
+                type="button"
+                onClick={() => setActiveTab('slides')}
+                className={`kid-step step-slides ${activeTab === 'slides' ? 'active' : ''}`}
+              >
+                <span className="kid-step-num">1</span>
+                <span className="kid-step-emoji" aria-hidden>🖼️</span>
+                <span className="kid-step-text">ดูภาพ</span>
+              </button>
+              <span className="kid-step-arrow" aria-hidden>➜</span>
+              <button
+                type="button"
+                onClick={() => (extras.fun?.length ? setActiveTab('fun') : navigate('/games'))}
+                className={`kid-step step-games ${activeTab === 'fun' ? 'active' : ''}`}
+              >
+                <span className="kid-step-num">2</span>
+                <span className="kid-step-emoji" aria-hidden>🎮</span>
+                <span className="kid-step-text">เล่นเกม</span>
+              </button>
+              <span className="kid-step-arrow" aria-hidden>➜</span>
+              <Link to={unitWorksheetHref} className="kid-step step-worksheet">
+                <span className="kid-step-num">3</span>
+                <span className="kid-step-emoji" aria-hidden>✏️</span>
+                <span className="kid-step-text">ใบงาน</span>
+              </Link>
+              <span className="kid-step-arrow" aria-hidden>➜</span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('quiz')}
+                className={`kid-step step-quiz ${activeTab === 'quiz' ? 'active' : ''}`}
+              >
+                <span className="kid-step-num">4</span>
+                <span className="kid-step-emoji" aria-hidden>⭐</span>
+                <span className="kid-step-text">รับดาว</span>
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="lms-topbar">
           {/* ปุ่มมีป้ายคำ: บนมือถือเดิมเป็นไอคอน ☰ ซ้ำกับเมนูหลักของเว็บ เด็กกดสลับกัน */}
           <button
@@ -1862,6 +2086,20 @@ const UnitDetail: React.FC = () => {
             {grade.title} <ChevronRight size={14} style={{ display: 'inline', margin: '0 5px' }} /> หน่วยที่ {unit.no} {unit.title}
           </div>
           <div className="lms-flow-bar">
+            {isYoungPrimaryGrade && (
+              <button
+                type="button"
+                onClick={() => {
+                  setKidMode(true);
+                  setSidebarOpen(false);
+                }}
+                className="lms-flow-pill"
+                style={{ background: '#fef3c7', borderColor: '#f59e0b', color: '#92400e' }}
+                title="สลับเป็นโหมดเด็กประถม (ปุ่มใหญ่ ใช้ง่าย)"
+              >
+                👶 โหมดเด็กประถม
+              </button>
+            )}
             <span className="lms-flow-label">4 ขั้น:</span>
             <button
               type="button"
@@ -1892,6 +2130,7 @@ const UnitDetail: React.FC = () => {
             </button>
           </div>
         </div>
+        )}
 
         <div className="lms-content-area">
           <AnimatePresence mode="wait">
@@ -2275,32 +2514,44 @@ const UnitDetail: React.FC = () => {
             {/* SLIDES TAB */}
             {activeTab === 'slides' && totalSlides > 0 && (
               <motion.div key="slides" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                <div className="lms-section-header"><h2><FileText size={24} /> สไลด์เนื้อหาบทเรียน</h2></div>
-                <div className={`slide-viewer glass ${isFullscreen ? 'is-fullscreen' : ''}`}>
+                {!kidMode && <div className="lms-section-header"><h2><FileText size={24} /> สไลด์เนื้อหาบทเรียน</h2></div>}
+                <div className={`slide-viewer glass ${isFullscreen ? 'is-fullscreen' : ''} ${kidMode ? 'kid-slide-viewer' : ''}`}>
                   <div className="slide-header">
                     <div className="slide-counter" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <span>สไลด์ {slideIdx + 1} จาก {totalSlides}</span>
+                      <span>{kidMode ? `ภาพที่ ${slideIdx + 1} / ${totalSlides}` : `สไลด์ ${slideIdx + 1} จาก ${totalSlides}`}</span>
                       {user && user.id !== 'admin_teacher_account' && (
                         recordedSlideKeys[currentSlideRecordKey] ? (
                           <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: 999, background: 'rgba(22, 163, 74, 0.16)', color: '#15803d', fontWeight: 700 }}>
-                            ✓ บันทึกการอ่านแล้ว
+                            {kidMode ? '⭐ ดูครบแล้ว' : '✓ บันทึกการอ่านแล้ว'}
                           </span>
-                        ) : slideDwellSeconds > 0 ? (
+                        ) : !kidMode && slideDwellSeconds > 0 ? (
                           <span style={{ fontSize: '0.75rem', padding: '2px 8px', borderRadius: 999, background: 'rgba(234, 179, 8, 0.18)', color: '#a16207', fontWeight: 600 }}>
                             ⏳ อ่านต่ออีก {slideDwellSeconds} วิ เพื่อบันทึก
                           </span>
                         ) : null
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={toggleFullScreen}
-                      className="control-icon-btn fullscreen-toggle-btn"
-                      title={isFullscreen ? 'ออกจากเต็มจอ (Esc)' : 'ขยายเต็มจอ'}
-                      aria-label={isFullscreen ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'}
-                    >
-                      {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {isTTSSupported() && (
+                        <button
+                          type="button"
+                          onClick={toggleSpeakSlide}
+                          className={`kid-tts-btn ${slideSpeaking ? 'speaking' : ''}`}
+                          title={slideSpeaking ? 'หยุดเสียงอ่าน' : 'กดฟังเสียงครูอธิบายสไลด์นี้'}
+                        >
+                          {slideSpeaking ? <><Square size={15} /> หยุดฟัง</> : <><Volume2 size={17} /> ฟังเสียงอ่าน</>}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={toggleFullScreen}
+                        className="control-icon-btn fullscreen-toggle-btn"
+                        title={isFullscreen ? 'ออกจากเต็มจอ (Esc)' : 'ขยายเต็มจอ'}
+                        aria-label={isFullscreen ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ'}
+                      >
+                        {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+                      </button>
+                    </div>
                   </div>
                   
                   <div className="slide-container-inner">
@@ -2328,34 +2579,38 @@ const UnitDetail: React.FC = () => {
                               }}
                             />
                           </div>
-                          {/* ปุ่มเลือกหน้าสไลด์รวมไว้ที่แถบควบคุมด้านล่างแห่งเดียว (เดิมมีจุด แถบเลขหน้า และลูกศรซ้ำกัน 3 ชุด) */}
-                          <div className="slide-footer-info">
-                            <button
-                              type="button"
-                              className="slide-mode-toggle-btn"
-                              onClick={() => {
-                                setSlideIdx(0);
-                                setShowSlideNotes(true);
-                              }}
-                              title="อ่านเนื้อหาเป็นข้อความพร้อมคำอธิบาย"
-                            >
-                              <BookOpen size={14} />
-                              <span>อ่านแบบข้อความ</span>
-                            </button>
-                            {/* โฟลเดอร์ต้นฉบับเปิดสิทธิ์แก้ไขได้ จึงแสดงลิงก์ให้ครูเท่านั้น */}
-                            {isAdmin && (
-                              <a
-                                href="https://drive.google.com/drive/folders/1kGE6QpzlRkDUnoydErt5XYZK1GsX05L_?usp=sharing"
-                                target="_blank"
-                                rel="noreferrer"
-                                className="slide-drive-btn"
-                                title="เปิดดูโฟลเดอร์สไลด์ต้นฉบับบน Google Drive"
-                              >
-                                <FolderOpen size={14} />
-                                <span>Google Drive</span>
-                              </a>
-                            )}
-                          </div>
+                          {/* ปุ่มเลือกหน้าสไลด์รวมไว้ที่แถบควบคุมด้านล่างแห่งเดียว; ใน Kid Mode ซ่อนปุ่มศัพท์ผู้ใหญ่เพื่อลดความสับสน */}
+                          {(!kidMode || isAdmin) && (
+                            <div className="slide-footer-info">
+                              {!kidMode && (
+                                <button
+                                  type="button"
+                                  className="slide-mode-toggle-btn"
+                                  onClick={() => {
+                                    setSlideIdx(0);
+                                    setShowSlideNotes(true);
+                                  }}
+                                  title="อ่านเนื้อหาเป็นข้อความพร้อมคำอธิบาย"
+                                >
+                                  <BookOpen size={14} />
+                                  <span>อ่านแบบข้อความ</span>
+                                </button>
+                              )}
+                              {/* โฟลเดอร์ต้นฉบับเปิดสิทธิ์แก้ไขได้ จึงแสดงลิงก์ให้ครูเท่านั้น */}
+                              {isAdmin && (
+                                <a
+                                  href="https://drive.google.com/drive/folders/1kGE6QpzlRkDUnoydErt5XYZK1GsX05L_?usp=sharing"
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="slide-drive-btn"
+                                  title="เปิดดูโฟลเดอร์สไลด์ต้นฉบับบน Google Drive"
+                                >
+                                  <FolderOpen size={14} />
+                                  <span>Google Drive</span>
+                                </a>
+                              )}
+                            </div>
+                          )}
                         </motion.div>
                       ) : useRichSlides && richSlideList[slideIdx] ? (
                         <div style={{ position: 'relative' }}>
@@ -2417,6 +2672,8 @@ const UnitDetail: React.FC = () => {
                     </AnimatePresence>
                   </div>
 
+                  {/* ใน Kid Mode รวมปุ่มเปลี่ยนสไลด์ไว้ชุดเดียวใหญ่ๆ ที่แถบล่าง ไม่ให้ซ้ำ 2 ชั้น */}
+                  {!kidMode && (
                   <div className="slide-controls">
                     <button
                       type="button"
@@ -2453,6 +2710,7 @@ const UnitDetail: React.FC = () => {
                       <ChevronRight size={20} />
                     </button>
                   </div>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -2574,14 +2832,14 @@ const UnitDetail: React.FC = () => {
                         <div style={{ width: `${((quizIdx + 1) / quizItems.length) * 100}%`, background: 'var(--primary)', height: '100%', transition: 'width 0.3s' }} />
                       </div>
                       
-                      <div className={`quiz-card-modern`}>
+                      <div className={`quiz-card-modern${kidMode ? ' kid-quiz-card' : ''}`}>
                         <div className="quiz-card-header">
                           <span className="question-number">ข้อที่ {quizIdx + 1} จาก {quizItems.length}</span>
                           {isTTSSupported() && (
                             <button
                               type="button"
-                              className="btn-secondary"
-                              style={{ padding: '5px 12px', fontSize: '0.8rem', borderRadius: 999 }}
+                              className={kidMode ? `kid-tts-btn ${quizSpeaking ? 'speaking' : ''}` : 'btn-secondary'}
+                              style={kidMode ? undefined : { padding: '5px 12px', fontSize: '0.8rem', borderRadius: 999 }}
                               onClick={() => {
                                 if (quizSpeaking) {
                                   stopTTS();
@@ -2596,7 +2854,7 @@ const UnitDetail: React.FC = () => {
                                 speakTTS(spoken, { rate: 0.95, onEnd: () => setQuizSpeaking(false) });
                               }}
                             >
-                              {quizSpeaking ? <><Square size={13} /> หยุดอ่าน</> : <><Volume2 size={14} /> ฟังโจทย์</>}
+                              {quizSpeaking ? <><Square size={kidMode ? 15 : 13} /> หยุดอ่าน</> : <><Volume2 size={kidMode ? 17 : 14} /> {kidMode ? 'ฟังเสียงโจทย์' : 'ฟังโจทย์'}</>}
                             </button>
                           )}
                         </div>
@@ -2607,6 +2865,7 @@ const UnitDetail: React.FC = () => {
                             return (
                               <button 
                                 key={oi} 
+                                type="button"
                                 className={`quiz-option-pill ${isPicked ? 'selected' : ''}`}
                                 onClick={() => setQuizAnswers(p => ({ ...p, [quizIdx]: oi }))}
                                 disabled={attempts >= 2}
@@ -2621,28 +2880,57 @@ const UnitDetail: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="quiz-navigation" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
-                        <button 
-                          className="btn-secondary" 
-                          disabled={quizIdx === 0}
-                          onClick={() => setQuizIdx(p => p - 1)}
+                      {attempts < 2 && (
+                        <div
+                          className={`quiz-helper-hint ${quizAnswers[quizIdx] !== undefined ? 'ready' : ''}`}
+                          role="status"
+                          aria-live="polite"
                         >
-                          <ChevronLeft size={18} /> ข้อก่อนหน้า
+                          {quizAnswers[quizIdx] === undefined
+                            ? '👆 แตะเลือกคำตอบ ก ข ค หรือ ง ด้านบนก่อนนะ'
+                            : quizIdx < quizItems.length - 1
+                              ? `✅ เลือกข้อ ${['ก', 'ข', 'ค', 'ง'][quizAnswers[quizIdx]]} แล้ว กดปุ่ม "ข้อถัดไป" ด้านล่างได้เลย!`
+                              : Object.keys(quizAnswers).length < quizItems.length
+                                ? `⚠️ ยังเหลือข้อที่ยังไม่ได้ตอบ (${Object.keys(quizAnswers).length}/${quizItems.length} ข้อ) กดย้อนกลับไปเลือกให้ครบก่อนนะ`
+                                : '🎉 ตอบครบทุกข้อแล้ว! กดปุ่มสีเขียว "ส่งคำตอบ" ด้านล่างเลย'}
+                        </div>
+                      )}
+
+                      <div className={`quiz-navigation${kidMode ? ' kid-quiz-nav' : ''}`}>
+                        <button 
+                          type="button"
+                          className={kidMode ? 'kid-nav-btn prev' : 'btn-secondary'} 
+                          disabled={quizIdx === 0}
+                          onClick={() => {
+                            stopTTS();
+                            setQuizSpeaking(false);
+                            setQuizIdx(p => p - 1);
+                          }}
+                        >
+                          <ChevronLeft size={kidMode ? 22 : 18} /> ข้อก่อนหน้า
                         </button>
 
                         {quizIdx < quizItems.length - 1 ? (
                           <button 
-                            className="btn-primary"
+                            type="button"
+                            className={kidMode ? 'kid-nav-btn next' : 'btn-primary'}
                             disabled={quizAnswers[quizIdx] === undefined}
-                            onClick={() => setQuizIdx(p => p + 1)}
+                            onClick={() => {
+                              stopTTS();
+                              setQuizSpeaking(false);
+                              setQuizIdx(p => p + 1);
+                            }}
                           >
-                            ข้อถัดไป <ChevronRight size={18} />
+                            {kidMode ? `ข้อถัดไป (${quizIdx + 2}/${quizItems.length})` : 'ข้อถัดไป'} <ChevronRight size={kidMode ? 22 : 18} />
                           </button>
                         ) : (
                           <button 
-                            className="btn-primary submit-quiz"
+                            type="button"
+                            className={kidMode ? 'kid-nav-btn next-stage submit-quiz' : 'btn-primary submit-quiz'}
                             disabled={Object.keys(quizAnswers).length < quizItems.length || attempts >= 2 || savingQuiz}
                             onClick={async () => {
+                              stopTTS();
+                              setQuizSpeaking(false);
                               if (!user || !gradeId) {
                                 toast.show('กรุณาเข้าสู่ระบบก่อนส่งคำตอบเพื่อบันทึกคะแนน', 'info');
                                 return;
@@ -2725,20 +3013,34 @@ const UnitDetail: React.FC = () => {
                              </div>
                            )}
                            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                             {kidMode && user && user.id !== 'admin_teacher_account' && (
+                               <button
+                                 type="button"
+                                 className="btn-primary"
+                                 style={{ background: 'linear-gradient(135deg, #22c55e, #10b981)', color: '#fff', border: 'none' }}
+                                 onClick={() => setShowExitTicketModal(true)}
+                               >
+                                 😊 บอกครูว่าวันนี้สนุกไหม?
+                               </button>
+                             )}
                              <button className="btn-secondary" onClick={() => { setQuizAnswers({}); setQuizSubmitted(false); setQuizIdx(0); }} disabled={attempts >= 2}>
                                <RotateCcw size={16}/> {attempts >= 2 ? 'ทำครบ 2 ครั้งแล้ว' : 'ลองทำอีกครั้ง'}
                              </button>
                              {totalSlides > 0 && (
                                <button className="btn-secondary" onClick={() => setActiveTab('slides')}>
-                                 <FileText size={16} /> ทบทวนสไลด์หน่วยนี้
+                                 <FileText size={16} /> {kidMode ? 'ดูภาพอีกครั้ง' : 'ทบทวนสไลด์หน่วยนี้'}
                                </button>
                              )}
                              {extras.fun && extras.fun.length > 0 && (
                                <button className="btn-secondary" onClick={() => setActiveTab('fun')}>
-                                 <Gamepad2 size={16} /> ฝึกต่อในเกม
+                                 <Gamepad2 size={16} /> {kidMode ? 'ไปเล่นเกมต่อ' : 'ฝึกต่อในเกม'}
                                </button>
                              )}
-                             <button className="btn-primary" onClick={() => setActiveTab('overview')}>กลับหน้าภาพรวม</button>
+                             {kidMode ? (
+                               <button className="btn-primary" onClick={() => navigate('/courses')}>🏠 กลับหน้าแผนที่บทเรียน</button>
+                             ) : (
+                               <button className="btn-primary" onClick={() => setActiveTab('overview')}>กลับหน้าภาพรวม</button>
+                             )}
                            </div>
                         </motion.div>
                       </div>
@@ -2828,8 +3130,124 @@ const UnitDetail: React.FC = () => {
           </AnimatePresence>
         </div>
 
-        {/* แถบล่างพาไปทีละขั้น: อยู่ที่สไลด์ → เลื่อนทีละแผ่นก่อน ครบแล้วค่อยไปหัวข้อถัดไป
-            เดิม "ต่อไป" ข้ามไปหัวข้อถัดไปทันที เด็กกดจากสไลด์แผ่นแรกแล้วหลุดไปหน้าวิดีโอ */}
+        {/* แถบล่างพาไปทีละขั้น: ซ่อนเมื่ออยู่หน้าแบบทดสอบ (มีปุ่มนำทางข้อสอบของตัวเองอยู่แล้ว) เพื่อไม่ให้มี 2 แถบซ้อนกันจนเด็กสับสน */}
+        {kidMode ? (
+          activeTab !== 'quiz' && (
+          <div className="kid-footer-nav">
+            {(() => {
+              const onSlides = activeTab === 'slides' && totalSlides > 0;
+              const scrollTop = () => {
+                document.querySelector('.lms-content-area')?.scrollTo({ top: 0 });
+                document.querySelector('.lms-main')?.scrollTo({ top: 0 });
+                if (window.innerWidth <= 768) window.scrollTo({ top: 0 });
+              };
+
+              if (onSlides) {
+                const isFirst = slideIdx === 0;
+                const isLast = slideIdx >= totalSlides - 1;
+                const hasFun = Boolean(extras.fun?.length);
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className="kid-nav-btn prev"
+                      disabled={isFirst}
+                      onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
+                    >
+                      <ChevronLeft size={22} />
+                      <span>ย้อนกลับ</span>
+                    </button>
+
+                    <div className="kid-slide-dots" role="group" aria-label="เลือกหน้าภาพ">
+                      {visibleSlideIndexes.map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          className={`kid-dot ${num === slideIdx ? 'active' : ''}`}
+                          onClick={() => setSlideIdx(num)}
+                          aria-label={`ภาพที่ ${num + 1}`}
+                          aria-current={num === slideIdx ? 'true' : undefined}
+                        >
+                          {num + 1}
+                        </button>
+                      ))}
+                    </div>
+
+                    {isLast ? (
+                      <button
+                        type="button"
+                        className="kid-nav-btn next-stage"
+                        onClick={() => {
+                          if (hasFun) {
+                            setActiveTab('fun');
+                            scrollTop();
+                          } else {
+                            navigate('/games');
+                          }
+                        }}
+                      >
+                        <span>🎮 ไปเล่นเกมด่านที่ 2!</span>
+                        <ChevronRight size={22} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="kid-nav-btn next"
+                        onClick={() => setSlideIdx((i) => Math.min(totalSlides - 1, i + 1))}
+                      >
+                        <span>ถัดไป ({slideIdx + 2}/{totalSlides})</span>
+                        <ChevronRight size={22} />
+                      </button>
+                    )}
+                  </>
+                );
+              }
+
+              if (activeTab === 'fun') {
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className="kid-nav-btn prev"
+                      onClick={() => { setActiveTab('slides'); scrollTop(); }}
+                    >
+                      <ChevronLeft size={22} />
+                      <span>กลับไปดูภาพ</span>
+                    </button>
+                    <Link to={unitWorksheetHref} className="kid-nav-btn next-stage">
+                      <span>✏️ ไปทำใบงานด่านที่ 3!</span>
+                      <ChevronRight size={22} />
+                    </Link>
+                  </>
+                );
+              }
+
+              return (
+                <>
+                  <button
+                    type="button"
+                    className="kid-nav-btn prev"
+                    onClick={() => { setActiveTab('slides'); scrollTop(); }}
+                  >
+                    <ChevronLeft size={22} />
+                    <span>กลับไปดูภาพ</span>
+                  </button>
+                  {user && user.id !== 'admin_teacher_account' && (
+                    <button
+                      type="button"
+                      className="kid-nav-btn next-stage"
+                      onClick={() => setShowExitTicketModal(true)}
+                    >
+                      <span>😊 บอกครูว่าวันนี้สนุกไหม?</span>
+                    </button>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+          )
+        ) : (
+        !(activeTab === 'quiz' && !quizSubmitted) && (
         <div className="lms-footer-nav">
           {(() => {
             const currentTabIdx = tabList.findIndex((t) => t.id === activeTab);
@@ -2896,6 +3314,8 @@ const UnitDetail: React.FC = () => {
             );
           })()}
         </div>
+        )
+        )}
       </div>
 
       {showExitTicketModal && user && (

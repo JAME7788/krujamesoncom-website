@@ -2012,24 +2012,27 @@
   }
 }
 
-/* Print styles for GradeBook */
+/* Print styles for GradeBook — A4 แนวนอนเฉพาะตารางคะแนนกว้าง, TH Sarabun New, ขาวดำล้วน */
 @media print {
-  /* Hide navbar, footer, sidebar, scrollbars, tabs and non-printable containers */
   body:has(.gradebook.print-mode) * {
     visibility: hidden;
   }
   .gradebook.print-mode, .gradebook.print-mode * {
     visibility: visible;
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
   }
   .gradebook.print-mode {
+    page: landscape;
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
-    background: white;
-    color: black;
+    background: #ffffff !important;
+    color: #000000 !important;
     padding: 0;
     margin: 0;
+    font-size: 16pt !important;
   }
   .gradebook.print-mode .gb-toolbar,
   .gradebook.print-mode .gb-help,
@@ -2038,7 +2041,8 @@
   .gradebook.print-mode .gb-manual,
   .gradebook.print-mode .gb-exam-health,
   .gradebook.print-mode .subject-tabs,
-  .gradebook.print-mode .score-structure {
+  .gradebook.print-mode .score-structure,
+  .gradebook.print-mode .no-print {
     display: none !important;
   }
   .gradebook.print-mode .gb-table-wrap {
@@ -2047,20 +2051,28 @@
     border: none !important;
   }
   .gradebook.print-mode .gb-table {
-    font-size: 0.65rem !important;
+    font-size: 12pt !important;
     width: 100% !important;
     border-collapse: collapse !important;
   }
+  .gradebook.print-mode .gb-table thead {
+    display: table-header-group !important;
+  }
+  .gradebook.print-mode .gb-table tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
   .gradebook.print-mode .gb-table th {
-    background: #f3f4f6 !important;
-    color: black !important;
-    border: 1px solid #4b5563 !important;
-    padding: 6px 2px !important;
+    background: #f2f2f2 !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    padding: 4pt 2pt !important;
   }
   .gradebook.print-mode .gb-table td {
-    border: 1px solid #4b5563 !important;
-    padding: 6px 2px !important;
-    color: black !important;
+    border: 1px solid #000000 !important;
+    padding: 4pt 2pt !important;
+    color: #000000 !important;
+    background: #ffffff !important;
   }
   .gradebook.print-mode .gb-table .sticky-col {
     position: static !important;
@@ -2076,7 +2088,7 @@
     text-align: center !important;
     width: 100% !important;
     font-weight: bold !important;
-    color: black !important;
+    color: #000000 !important;
   }
   .gradebook.print-mode .gb-table input[type="checkbox"] {
     display: inline-block !important;
@@ -2087,41 +2099,49 @@
     display: block !important;
   }
   .gradebook.print-mode .gb-print-signatures {
-    display: flex !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: center;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }
 
 .gb-print-header {
   display: none;
   text-align: center;
-  margin-bottom: 2rem;
-  font-family: inherit;
+  margin-bottom: 14pt;
+  font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif;
 }
 .gb-print-header h1 {
-  font-size: 1.6rem;
-  margin: 0 0 0.35rem;
-  color: #111827;
+  font-size: 18pt;
+  margin: 0 0 4pt;
+  color: #000000;
 }
 .gb-print-header p {
-  font-size: 0.95rem;
-  color: #374151;
+  font-size: 15pt;
+  color: #000000;
   margin: 0;
 }
 
 .gb-print-signatures {
   display: none;
-  justify-content: space-around;
-  margin-top: 4rem;
-  font-size: 0.9rem;
-}
-.gb-sig-line {
-  border-top: 1px solid #4b5563;
-  width: 220px;
-  margin-bottom: 0.5rem;
+  gap: 18pt;
+  margin-top: 24pt;
+  font-size: 14.5pt;
 }
 .gb-sig-block {
-  text-align: center;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  page-break-inside: avoid;
+  break-inside: avoid;
 }
+.gb-sig-dots { white-space: nowrap; }
+.gb-sig-name { margin: 2pt 0 0; font-weight: 700; text-align: center; }
+.gb-sig-role { display: block; text-align: center; }
+.gb-sig-date { margin-top: 2pt; text-align: left; white-space: nowrap; }
 
 /* Grouped Sidebar Admin Navigation Layout */
 .admin2-layout {

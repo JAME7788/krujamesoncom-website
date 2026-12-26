@@ -277,7 +277,10 @@ const AlgorithmSorter: React.FC = () => {
     <div className="game-page">
       <div className="game-topbar">
         <Link to="/games" className="game-back"><ChevronLeft size={18} /> เกมทั้งหมด</Link>
-        <h2>🧩 จัดอัลกอริทึม</h2>
+        <h2>
+          <img src="/images/games/blender/prop_algo_blocks.png" alt="" className="blender-inline-icon" />
+          จัดอัลกอริทึม 3D
+        </h2>
       </div>
 
       <div className="game-stats">
@@ -289,7 +292,7 @@ const AlgorithmSorter: React.FC = () => {
 
       {done ? (
         <div className="puzzle-card" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem' }}>🏆</div>
+          <img src="/images/games/blender/gold_star_3d.png" alt="ดาวรางวัล 3D" className="blender-hero-sprite" style={{ width: 96, height: 96 }} />
           <h2>เรียงครบ {puzzles.length} ปริศนาแล้ว</h2>
           <p>ได้ {score}/{puzzles.length * 50} คะแนน</p>
           <button className="btn-game-start" type="button" onClick={restartGame}>

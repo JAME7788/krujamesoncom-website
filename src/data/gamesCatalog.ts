@@ -3,6 +3,10 @@ export type GameTrack = 'curriculum' | 'arcade';
 
 /** เกมโซนอาร์เคด/ฝึกไหวพริบและพักสมอง (แยกออกจากเกมหลักสูตรที่ตรงตัวชี้วัด ว 4.2 / ว 4.1 ชัดเจน) */
 export const ARCADE_GAME_IDS = new Set<string>([
+  'cyber-duel-2p',
+  'tunnel-rush-3d',
+  'cyber-2048',
+  'hook-swing',
   'snake',
   'bug',
   'memory',
@@ -30,6 +34,50 @@ export interface GameInfo {
 }
 
 export const gamesCatalog: GameInfo[] = [
+  {
+    id: 'cyber-duel-2p',
+    title: '⚔️ Cyber Duel 2P: ศึก 2 คน 1 คีย์บอร์ด',
+    desc: 'ดวลสด 2 คนบนเครื่องเดียว (WASD vs ลูกศร) หรือปะทะบอท AI 3 ระดับ! รวม 3 สนามมันส์: นีออนฮอกกี้, ซิ่งชิงดาว และดวลฟ้าผ่า',
+    emoji: '⚔️',
+    level: 'ทุกระดับ',
+    skill: 'เล่น 2 คน / ไหวพริบ / ไอที',
+    color: '#06b6d4',
+    path: '/games/cyber-duel-2p',
+    track: 'arcade',
+  },
+  {
+    id: 'tunnel-rush-3d',
+    title: '🚀 Tunnel Rush 3D: ทะยานอุโมงค์ไซเบอร์',
+    desc: 'บังคับยาน 3D โมเดล Blender พุ่งทะยานอุโมงค์นีออน หมุนหลบกำแพงสีแดง ลอดวงแหวนโบนัสความเร็วสูง!',
+    emoji: '🚀',
+    level: 'ทุกระดับ',
+    skill: 'ไหวพริบ 3D / กะระยะ / โฟกัส',
+    color: '#8b5cf6',
+    path: '/games/tunnel-rush-3d',
+    track: 'arcade',
+  },
+  {
+    id: 'cyber-2048',
+    title: '💎 2048 Cyber Merge: รวมพลัง 2ⁿ',
+    desc: 'เกมปริศนารวมชิปเลขฐานสอง (2, 4, 8 ... 2048) ฝึกวางแผนล่วงหน้าและรู้จักค่ากำลังของสอง (2¹–2¹¹)',
+    emoji: '💎',
+    level: 'ป.3-ม.3',
+    skill: 'วางแผน / เลขฐานสอง 2ⁿ',
+    color: '#f59e0b',
+    path: '/games/cyber-2048',
+    track: 'arcade',
+  },
+  {
+    id: 'hook-swing',
+    title: '⚓ Hook Swing: นักเหวี่ยงแกรวิตี้',
+    desc: 'เกมฟิสิกส์เหวี่ยงเชือกสไตล์ Stickman Hook กดค้างเกี่ยวสลิงพลังงาน ปล่อยจังหวะพุ่งข้ามเหว เก็บดาวสู่ธงชัย!',
+    emoji: '⚓',
+    level: 'ทุกระดับ',
+    skill: 'ฟิสิกส์โมเมนตัม / จังหวะแม่นยำ',
+    color: '#f97316',
+    path: '/games/hook-swing',
+    track: 'arcade',
+  },
   {
     id: 'quick-answer',
     title: '⚡ เกมตอบไวคอมพิวเตอร์',

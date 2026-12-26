@@ -11,6 +11,11 @@ import {
   resetMediaReports,
 } from '../data/mediaReportsData';
 import { useToast } from './Toast';
+import {
+  COURSE_TEACHER_POSITION,
+  OFFICIAL_DATE_DOTS,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
 import './MediaReportHub.css';
 import { appConfirm } from '../services/appDialogService';
 
@@ -443,13 +448,14 @@ export const MediaReportHub: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* 5. Optional Signature Block */}
+                  {/* 5. Optional Signature Block (มาตรฐานราชการ: บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ") */}
                   {showSignature && (
-                    <div className="a4-signature-block">
-                      <div className="a4-signature-box">
-                        <p style={{ margin: '0 0 16px 0' }}>(ลงชื่อ).................................................... ผู้รายงาน</p>
-                        <p style={{ margin: '0 0 4px 0', fontWeight: 600 }}>( {item.author} )</p>
-                        <p style={{ margin: 0, color: '#4b5563', fontSize: '13px' }}>ตำแหน่ง ครู {item.schoolName || 'โรงเรียนบ้านคลองมดแดง'}</p>
+                    <div className="a4-signature-block official-sig-block">
+                      <div className="a4-signature-box official-sig-item">
+                        <div>ลงชื่อ..................................................ผู้รายงาน</div>
+                        <div className="sig-center">({item.author})</div>
+                        <div className="sig-center">ตำแหน่ง {COURSE_TEACHER_POSITION} {item.schoolName || SCHOOL_NAME}</div>
+                        <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
                       </div>
                     </div>
                   )}

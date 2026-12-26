@@ -62,7 +62,11 @@ export type GameProgressId =
   | 'electronics-101'
   | 'pixel-logic'
   | 'pour-sort'
-  | 'spot-diff';
+  | 'spot-diff'
+  | 'cyber-duel-2p'
+  | 'tunnel-rush-3d'
+  | 'cyber-2048'
+  | 'hook-swing';
 
 type StudentLike = {
   id: string;
@@ -277,6 +281,16 @@ export const getGameTargetUnits = (gameId: GameProgressId, classroom: string): T
   // ห้องปฏิบัติการอิเล็กทรอนิกส์ 3D — วงจรไฟฟ้า/อุปกรณ์อิเล็กทรอนิกส์ (การออกแบบและเทคโนโลยี)
   if (normalizedGameId === 'electronics-101') {
     return [isPrimary ? primaryDigitalUnit(classroom) : middleDesignUnit(classroom)];
+  }
+  // 4 เกมโซนอาร์เคด 3D / สไตล์ Poki (ผูกคะแนนตามทักษะหลัก)
+  if (normalizedGameId === 'cyber-duel-2p' || normalizedGameId === 'tunnel-rush-3d') {
+    return [isPrimary ? primaryAlgorithmUnit(classroom) : middleAlgorithmUnit(classroom)];
+  }
+  if (normalizedGameId === 'cyber-2048') {
+    return [isPrimary ? primaryAlgorithmUnit(classroom) : middleBinaryUnit(classroom)];
+  }
+  if (normalizedGameId === 'hook-swing') {
+    return [isPrimary ? primaryAlgorithmUnit(classroom) : middleDesignUnit(classroom)];
   }
   if (normalizedGameId === 'quick-answer') {
     if (isPrimary) {

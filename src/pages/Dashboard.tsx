@@ -78,12 +78,142 @@ const timeAgo = (ts: number): string => {
   return `${day} วันที่แล้ว`;
 };
 
+const formatCountdown = (secs: number) => {
+  if (secs <= 0) return '00:00';
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  const hStr = h > 0 ? `${h}:` : '';
+  const mStr = String(m).padStart(2, '0');
+  const sStr = String(s).padStart(2, '0');
+  return `${hStr}${mStr}:${sStr}`;
+};
+
+/** แยกตัวนับเวลาคาบเรียนเป็นคอมโพเนนต์ย่อย เพื่อไม่ให้ Dashboard ทั้งหน้า re-render ทุก 1 วินาที */
+const ScheduleBanner: React.FC<{ schedule: ClassSlot[]; classroom: string }> = ({ schedule, classroom }) => {
+  const [now, setNow] = useState(() => new Date());
+  const mySlots = schedule.filter((s) => s.classroom === classroom);
+  const todayDay = now.getDay();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const activeSlot = mySlots.find(
+    (s) =>
+      s.day === todayDay &&
+      currentMinutes >= minutesOf(s.start) &&
+      currentMinutes < minutesOf(s.end)
+  );
+
+  const upcomingToday = mySlots
+    .filter((s) => s.day === todayDay && minutesOf(s.start) > currentMinutes)
+    .sort((a, b) => minutesOf(a.start) - minutesOf(b.start))[0];
+
+  const needsTicker = Boolean(activeSlot || upcomingToday);
+  useEffect(() => {
+    if (!needsTicker) return;
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [needsTicker]);
+
+  if (mySlots.length === 0) return null;
+
+  let nextSlot: ClassSlot | null = null;
+  let daysUntilNext = 0;
+  if (!activeSlot && !upcomingToday) {
+    const sortedSlots = [...mySlots].sort((a, b) => {
+      if (a.day !== b.day) return a.day - b.day;
+      return minutesOf(a.start) - minutesOf(b.start);
+    });
+    const laterSlot = sortedSlots.find((s) => s.day > todayDay);
+    if (laterSlot) {
+      nextSlot = laterSlot;
+      daysUntilNext = laterSlot.day - todayDay;
+    } else {
+      nextSlot = sortedSlots[0];
+      daysUntilNext = 7 - todayDay + nextSlot.day;
+    }
+  }
+
+  const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  let countdownSecs = 0;
+  if (activeSlot) {
+    const [endH, endM] = activeSlot.end.split(':').map(Number);
+    countdownSecs = endH * 3600 + endM * 60 - nowSecs;
+  } else if (upcomingToday) {
+    const [startH, startM] = upcomingToday.start.split(':').map(Number);
+    countdownSecs = startH * 3600 + startM * 60 - nowSecs;
+  }
+
+  return (
+    <div
+      className="schedule-banner"
+      style={{
+        background: activeSlot
+          ? 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)'
+          : upcomingToday
+          ? 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)'
+          : 'linear-gradient(135deg, #1e293b 0%, #334155 100%)',
+        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
+      }}
+    >
+      <div className="schedule-banner-content">
+        <div className="schedule-badge">
+          {activeSlot ? (
+            <>
+              <span className="schedule-badge-pulse" />
+              กำลังเรียนอยู่ขณะนี้
+            </>
+          ) : upcomingToday ? (
+            '⏳ คาบเรียนถัดไปวันนี้'
+          ) : (
+            '📅 ตารางเรียนถัดไป'
+          )}
+        </div>
+        <div className="schedule-text">
+          {activeSlot ? (
+            <>
+              <h3>วิชา{activeSlot.subject || 'เทคโนโลยี'} (ชั้น {classroom})</h3>
+              <p>คาบเรียนกำลังดำเนินอยู่! กรุณาตั้งใจเรียนและเข้าทำกิจกรรม/แบบทดสอบ</p>
+            </>
+          ) : upcomingToday ? (
+            <>
+              <h3>วิชา{upcomingToday.subject || 'เทคโนโลยี'} (ชั้น {classroom})</h3>
+              <p>เวลา {upcomingToday.start} - {upcomingToday.end} น. เตรียมตัวให้พร้อมสำหรับการเรียนรู้!</p>
+            </>
+          ) : nextSlot ? (
+            <>
+              <h3>วิชา{nextSlot.subject || 'เทคโนโลยี'} (ชั้น {classroom})</h3>
+              <p>วัน{dayNames[nextSlot.day]} เวลา {nextSlot.start} - {nextSlot.end} น. (อีก {daysUntilNext} วัน)</p>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      {(activeSlot || upcomingToday) && (
+        <div className="schedule-countdown-box">
+          <span className="schedule-countdown-val">{formatCountdown(countdownSecs)}</span>
+          <span className="schedule-countdown-lbl">
+            {activeSlot ? 'เหลือเวลาอีก' : 'จะเริ่มในอีก'}
+          </span>
+        </div>
+      )}
+
+      {activeSlot && (
+        <div className="schedule-banner-actions">
+          <Link to="/courses" className="schedule-btn">
+            เข้าสู่บทเรียนทันที →
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Dashboard: React.FC = () => {
   const { user, partner, persistStudent } = useAuth();
   const [summary, setSummary] = useState(() =>
     user ? getSummary(user.id, user.classroom) : null
   );
-  const [now, setNow] = useState(new Date());
+  const [mountNow] = useState(() => Date.now());
   const [schedule, setSchedule] = useState<ClassSlot[]>(() => loadSchedule());
   const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
   const [showExitTicketModal, setShowExitTicketModal] = useState(false);
@@ -95,11 +225,6 @@ const Dashboard: React.FC = () => {
     return tickets.find((t) => t.studentId === user.id && t.date === getTodayDateString()) || null;
   });
   const scoreEligible = isScoreEligibleUser(user);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!scoreEligible || !user) return;
@@ -231,68 +356,10 @@ const Dashboard: React.FC = () => {
       .sort((a, b) => a.date.localeCompare(b.date));
   })();
 
-  // Calculate schedule information for user
-  const mySlots = schedule.filter((s) => s.classroom === user.classroom);
-  const todayDay = now.getDay();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-  const activeSlot = mySlots.find(
-    (s) =>
-      s.day === todayDay &&
-      currentMinutes >= minutesOf(s.start) &&
-      currentMinutes < minutesOf(s.end)
-  );
-
-  const upcomingToday = mySlots
-    .filter((s) => s.day === todayDay && minutesOf(s.start) > currentMinutes)
-    .sort((a, b) => minutesOf(a.start) - minutesOf(b.start))[0];
-
-  let nextSlot: ClassSlot | null = null;
-  let daysUntilNext = 0;
-  if (!activeSlot && !upcomingToday && mySlots.length > 0) {
-    const sortedSlots = [...mySlots].sort((a, b) => {
-      if (a.day !== b.day) return a.day - b.day;
-      return minutesOf(a.start) - minutesOf(b.start);
-    });
-    const laterSlot = sortedSlots.find((s) => s.day > todayDay);
-    if (laterSlot) {
-      nextSlot = laterSlot;
-      daysUntilNext = laterSlot.day - todayDay;
-    } else {
-      nextSlot = sortedSlots[0];
-      daysUntilNext = 7 - todayDay + nextSlot.day;
-    }
-  }
-
-  const getCountdownSecs = () => {
-    const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-    if (activeSlot) {
-      const [endH, endM] = activeSlot.end.split(':').map(Number);
-      return endH * 3600 + endM * 60 - nowSecs;
-    }
-    if (upcomingToday) {
-      const [startH, startM] = upcomingToday.start.split(':').map(Number);
-      return startH * 3600 + startM * 60 - nowSecs;
-    }
-    return 0;
-  };
-
-  const countdownSecs = getCountdownSecs();
-  const formatCountdown = (secs: number) => {
-    if (secs <= 0) return '00:00';
-    const h = Math.floor(secs / 3600);
-    const m = Math.floor((secs % 3600) / 60);
-    const s = secs % 60;
-    const hStr = h > 0 ? `${h}:` : '';
-    const mStr = String(m).padStart(2, '0');
-    const sStr = String(s).padStart(2, '0');
-    return `${hStr}${mStr}:${sStr}`;
-  };
-
   return (
     <div className="dashboard container section-padding page-transition">
-      {/* ANNOUNCEMENTS */}
-      <AnnouncementBanner />
+      {/* ANNOUNCEMENTS (แบบย่อ ไม่ดันเนื้อหาหลักตกจอ) */}
+      <AnnouncementBanner compact />
 
       {/* HEADER */}
       <div className="dashboard-header">
@@ -305,33 +372,33 @@ const Dashboard: React.FC = () => {
             {summary.lastActive ? ` • ใช้งานล่าสุด ${timeAgo(summary.lastActive)}` : ''}
           </p>
           <div className="db-status connected">
-            <Activity size={14} /> ระบบบันทึกการเรียนทำงานปกติ
+            <Activity size={14} /> ซิงก์ข้อมูลการเรียนพร้อมใช้งาน
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className={`dash-header-actions ${isJuniorPrimary ? 'junior' : ''}`}>
           <Link to="/courses" className="btn-primary">
             <BookOpen size={18} /> ไปเรียนต่อ
           </Link>
           <Link to="/homework" className="btn-secondary dash-quick-btn dash-quick-emerald">
             🧩 ใบงานโต้ตอบ
           </Link>
-          <Link to="/live" className="btn-secondary dash-quick-btn dash-quick-amber">
-            ⚡ ควิซสด
+          <Link to="/games" className="btn-secondary dash-quick-btn dash-quick-amber">
+            🎮 เกมฝึกทักษะ
           </Link>
           <Link to="/report-card" className="btn-secondary dash-quick-btn">
-            🎓 สมุดรายงานผลการเรียน
+            🎓 สมุดรายงานผล
           </Link>
         </div>
       </div>
 
-      {/* แถบสลับมุมมองแดชบอร์ด (ลดความแน่นของหน้าสำหรับ ป.1–ป.3 แต่เก็บข้อมูลครบ 100%) */}
+      {/* แถบสลับมุมมองแดชบอร์ด */}
       <div
         role="tablist"
         aria-label="หมวดข้อมูลแดชบอร์ด"
         className="dash-tab-bar"
       >
         {[
-          { id: 'today' as const, label: isJuniorPrimary ? '🌟 ภารกิจและคะแนนของหนู' : '🎯 ภาพรวมและงานของฉัน' },
+          { id: 'today' as const, label: isJuniorPrimary ? '🌟 คะแนนและภารกิจของหนู' : '🎯 ภาพรวมคะแนนและงาน' },
           { id: 'study' as const, label: '📚 บทเรียนและคลังข้อสอบ' },
           { id: 'insights' as const, label: isJuniorPrimary ? '🏅 เหรียญรางวัลและสถิติเพิ่ม' : '📈 วิเคราะห์เชิงลึก & สะท้อนคิด' },
         ].map((t) => (
@@ -348,70 +415,8 @@ const Dashboard: React.FC = () => {
         ))}
       </div>
 
-      {/* SCHEDULE INDICATOR BANNER */}
-      {mySlots.length > 0 && (
-        <div
-          className="schedule-banner"
-          style={{
-            background: activeSlot
-              ? 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)'
-              : upcomingToday
-              ? 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)'
-              : 'linear-gradient(135deg, #1e293b 0%, #334155 100%)',
-            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
-          }}
-        >
-          <div className="schedule-banner-content">
-            <div className="schedule-badge">
-              {activeSlot ? (
-                <>
-                  <span className="schedule-badge-pulse" />
-                  กำลังเรียนอยู่ขณะนี้
-                </>
-              ) : upcomingToday ? (
-                '⏳ คาบเรียนถัดไปวันนี้'
-              ) : (
-                '📅 ตารางเรียนถัดไป'
-              )}
-            </div>
-            <div className="schedule-text">
-              {activeSlot ? (
-                <>
-                  <h3>วิชา{activeSlot.subject || 'เทคโนโลยี'} (ชั้น {user.classroom})</h3>
-                  <p>คาบเรียนกำลังดำเนินอยู่! กรุณาตั้งใจเรียนและเข้าทำกิจกรรม/แบบทดสอบ</p>
-                </>
-              ) : upcomingToday ? (
-                <>
-                  <h3>วิชา{upcomingToday.subject || 'เทคโนโลยี'} (ชั้น {user.classroom})</h3>
-                  <p>เวลา {upcomingToday.start} - {upcomingToday.end} น. เตรียมตัวให้พร้อมสำหรับการเรียนรู้!</p>
-                </>
-              ) : nextSlot ? (
-                <>
-                  <h3>วิชา{nextSlot.subject || 'เทคโนโลยี'} (ชั้น {user.classroom})</h3>
-                  <p>วัน{dayNames[nextSlot.day]} เวลา {nextSlot.start} - {nextSlot.end} น. (อีก {daysUntilNext} วัน)</p>
-                </>
-              ) : null}
-            </div>
-          </div>
-
-          {(activeSlot || upcomingToday) && (
-            <div className="schedule-countdown-box">
-              <span className="schedule-countdown-val">{formatCountdown(countdownSecs)}</span>
-              <span className="schedule-countdown-lbl">
-                {activeSlot ? 'เหลือเวลาอีก' : 'จะเริ่มในอีก'}
-              </span>
-            </div>
-          )}
-
-          {activeSlot && (
-            <div className="schedule-banner-actions">
-              <Link to="/courses" className="schedule-btn">
-                เข้าสู่บทเรียนทันที →
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
+      {/* SCHEDULE INDICATOR BANNER (คอมโพเนนต์ย่อยแยก timer) */}
+      <ScheduleBanner schedule={schedule} classroom={user.classroom} />
 
       {dashTab === 'today' && (
         <>
@@ -423,24 +428,6 @@ const Dashboard: React.FC = () => {
               studentNumber={user.studentNumber}
               studentName={user.name}
             />
-          )}
-
-          {/* ปุ่มลัดใหญ่สำหรับน้อง ป.1–ป.3 */}
-          {isJuniorPrimary && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 16 }}>
-              <Link to="/courses" className="card" style={{ textDecoration: 'none', padding: '14px', borderRadius: 14, border: '1.5px solid #93c5fd', background: '#eff6ff', color: '#1e3a8a', fontWeight: 800, textAlign: 'center' }}>
-                📚 1. เปิดบทเรียน
-              </Link>
-              <Link to="/games" className="card" style={{ textDecoration: 'none', padding: '14px', borderRadius: 14, border: '1.5px solid #fcd34d', background: '#fffbeb', color: '#92400e', fontWeight: 800, textAlign: 'center' }}>
-                🎮 2. เล่นเกมฝึก
-              </Link>
-              <Link to="/homework" className="card" style={{ textDecoration: 'none', padding: '14px', borderRadius: 14, border: '1.5px solid #6ee7b7', background: '#ecfdf5', color: '#065f46', fontWeight: 800, textAlign: 'center' }}>
-                🧩 3. ทำใบงานโต้ตอบ
-              </Link>
-              <Link to="/live" className="card" style={{ textDecoration: 'none', padding: '14px', borderRadius: 14, border: '1.5px solid #f9a8d4', background: '#fdf2f8', color: '#9d174d', fontWeight: 800, textAlign: 'center' }}>
-                ⚡ 4. เล่นควิซสด
-              </Link>
-            </div>
           )}
 
           {/* Daily Question — ครูตั้งคำถามวัน */}
@@ -752,16 +739,17 @@ const Dashboard: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {upcomingEvents.slice(0, 5).map((e) => {
                   const info = eventTypeInfo[e.type];
-                  const days = Math.ceil((new Date(e.date).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                  const days = Math.ceil((new Date(e.date).getTime() - mountNow) / (1000 * 60 * 60 * 24));
                   return (
-                    <div key={e.id} style={{
-                      display: 'flex', gap: 10, padding: 10, borderRadius: 10,
-                      background: '#fafafa', border: `1px solid ${info.color}`,
-                    }}>
+                    <div
+                      key={e.id}
+                      className="dash-event-item"
+                      style={{ borderColor: info.color }}
+                    >
                       <div style={{ fontSize: '1.4rem' }}>{e.emoji || info.emoji}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <strong style={{ fontSize: '0.9rem' }}>{e.title}</strong>
-                        <div style={{ fontSize: '0.78rem', color: '#6b7280' }}>
+                        <div className="dash-event-meta">
                           {info.label} • {e.date}
                           {e.time && ` ${e.time}`}
                         </div>
@@ -833,7 +821,7 @@ const Dashboard: React.FC = () => {
             <Clock size={36} />
             <h3>เคล็ดลับวันนี้</h3>
             <p>
-              ทำแบบทดสอบทุกหน่วยเพื่อปลดล็อคคะแนน 100%! อ่านสไลด์ + ดูวิดีโอ + ลองเล่นกิจกรรม ก่อนทำควิซจะคะแนนดีขึ้น 🚀
+              ทำแบบทดสอบทุกหน่วยเพื่อปลดล็อกคะแนน 100%! อ่านสไลด์ + ดูวิดีโอ + ลองเล่นกิจกรรม ก่อนทำควิซจะคะแนนดีขึ้น 🚀
             </p>
             <Link to="/courses" className="btn-outline">
               ไปที่คอร์สเรียน

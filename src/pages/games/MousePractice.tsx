@@ -21,6 +21,7 @@ interface TargetItem {
   x: number;
   y: number;
   emoji: string;
+  sprite: string;
   label: string;
   size: number;
   type: 'single' | 'double' | 'right';
@@ -33,21 +34,29 @@ interface DragItem {
   id: number;
   name: string;
   emoji: string;
+  sprite: string;
   category: 'input' | 'output' | 'storage';
 }
 
 const DRAG_ITEMS_POOL: DragItem[] = [
-  { id: 1, name: 'เมาส์', emoji: '🖱️', category: 'input' },
-  { id: 2, name: 'คีย์บอร์ด', emoji: '⌨️', category: 'input' },
-  { id: 3, name: 'ไมโครโฟน', emoji: '🎙️', category: 'input' },
-  { id: 4, name: 'จอภาพ', emoji: '🖥️', category: 'output' },
-  { id: 5, name: 'ลำโพง', emoji: '🔊', category: 'output' },
-  { id: 6, name: 'เครื่องพิมพ์', emoji: '🖨️', category: 'output' },
-  { id: 7, name: 'แฟลชไดรฟ์', emoji: '💾', category: 'storage' },
-  { id: 8, name: 'ฮาร์ดดิสก์', emoji: '💽', category: 'storage' },
+  { id: 1, name: 'เมาส์', emoji: '🖱️', sprite: '/images/games/blender/pc_mouse.png', category: 'input' },
+  { id: 2, name: 'คีย์บอร์ด', emoji: '⌨️', sprite: '/images/games/blender/pc_keyboard.png', category: 'input' },
+  { id: 3, name: 'เว็บแคม', emoji: '📷', sprite: '/images/games/blender/device_webcam.png', category: 'input' },
+  { id: 4, name: 'จอภาพ', emoji: '🖥️', sprite: '/images/games/blender/pc_monitor.png', category: 'output' },
+  { id: 5, name: 'ลำโพง', emoji: '🔊', sprite: '/images/games/blender/pc_speakers.png', category: 'output' },
+  { id: 6, name: 'เครื่องพิมพ์', emoji: '🖨️', sprite: '/images/games/blender/device_printer.png', category: 'output' },
+  { id: 7, name: 'ดิสก์เก็บข้อมูล', emoji: '💾', sprite: '/images/games/blender/chip_disk.png', category: 'storage' },
+  { id: 8, name: 'SSD ความเร็วสูง', emoji: '💽', sprite: '/images/games/blender/pc_ssd.png', category: 'storage' },
 ];
 
-const EMOJIS = ['🍎', '🍌', '🍇', '🍉', '🍊', '🍓', '🥝', '🍑', '🍒', '🥭', '⭐', '🎈', '🚀', '💎'];
+const SINGLE_SPRITES = [
+  '/images/games/blender/snake_apple.png',
+  '/images/games/blender/gold_star_3d.png',
+  '/images/games/blender/dodge_rocket.png',
+  '/images/games/blender/chip_gem.png',
+  '/images/games/blender/dodge_bolt.png',
+  '/images/games/blender/racer_coin.png',
+];
 
 const pickRandomDragItem = () =>
   DRAG_ITEMS_POOL[Math.floor(Math.random() * DRAG_ITEMS_POOL.length)];
@@ -223,7 +232,13 @@ const MousePractice: React.FC = () => {
         id: Date.now() + Math.random(),
         x: Math.random() * (rect.width - size - 40) + 20,
         y: Math.random() * (rect.height - size - 40) + 20,
-        emoji: targetType === 'double' ? '📦' : targetType === 'right' ? '💎' : EMOJIS[Math.floor(Math.random() * EMOJIS.length)],
+        emoji: targetType === 'double' ? '📦' : targetType === 'right' ? '💎' : '⭐',
+        sprite:
+          targetType === 'double'
+            ? '/images/games/blender/prop_binary_cube.png'
+            : targetType === 'right'
+              ? '/images/games/blender/chip_gem.png'
+              : SINGLE_SPRITES[Math.floor(Math.random() * SINGLE_SPRITES.length)],
         label,
         size,
         type: targetType,
@@ -387,7 +402,10 @@ const MousePractice: React.FC = () => {
         <Link to="/games" className="game-back-link">
           <ChevronLeft size={20} /> กลับหน้ารวมเกม
         </Link>
-        <h1 className="game-title">🖱️ ภารกิจฝึกทักษะเมาส์ Pro (ว.PA ป.1)</h1>
+        <h1 className="game-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <img src="/images/games/blender/pc_mouse.png" alt="" className="blender-inline-icon" />
+          ภารกิจฝึกทักษะเมาส์ 3D Pro (ว.PA ป.1)
+        </h1>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             type="button"
@@ -516,7 +534,12 @@ const MousePractice: React.FC = () => {
         {!running && !gameOver && (
           <div className="arena-overlay">
             <div className="arena-prompt-card">
-              <div className="prompt-icon">🖱️</div>
+              <img
+                src="/images/games/blender/pc_mouse.png"
+                alt="เมาส์ 3D"
+                className="blender-hero-sprite"
+                style={{ width: 96, height: 96, marginBottom: 8 }}
+              />
               <h2>
                 {mode === 'single' && 'ฝึกคลิกซ้ายเดี่ยว (Single Click)'}
                 {mode === 'double' && 'ฝึกดับเบิลคลิกเปิดกล่อง (Double Click)'}
@@ -541,7 +564,12 @@ const MousePractice: React.FC = () => {
         {gameOver && (
           <div className="arena-overlay">
             <div className="arena-prompt-card result-card">
-              <div className="prompt-icon">🏆</div>
+              <img
+                src="/images/games/blender/gold_star_3d.png"
+                alt="ดาวรางวัล 3D"
+                className="blender-hero-sprite"
+                style={{ width: 92, height: 92, marginBottom: 6 }}
+              />
               <h2>สรุปผลการทดสอบการใช้เมาส์</h2>
               <div className="result-stats-grid">
                 <div className="res-stat-box">
@@ -590,7 +618,11 @@ const MousePractice: React.FC = () => {
             onClick={(e) => handleHit(t.id, e)}
             onContextMenu={(e) => handleContextMenu(t.id, e)}
           >
-            <span className="target-emoji">{t.emoji}</span>
+            <img
+              src={t.sprite}
+              alt={t.label}
+              style={{ width: '62%', height: '62%', objectFit: 'contain', pointerEvents: 'none', filter: 'drop-shadow(0 4px 8px rgba(15, 23, 42, 0.35))' }}
+            />
             <span className="target-label">{t.label}</span>
           </div>
         ))}
@@ -601,7 +633,7 @@ const MousePractice: React.FC = () => {
             {/* Draggable Item */}
             <div className="draggable-source-area">
               <div className="drag-instruction-text">
-                👇 ลากอุปกรณ์นี้ไปใส่ในกล่องหมวดหมู่ที่ถูกต้อง:
+                👇 ลากอุปกรณ์ 3D นี้ไปใส่ในกล่องหมวดหมู่ที่ถูกต้อง:
               </div>
               {currentDragItem && (
                 <div
@@ -609,7 +641,11 @@ const MousePractice: React.FC = () => {
                   draggable
                   onDragStart={handleDragStart}
                 >
-                  <span className="drag-emoji">{currentDragItem.emoji}</span>
+                  <img
+                    src={currentDragItem.sprite}
+                    alt={currentDragItem.name}
+                    style={{ width: 52, height: 52, objectFit: 'contain', pointerEvents: 'none' }}
+                  />
                   <span className="drag-name">{currentDragItem.name}</span>
                   <span className="drag-hint">👈 คลิกค้างแล้วลาก</span>
                 </div>
@@ -780,13 +816,24 @@ const MousePractice: React.FC = () => {
         .mouse-arena {
           position: relative;
           width: 100%;
-          height: 480px;
-          background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
-          border: 2px dashed #cbd5e1;
-          border-radius: 16px;
+          height: clamp(360px, calc(100dvh - 360px), 520px);
+          background:
+            radial-gradient(ellipse at 50% 25%, rgba(56, 189, 248, 0.16) 0%, transparent 55%),
+            repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.08) 0 1px, transparent 1px 44px),
+            repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.08) 0 1px, transparent 1px 44px),
+            linear-gradient(180deg, #0b142c 0%, #111c3a 100%);
+          border: 2px solid rgba(56, 189, 248, 0.42);
+          border-radius: 20px;
           overflow: hidden;
           cursor: crosshair;
           user-select: none;
+          box-shadow: 0 18px 40px rgba(2, 6, 23, 0.32);
+        }
+
+        .drag-instruction-text {
+          font-size: 0.98rem;
+          font-weight: 800;
+          color: #f8fafc;
         }
 
         .arena-overlay {

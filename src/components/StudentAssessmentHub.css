@@ -864,21 +864,34 @@
   }
 }
 
+.sah-print-signatures {
+  display: none;
+}
+
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
+  }
+
   body:has(.student-assessment-hub) * {
-    visibility: hidden;
+    visibility: hidden !important;
   }
 
   .student-assessment-hub,
   .student-assessment-hub * {
-    visibility: visible;
+    visibility: visible !important;
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
   }
 
   .student-assessment-hub {
     position: absolute;
     inset: 0;
-    padding: 12mm;
-    background: white;
+    padding: 0 !important;
+    background: #ffffff !important;
+    font-size: 16pt !important;
+    line-height: 1.35 !important;
   }
 
   .sah-controls,
@@ -887,7 +900,10 @@
   .sah-roster,
   .sah-intro button,
   .sah-save-state,
-  .sah-notes {
+  .sah-notes,
+  .sah-draft-tools,
+  .sah-footer,
+  .student-assessment-hub .no-print {
     display: none !important;
   }
 
@@ -898,7 +914,46 @@
   }
 
   .sah-editor {
-    border: 1px solid #aaa;
+    border: 1px solid #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .student-assessment-hub table {
+    border-collapse: collapse !important;
+    font-size: 14.5pt !important;
+  }
+
+  .student-assessment-hub thead {
+    display: table-header-group !important;
+  }
+
+  .student-assessment-hub tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .student-assessment-hub th,
+  .student-assessment-hub td {
+    border: 1px solid #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .student-assessment-hub th {
+    background: #f2f2f2 !important;
+  }
+
+  .student-assessment-hub textarea,
+  .student-assessment-hub input,
+  .student-assessment-hub select {
+    border: 1px solid #000000 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .sah-print-signatures {
+    display: grid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }
 

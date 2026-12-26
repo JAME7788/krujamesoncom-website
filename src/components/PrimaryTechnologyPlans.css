@@ -947,6 +947,11 @@
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
+  }
+
   body:has(.ptplan-shell) * {
     visibility: hidden !important;
   }
@@ -954,14 +959,18 @@
   .ptplan-shell,
   .ptplan-shell * {
     visibility: visible !important;
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
   }
 
   .ptplan-shell {
     position: absolute;
     inset: 0;
     width: 100%;
-    color: #000;
-    font-size: 10pt;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 16pt !important;
+    line-height: 1.35 !important;
   }
 
   .ptplan-actions,
@@ -981,16 +990,32 @@
     padding: 0;
     border: 0;
     box-shadow: none;
-    font-size: 11pt;
+    background: #ffffff !important;
+    font-size: 16pt !important;
+  }
+
+  .ptplan-child-brief,
+  .ptplan-outcome,
+  .ptplan-course-description,
+  .ptplan-paper h4 > span,
+  .ptplan-period-number,
+  .ptplan-kpa-mark {
+    background: #f2f2f2 !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
   }
 
   .ptplan-title-block,
   .ptplan-phase,
   .ptplan-indicators > div,
   .ptplan-kpa > div,
-  .ptplan-assessment-map > div {
-    break-inside: avoid;
-    box-shadow: none;
+  .ptplan-assessment-map > div,
+  .ptplan-signature {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    border-color: #000000 !important;
   }
 
   .ptplan-document section {
@@ -1005,6 +1030,26 @@
   .ptplan-formal-table,
   .ptplan-meta-table table {
     min-width: 0;
+    border-collapse: collapse !important;
+    font-size: 14.5pt !important;
+  }
+
+  .ptplan-document thead {
+    display: table-header-group !important;
+  }
+
+  .ptplan-table-wrap th,
+  .ptplan-table-wrap td,
+  .ptplan-formal-table th,
+  .ptplan-formal-table td {
+    border: 1px solid #000000 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .ptplan-table-wrap th,
+  .ptplan-formal-table th {
+    background: #f2f2f2 !important;
   }
 
   .ptplan-table-wrap tr,
@@ -1013,5 +1058,6 @@
   .ptplan-outcome,
   .ptplan-course-description {
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

@@ -1,11 +1,12 @@
 // ตัวสร้างไฟล์ .docx จริงในเบราว์เซอร์ โดยไม่ต้องเพิ่มไลบรารีภายนอก
-//
-// ทำไมต้องเขียนเอง: ของเดิมในระบบส่งออกเป็น HTML แล้วตั้งนามสกุลเป็น .doc
-// ซึ่ง Word เปิดได้ก็จริงแต่ไม่ใช่ไฟล์ Word แท้ ฟอร์แมตเพี้ยนเวลาแก้ต่อ
-// และเอกสารราชการที่ต้องส่งจริงควรเป็น .docx แท้
-//
-// .docx คือไฟล์ ZIP ที่ข้างในเป็น XML เราจึงเขียน ZIP เองได้
-// ใช้แบบ stored (ไม่บีบอัด) ซึ่ง Word รองรับปกติ และทำให้โค้ดสั้นและตรวจสอบง่าย
+// มาตรฐานเอกสารราชการโรงเรียน:
+// - กระดาษ A4 ฟอนต์ TH Sarabun New ขนาดเนื้อความ 16 pt
+// - ขอบกระดาษมาตรฐาน ซ้าย 3 ซม. (1701 twips), ขวา/บน/ล่าง 2 ซม. (1134 twips)
+// - รองรับตารางจริง (<w:tbl>) พร้อมหัวตารางซ้ำทุกหน้า (<w:tblHeader/>) และกันแถวฉีก (<w:cantSplit/>)
+// - รองรับการสลับแนวตั้ง/แนวนอนเฉพาะส่วน (per-section landscape)
+// - รองรับ keepNext / keepLines กันกล่องลงชื่อและหัวข้อถูกตัดข้ามหน้า
+
+import { OFFICIAL_DATE_DOTS, type OfficialSignerSpec } from '../config/schoolProfile';
 
 const encoder = new TextEncoder();
 
@@ -157,16 +158,90 @@ export interface DocxParagraph {
   indentLeft?: number;
   /** เยื้องบรรทัดแรก หน่วย twip */
   indentFirstLine?: number;
+  spaceBefore?: number;
   spaceAfter?: number;
-  fontSize?: number;   // หน่วย pt
+  /** ระยะห่างบรรทัด หน่วย 1/240 ของ 1 บรรทัด (ค่าเริ่มต้น 276 = 1.15 เท่า, ต้นฉบับกระชับใช้ 216–228) */
+  lineSpacing?: number;
+  fontSize?: number;   // หน่วย pt (มาตรฐานราชการ = 16)
+  /** กันไม่ให้ย่อหน้านี้แยกหน้าจากย่อหน้าถัดไป (ใช้กับหัวข้อและช่องลงชื่อ) */
+  keepNext?: boolean;
+  /** กันไม่ให้บรรทัดในย่อหน้านี้ฉีกข้ามหน้า */
+  keepLines?: boolean;
+}
+
+export interface DocxTableCell {
+  text?: string;
+  paragraphs?: DocxParagraph[];
+  bold?: boolean;
+  align?: 'left' | 'center' | 'right' | 'both';
+  /** พื้นเทาอ่อน (#F2F2F2) เฉพาะหัวตารางหรือแถวรวม — ห้ามใช้สี */
+  shaded?: boolean;
+  colSpan?: number;
+  widthTwips?: number;
+}
+
+export interface DocxTableRow {
+  cells: DocxTableCell[];
+  /** แถวหัวตาราง: พิมพ์ซ้ำทุกหน้าอัตโนมัติใน Word (<w:tblHeader/>) */
+  isHeader?: boolean;
+  /** แถวรวม/สรุป: พื้นเทาอ่อน #F2F2F2 */
+  shaded?: boolean;
+}
+
+export interface DocxTable {
+  kind: 'table';
+  rows: DocxTableRow[];
+  /** 'black' = เส้นตารางสีดำ #000000 (ค่าเริ่มต้น), 'none' = ตารางจัดแนวไร้เส้นขอบ (เช่น ช่องลงชื่อ) */
+  border?: 'black' | 'none';
+  /** ลดระยะขอบในเซลล์สำหรับตารางจัดแนวแบบกระชับ (เช่น แบบฟอร์ม 1 หน้าตามต้นฉบับโรงเรียน) */
+  compact?: boolean;
+  colWidthsTwips?: number[];
+  fontSize?: number;
+  spaceAfter?: number;
+}
+
+export type DocxBlock =
+  | DocxParagraph
+  | DocxTable
+  | '__PAGEBREAK__'
+  | '__SECTION_LANDSCAPE__'
+  | '__SECTION_PORTRAIT__';
+
+export interface DocxMarginsTwips {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
+export interface DocxOptions {
+  orientation?: 'portrait' | 'landscape';
+  /** กำหนดระยะขอบกระดาษเองเมื่อยึดตามต้นฉบับโรงเรียน (ค่าเริ่มต้น ซ้าย 3 ซม. ขวา/บน/ล่าง 2 ซม.) */
+  marginsTwips?: DocxMarginsTwips;
 }
 
 const FONT = 'TH Sarabun New';
+
+const buildSectXml = (orientation: 'portrait' | 'landscape', margins?: DocxMarginsTwips): string => {
+  if (orientation === 'landscape') {
+    const top = margins?.top ?? 850;
+    const right = margins?.right ?? 850;
+    const bottom = margins?.bottom ?? 850;
+    const left = margins?.left ?? 1417;
+    return `<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="${top}" w:right="${right}" w:bottom="${bottom}" w:left="${left}" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>`;
+  }
+  const top = margins?.top ?? 1134;
+  const right = margins?.right ?? 1134;
+  const bottom = margins?.bottom ?? 1134;
+  const left = margins?.left ?? 1701;
+  return `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${top}" w:right="${right}" w:bottom="${bottom}" w:left="${left}" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr>`;
+};
 
 const runXml = (run: DocxRun, fontSize: number) => {
   const half = Math.round(fontSize * 2); // Word ใช้ครึ่ง pt
   const props = [
     `<w:rFonts w:ascii="${FONT}" w:hAnsi="${FONT}" w:cs="${FONT}"/>`,
+    `<w:color w:val="000000"/>`,
     `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`,
     run.bold ? '<w:b/><w:bCs/>' : '',
     run.underline ? '<w:u w:val="single"/>' : '',
@@ -185,8 +260,67 @@ const paragraphXml = (p: DocxParagraph) => {
     ? `<w:ind${p.indentLeft ? ` w:left="${p.indentLeft}"` : ''}${p.indentFirstLine ? ` w:firstLine="${p.indentFirstLine}"` : ''}/>`
     : '';
   const align = p.align && p.align !== 'left' ? `<w:jc w:val="${p.align}"/>` : '';
-  const spacing = `<w:spacing w:after="${p.spaceAfter ?? 40}" w:line="276" w:lineRule="auto"/>`;
-  return `<w:p><w:pPr>${spacing}${indent}${align}</w:pPr>${p.runs.map((r) => runXml(r, size)).join('')}</w:p>`;
+  const keepNext = p.keepNext ? '<w:keepNext/>' : '';
+  const keepLines = p.keepLines ? '<w:keepLines/>' : '';
+  const before = p.spaceBefore ? ` w:before="${p.spaceBefore}"` : '';
+  const line = p.lineSpacing ?? 276;
+  const spacing = `<w:spacing${before} w:after="${p.spaceAfter ?? 40}" w:line="${line}" w:lineRule="auto"/>`;
+  return `<w:p><w:pPr>${keepNext}${keepLines}${spacing}${indent}${align}</w:pPr>${p.runs.map((r) => runXml(r, size)).join('')}</w:p>`;
+};
+
+const tableXml = (table: DocxTable) => {
+  const isBorderless = table.border === 'none';
+  const defaultFontSize = table.fontSize ?? (isBorderless ? 16 : 14);
+  const borders = isBorderless
+    ? `<w:tblBorders>
+        <w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/>
+        <w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>
+      </w:tblBorders>`
+    : `<w:tblBorders>
+        <w:top w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+        <w:left w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+        <w:bottom w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+        <w:right w:val="single" w:sz="6" w:space="0" w:color="000000"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="000000"/>
+      </w:tblBorders>`;
+
+  const tblGrid = table.colWidthsTwips && table.colWidthsTwips.length > 0
+    ? `<w:tblGrid>${table.colWidthsTwips.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`
+    : '';
+
+  const rowsXml = table.rows.map((row) => {
+    const trPr = `<w:trPr><w:cantSplit/>${row.isHeader ? '<w:tblHeader/>' : ''}</w:trPr>`;
+    const cellsXml = row.cells.map((cell, colIdx) => {
+      const width = cell.widthTwips ?? table.colWidthsTwips?.[colIdx];
+      const tcW = width ? `<w:tcW w:w="${width}" w:type="dxa"/>` : '<w:tcW w:w="0" w:type="auto"/>';
+      const gridSpan = cell.colSpan && cell.colSpan > 1 ? `<w:gridSpan w:val="${cell.colSpan}"/>` : '';
+      const shouldShade = !isBorderless && (cell.shaded || row.isHeader || row.shaded);
+      const shd = shouldShade ? '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' : '';
+      const cellMar = table.compact
+        ? '<w:tcMar><w:top w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tcMar>'
+        : isBorderless
+          ? '<w:tcMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar>'
+          : '<w:tcMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>';
+      const paras = cell.paragraphs && cell.paragraphs.length > 0
+        ? cell.paragraphs.map((p) => paragraphXml({ fontSize: defaultFontSize, spaceAfter: table.compact ? 0 : 20, ...p })).join('')
+        : paragraphXml({
+            runs: [{ text: cell.text ?? '', bold: cell.bold ?? row.isHeader }],
+            align: cell.align ?? (row.isHeader ? 'center' : 'left'),
+            fontSize: defaultFontSize,
+            spaceAfter: table.compact ? 0 : 20,
+            lineSpacing: table.compact ? 228 : undefined,
+          });
+      return `<w:tc><w:tcPr>${tcW}${gridSpan}${shd}${cellMar}</w:tcPr>${paras}</w:tc>`;
+    }).join('');
+    return `<w:tr>${trPr}${cellsXml}</w:tr>`;
+  }).join('');
+
+  const spacer = table.spaceAfter !== undefined && table.spaceAfter > 0
+    ? paragraphXml({ runs: [{ text: '' }], spaceAfter: table.spaceAfter, fontSize: 8 })
+    : '';
+
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>${borders}</w:tblPr>${tblGrid}${rowsXml}</w:tbl>${spacer}`;
 };
 
 /** ตัวคั่นหน้า ใช้ขึ้นหน้าใหม่ระหว่างบันทึกแต่ละคาบ */
@@ -195,20 +329,125 @@ export const pageBreak = (): DocxParagraph => ({
   spaceAfter: 0,
 });
 
+/**
+ * สร้างตารางลงชื่อมาตรฐานราชการสำหรับ .docx (ไร้เส้นขอบ + cantSplit ไม่ฉีกข้ามหน้า)
+ * บรรทัด "วันที่" ชิดซ้ายตรงแนวคำว่า "ลงชื่อ" ตามกติกาสกิลเอกสารราชการโรงเรียน
+ */
+export const buildOfficialSignatureDocxTable = (
+  signers: OfficialSignerSpec[],
+  options?: { fontSize?: number; singleAlignRight?: boolean; compact?: boolean; lineSpacing?: number },
+): DocxTable => {
+  const fontSize = options?.fontSize ?? 16;
+  const lineSpacing = options?.lineSpacing ?? (options?.compact ? 220 : 276);
+  const cols = signers.length === 1 && options?.singleAlignRight !== false
+    ? 1
+    : (signers.length <= 3 ? signers.length : 2);
+  const makeParas = (s: OfficialSignerSpec): DocxParagraph[] => {
+    const prefix = s.signPrefix ?? 'ลงชื่อ';
+    const suffix = s.signSuffix ? ` ${s.signSuffix}` : '';
+    const dotCount = cols >= 2 ? (s.signSuffix ? 26 : 36) : 36;
+    const signDots = '.'.repeat(dotCount);
+    const nameLine = s.name ? `(${s.name})` : '(...........................................)';
+    const posLine = s.position
+      ? (s.omitPositionPrefix || s.position.startsWith('ตำแหน่ง') ? s.position : `ตำแหน่ง ${s.position}`)
+      : 'ตำแหน่ง...........................................';
+    const paras: DocxParagraph[] = [];
+    if (s.heading) {
+      paras.push({ runs: [{ text: s.heading, bold: true }], align: 'center', fontSize, spaceAfter: 20, lineSpacing, keepNext: true });
+    }
+    paras.push(
+      { runs: [{ text: `${prefix}${signDots}${suffix}` }], align: s.includeDate === false ? 'center' : 'left', fontSize, spaceAfter: 0, lineSpacing, keepNext: true, keepLines: true },
+      { runs: [{ text: nameLine }], align: 'center', fontSize, spaceAfter: 0, lineSpacing, keepNext: true, keepLines: true },
+      { runs: [{ text: posLine }], align: 'center', fontSize, spaceAfter: 0, lineSpacing, keepNext: Boolean(s.organization || s.includeDate !== false), keepLines: true },
+    );
+    if (s.organization) {
+      paras.push({
+        runs: [{ text: s.organization }],
+        align: 'center',
+        fontSize,
+        spaceAfter: 0,
+        lineSpacing,
+        keepNext: s.includeDate !== false,
+        keepLines: true,
+      });
+    }
+    if (s.includeDate !== false) {
+      paras.push({
+        runs: [{ text: s.dateText || OFFICIAL_DATE_DOTS }],
+        align: 'left',
+        fontSize,
+        spaceAfter: options?.compact ? 0 : 40,
+        lineSpacing,
+        keepLines: true,
+      });
+    }
+    return paras;
+  };
+
+  // ผู้ลงนาม 1 คน: วางฝั่งขวา
+  if (signers.length === 1 && options?.singleAlignRight !== false) {
+    return {
+      kind: 'table',
+      border: 'none',
+      compact: options?.compact,
+      colWidthsTwips: [3800, 5000],
+      fontSize,
+      rows: [{ cells: [{ text: '' }, { paragraphs: makeParas(signers[0]) }] }],
+    };
+  }
+
+  const colWidth = Math.floor(8800 / cols);
+  const rows: DocxTableRow[] = [];
+  for (let i = 0; i < signers.length; i += cols) {
+    const slice = signers.slice(i, i + cols);
+    const cells: DocxTableCell[] = slice.map((s) => ({ paragraphs: makeParas(s), widthTwips: colWidth }));
+    while (cells.length < cols) cells.push({ text: '', widthTwips: colWidth });
+    rows.push({ cells });
+  }
+
+  return {
+    kind: 'table',
+    border: 'none',
+    compact: options?.compact,
+    colWidthsTwips: Array.from({ length: cols }, () => colWidth),
+    fontSize,
+    rows,
+  };
+};
+
 const PAGE_BREAK_XML = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 
 /**
- * สร้างไฟล์ .docx จากรายการย่อหน้า
- * ใช้ตัวคั่น __PAGEBREAK__ แทนตำแหน่งที่ต้องขึ้นหน้าใหม่
+ * สร้างไฟล์ .docx จากรายการบล็อก (ย่อหน้า / ตารางจริง / ขึ้นหน้าใหม่ / สลับแนวกระดาษเฉพาะส่วน)
  */
-export const buildDocx = (paragraphs: Array<DocxParagraph | '__PAGEBREAK__'>): Blob => {
-  const body = paragraphs
-    .map((p) => (p === '__PAGEBREAK__' ? PAGE_BREAK_XML : paragraphXml(p)))
+export const buildDocx = (blocks: DocxBlock[], options?: DocxOptions): Blob => {
+  let currentOrientation: 'portrait' | 'landscape' = options?.orientation ?? 'portrait';
+
+  const body = blocks
+    .map((block) => {
+      if (block === '__PAGEBREAK__') return PAGE_BREAK_XML;
+      if (block === '__SECTION_LANDSCAPE__') {
+        const closing = buildSectXml(currentOrientation, options?.marginsTwips);
+        currentOrientation = 'landscape';
+        return `<w:p><w:pPr>${closing}</w:pPr></w:p>`;
+      }
+      if (block === '__SECTION_PORTRAIT__') {
+        const closing = buildSectXml(currentOrientation, options?.marginsTwips);
+        currentOrientation = 'portrait';
+        return `<w:p><w:pPr>${closing}</w:pPr></w:p>`;
+      }
+      if ('kind' in block && block.kind === 'table') {
+        return tableXml(block);
+      }
+      return paragraphXml(block as DocxParagraph);
+    })
     .join('');
+
+  const finalSect = buildSectXml(currentOrientation, options?.marginsTwips);
 
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-<w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1021" w:bottom="1134" w:left="1021" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body>
+<w:body>${body}${finalSect}</w:body>
 </w:document>`;
 
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

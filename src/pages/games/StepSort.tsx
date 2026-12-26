@@ -193,12 +193,15 @@ const StepSort: React.FC = () => {
   return (
     <div className="game-page compact-game-page" style={{ maxWidth: 620, textAlign: 'center' }}>
       <Link to="/games" className="btn-ghost" style={{ float: 'left' }}><ChevronLeft size={16} /> เกมทั้งหมด</Link>
-      <h1>🔢 เรียงขั้นตอนด้วยรูป</h1>
+      <h1>
+        <img src="/images/games/blender/prop_algo_blocks.png" alt="" className="blender-inline-icon" />
+        เรียงขั้นตอนด้วยรูป 3D
+      </h1>
       <p style={{ color: '#6b7280' }}>กดการ์ดเรียงลำดับให้ถูกต้อง ({task.steps.length} ขั้นตอน) — ฝึกคิดเป็นขั้นตอนและอัลกอริทึม</p>
 
       {done ? (
         <div className="card" style={{ padding: '2rem' }}>
-          <div style={{ fontSize: '3rem' }}>{score >= Math.ceil(TASKS.length * 0.8) ? '🏆' : '😃'}</div>
+          <img src="/images/games/blender/gold_star_3d.png" alt="ดาวรางวัล 3D" className="blender-hero-sprite" style={{ width: 92, height: 92 }} />
           <h2>เรียงถูก {score}/{TASKS.length} เรื่อง!</h2>
           <p>เก่งมาก! การเรียงขั้นตอนคือพื้นฐานของ "อัลกอริทึม"</p>
           <button className="btn-primary" onClick={restart}><RotateCcw size={16} /> เล่นอีกครั้ง</button>

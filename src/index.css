@@ -1,20 +1,33 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap');
+/* Fonts loaded cleanly in index.html (<link> Outfit + Sarabun) */
 
 /* ========== Dark Mode ========== */
 html[data-theme="dark"] {
   color-scheme: dark;
   --background: #0f172a;
   --surface: #1e293b;
+  --surface-elevated: #273549;
   --card: #1e293b;
   --text-main: #e2e8f0;
   --text-muted: #94a3b8;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-light: rgba(255, 255, 255, 0.04);
-  --glass-bg: rgba(30, 41, 59, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-light: rgba(255, 255, 255, 0.05);
+  --glass-bg: rgba(30, 41, 59, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.1);
   --primary-soft: rgba(245, 158, 11, 0.16);
   --primary-ink: #FCD34D;
   --primary-ring: #FCD34D;
+  --banner-info-bg: rgba(37, 99, 235, 0.18);
+  --banner-info-border: rgba(96, 165, 250, 0.42);
+  --banner-info-ink: #93c5fd;
+  --banner-warn-bg: rgba(217, 119, 6, 0.2);
+  --banner-warn-border: rgba(251, 191, 36, 0.45);
+  --banner-warn-ink: #fcd34d;
+  --banner-urgent-bg: rgba(220, 38, 38, 0.2);
+  --banner-urgent-border: rgba(248, 113, 113, 0.45);
+  --banner-urgent-ink: #fca5a5;
+  --banner-celebration-bg: rgba(22, 163, 74, 0.2);
+  --banner-celebration-border: rgba(74, 222, 128, 0.45);
+  --banner-celebration-ink: #86efac;
 }
 
 html[data-theme="dark"] .badge-yellow {
@@ -107,7 +120,21 @@ html[data-theme="dark"] .search-kbd {
 
   --background: #FAF9F6;
   --surface: #F3F2EE;
+  --surface-elevated: #FFFFFF;
   --card: #FFFFFF;
+
+  --banner-info-bg: #EFF6FF;
+  --banner-info-border: #93C5FD;
+  --banner-info-ink: #1D4ED8;
+  --banner-warn-bg: #FFFBEB;
+  --banner-warn-border: #FCD34D;
+  --banner-warn-ink: #92400E;
+  --banner-urgent-bg: #FEF2F2;
+  --banner-urgent-border: #FCA5A5;
+  --banner-urgent-ink: #B91C1C;
+  --banner-celebration-bg: #ECFDF5;
+  --banner-celebration-border: #6EE7B7;
+  --banner-celebration-ink: #047857;
 
   --text-main: #0F172A;
   --text-muted: #57606F;
@@ -163,7 +190,6 @@ body {
     radial-gradient(circle at 50% 92%, rgba(99, 102, 241, 0.06) 0%, transparent 45%),
     radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
-  background-attachment: fixed;
   color: var(--text-main);
   line-height: 1.5;
   overflow-x: hidden;
@@ -399,6 +425,7 @@ button {
    ============================================ */
 button:focus-visible,
 a:focus-visible,
+[role="button"]:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
@@ -422,11 +449,13 @@ html { scrollbar-color: #E7DFC6 transparent; accent-color: #F59E0B; caret-color:
   color: #1f2937;
 }
 
-/* Reduced motion support */
+/* Reduced motion support (หยุด infinite animations ด้วย ไม่ปล่อยวนที่ 0.01ms) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -661,3 +690,121 @@ html[data-theme="dark"] .hw-iw-tag {
   background: rgba(255, 255, 255, 0.08);
   color: #cbd5e1;
 }
+
+/* ============================================
+   Global Print Standards (เอกสารราชการโรงเรียน)
+   - ซ่อน UI เว็บ/ปุ่มลอยทั้งหมดตอนพิมพ์
+   - แสดงเนื้อหาที่ถูกซ่อนด้วย animation/scroll-reveal
+   - รีเซ็ตพื้นหลังขาว ตัวอักษรดำ ตารางพิมพ์หัวซ้ำทุกหน้า
+   ============================================ */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
+  }
+
+  @page landscape {
+    size: A4 landscape;
+    margin: 1.5cm 1.5cm 1.5cm 2.5cm;
+  }
+
+  html,
+  body,
+  html[data-theme="dark"],
+  html[data-theme="dark"] body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .navbar,
+  .footer,
+  .footer-top-gradient,
+  .ai-tutor-trigger,
+  .ai-overlay,
+  .ccw-trigger,
+  .ccw-broadcast-toast,
+  .ccw-overlay,
+  .mobile-menu,
+  .mobile-menu-backdrop,
+  .portal-skip-link,
+  .no-print,
+  [data-no-print] {
+    display: none !important;
+  }
+
+  .page-transition,
+  [data-framer-appear-id],
+  main,
+  main * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .page-transition,
+  main section,
+  main article {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .official-landscape-section {
+    page: landscape;
+  }
+
+  .official-sig-block,
+  .official-sig-table {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
+/* คลาสช่องลงชื่อมาตรฐานสำหรับหน้าพิมพ์ React (บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ") */
+.official-sig-grid {
+  display: grid;
+  gap: 16pt 20pt;
+  margin-top: 22pt;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.official-sig-grid.cols-1 { grid-template-columns: 1fr; justify-items: end; }
+.official-sig-grid.cols-2 { grid-template-columns: repeat(2, 1fr); justify-items: center; }
+.official-sig-grid.cols-3 { grid-template-columns: repeat(3, 1fr); justify-items: center; }
+.official-sig-grid.cols-4 { grid-template-columns: repeat(2, 1fr); justify-items: center; }
+.official-sig-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  min-width: 210pt;
+  font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif;
+  font-size: 16pt;
+  line-height: 1.5;
+  color: #000000;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.official-sig-item .sig-center {
+  text-align: center;
+}
+.official-sig-item .sig-date {
+  text-align: left;
+  white-space: nowrap;
+}
+

@@ -110,7 +110,10 @@ const BinaryGame: React.FC = () => {
     <div className="game-page">
       <div className="game-topbar">
         <Link to="/games" className="game-back"><ChevronLeft size={18} /> เกมทั้งหมด</Link>
-        <h2>🔢 แปลงเลขฐานสอง (Binary)</h2>
+        <h2>
+          <img src="/images/games/blender/prop_binary_cube.png" alt="" className="blender-inline-icon" />
+          แปลงเลขฐานสอง 3D (Binary)
+        </h2>
       </div>
 
       <div className="game-stats">
@@ -126,20 +129,16 @@ const BinaryGame: React.FC = () => {
 
       {/* Difficulty selector */}
       <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', margin: '0.75rem 0' }}>
-        <span style={{ fontSize: '0.88rem', fontWeight: 'bold', color: '#475569' }}>ระดับความยาก:</span>
+        <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#e2e8f0' }}>ระดับความยาก:</span>
         {(['4bit', '6bit', '8bit'] as const).map((mode) => (
           <button
             key={mode}
             type="button"
+            className={`mode-btn ${difficulty === mode ? 'active' : ''}`}
             style={{
               padding: '6px 14px',
-              borderRadius: '8px',
-              border: difficulty === mode ? '2px solid #2563eb' : '1px solid #cbd5e1',
-              background: difficulty === mode ? '#2563eb' : '#fff',
-              color: difficulty === mode ? '#fff' : '#1e293b',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
+              minHeight: 38,
+              fontSize: '0.88rem',
             }}
             onClick={() => changeDifficulty(mode)}
           >
@@ -150,6 +149,12 @@ const BinaryGame: React.FC = () => {
 
       <div className="binary-card">
         <div className="binary-target">
+          <img
+            src="/images/games/blender/prop_binary_cube.png"
+            alt="ลูกบาศก์เลขฐานสอง 3D"
+            className="blender-hero-sprite"
+            style={{ width: 72, height: 72, marginBottom: 4 }}
+          />
           <p>แปลงเลขนี้เป็น Binary ({difficulty === '4bit' ? '4 หลัก' : difficulty === '6bit' ? '6 หลัก' : '8 หลัก'}):</p>
           <h1>{target}</h1>
         </div>

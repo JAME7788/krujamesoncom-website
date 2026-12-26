@@ -1,40 +1,203 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  BookOpen,
+  Dices,
+  Flame,
   Gamepad2,
   Play,
   Search,
-  Sparkles,
-  Trophy,
+  SlidersHorizontal,
+  Swords,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { isSfxMuted, setSfxMuted, playWinSound } from '../../utils/celebrate';
-import { gamesCatalog, getGameTrack, type GameTrack } from '../../data/gamesCatalog';
+import { isAdminPortalUser } from '../../services/userAccessService';
+import { isSfxMuted, playWinSound, setSfxMuted } from '../../utils/celebrate';
+import { getGameTrack, type GameTrack } from '../../data/gamesCatalog';
+import { getGameBlenderAsset } from '../../data/gameBlenderAssets';
 import {
   CT_PILLARS,
-  calculateStudentCtProfile,
   type CtPillar,
 } from '../../services/computationalThinkingService';
 import {
-  getUnifiedStudentLearningSnapshot,
   fetchGameCustomConfigsFromCloud,
   getAllUnifiedGames,
+  getUnifiedStudentLearningSnapshot,
 } from '../../services/unifiedDatabaseService';
-import { speakThai, stopSpeech } from '../../utils/speechService';
 import BloomTaxonomyBadge from '../../components/BloomTaxonomyBadge';
 import { getActivityBloomLevel } from '../../services/bloomTaxonomyService';
 import './Games.css';
 import './GameStyles.css';
 
+type ArcadeMood = 'hot' | 'multiplayer' | 'action' | 'puzzle' | 'build' | 'all';
 type GradeFilter = 'all' | 'lower-primary' | 'upper-primary' | 'secondary';
 type CtFilter = 'all' | CtPillar;
 type PlayStatusFilter = 'all' | 'played' | 'unplayed';
 type TrackFilter = 'all' | GameTrack;
+
+/** รายชื่อเกมที่มีภาพปก .webp จริงอยู่ใน public/media/reports/games/ (กัน 404 ในคอนโซล) */
+const GAMES_WITH_COVER_ART = new Set<string>([
+  'algorithm-runner-3d',
+  'algorithm',
+  'binary',
+  'bomb-collector',
+  'bug',
+  'claw-platformer',
+  'coding-studio',
+  'color-code-pixel',
+  'ct-board',
+  'cyber-cop',
+  'cyber-racer',
+  'cyber-shield',
+  'device-match',
+  'digital-city-quest',
+  'electronics-101',
+  'file-organizer',
+  'flowchart-bingo',
+  'keyboard',
+  'logic-gates',
+  'maze',
+  'memory',
+  'mouse',
+  'obstacle-dodge',
+  'pattern',
+  'pc-builder',
+  'pixel-art',
+  'quick-answer',
+  'robot-maker',
+  'safety',
+  'search-smart',
+  'situation-reaction',
+  'snake',
+  'sorting-dash',
+  'space-treasure',
+  'step-sort',
+  'stroop-color',
+  'tech-system',
+  'tycoon',
+]);
+
+/** ลำดับความมันส์บนหน้า "ฮิตสุด" (เอาเกมแอ็กชัน 2P 3D เกมดังขึ้นแถวแรกทันทีเหมือน Poki) */
+const HOT_PRIORITY: string[] = [
+  'cyber-duel-2p',
+  'tunnel-rush-3d',
+  'hook-swing',
+  'cyber-2048',
+  'cyber-racer',
+  'claw-platformer',
+  'algorithm-runner-3d',
+  'bomb-collector',
+  'obstacle-dodge',
+  'snake',
+  'tycoon',
+  'electronics-101',
+  'cyber-shield',
+  'bug',
+  'sorting-dash',
+  'stroop-color',
+  'digital-city-quest',
+  'robot-maker',
+  'pc-builder',
+  'space-treasure',
+  'cyber-cop',
+  'pour-sort',
+  'pixel-logic',
+  'coding-studio',
+  'maze',
+  'quick-answer',
+  'ct-board',
+];
+
+const MULTIPLAYER_IDS = new Set(['cyber-duel-2p', 'tycoon', 'ct-board', 'quick-answer', 'flowchart-bingo']);
+const ACTION_IDS = new Set([
+  'cyber-duel-2p',
+  'tunnel-rush-3d',
+  'hook-swing',
+  'cyber-racer',
+  'claw-platformer',
+  'bomb-collector',
+  'obstacle-dodge',
+  'snake',
+  'bug',
+  'sorting-dash',
+  'stroop-color',
+  'situation-reaction',
+  'mouse',
+  'keyboard',
+]);
+const PUZZLE_IDS = new Set([
+  'cyber-2048',
+  'cyber-shield',
+  'cyber-cop',
+  'pour-sort',
+  'pixel-logic',
+  'spot-diff',
+  'memory',
+  'pattern',
+  'safety',
+  'search-smart',
+  'flowchart-bingo',
+  'logic-gates',
+  'binary',
+]);
+const BUILD_IDS = new Set([
+  'algorithm-runner-3d',
+  'electronics-101',
+  'coding-studio',
+  'robot-maker',
+  'pc-builder',
+  'digital-city-quest',
+  'maze',
+  'space-treasure',
+  'pixel-art',
+  'color-code-pixel',
+  'file-organizer',
+  'algorithm',
+  'device-match',
+  'step-sort',
+  'tech-system',
+]);
+
+/** แท็กสั้นสนุกแบบเกมจริง (ไม่ใช้คำวิชาการ) */
+const FUN_TAG: Record<string, { label: string; tone: 'hot' | 'new' | 'p2' | 'd3' }> = {
+  'cyber-duel-2p': { label: '⚔️ 2 คน · ใหม่!', tone: 'p2' },
+  'tunnel-rush-3d': { label: '🚀 3D ใหม่!', tone: 'd3' },
+  'hook-swing': { label: '⚓ ฟิสิกส์ใหม่!', tone: 'hot' },
+  'cyber-2048': { label: '💎 2048 ใหม่!', tone: 'new' },
+  'cyber-racer': { label: '🔥 ซิ่งฮิต', tone: 'hot' },
+  'claw-platformer': { label: '🔥 แอ็กชัน 2D', tone: 'hot' },
+  'algorithm-runner-3d': { label: '3D', tone: 'd3' },
+  'electronics-101': { label: '3D แล็บ', tone: 'd3' },
+  tycoon: { label: '👥 2-4 คน', tone: 'p2' },
+  'ct-board': { label: '👥 2-4 คน', tone: 'p2' },
+  'bomb-collector': { label: '🔥 หลบระเบิด', tone: 'hot' },
+  'obstacle-dodge': { label: '🔥 สปีดไว', tone: 'hot' },
+  snake: { label: '🔥 คลาสสิก', tone: 'hot' },
+  'pour-sort': { label: '🆕 ปริศนา', tone: 'new' },
+  'pixel-logic': { label: '🆕 ลับสมอง', tone: 'new' },
+  'spot-diff': { label: '🆕 จับผิด', tone: 'new' },
+};
+
+/** ขนาดแผ่นเกมแบบ Poki Mosaic (เฉพาะตอนอยู่หน้าหลักไม่ได้ค้นหา) */
+const TILE_SIZE: Record<string, 'big' | 'wide'> = {
+  'cyber-duel-2p': 'big',
+  'tunnel-rush-3d': 'wide',
+  'hook-swing': 'wide',
+  'cyber-2048': 'wide',
+  'cyber-racer': 'wide',
+  'claw-platformer': 'wide',
+};
+
+const MOOD_TABS: Array<{ id: ArcadeMood; label: string; emoji: string }> = [
+  { id: 'hot', label: 'ฮิตสุด', emoji: '🔥' },
+  { id: 'multiplayer', label: 'เล่น 2 คน / แข่งเพื่อน', emoji: '⚔️' },
+  { id: 'action', label: 'แอ็กชัน & ความเร็ว', emoji: '🏎️' },
+  { id: 'puzzle', label: 'ปริศนา & เอาตัวรอด', emoji: '🧠' },
+  { id: 'build', label: 'สร้างของ & โค้ด', emoji: '💻' },
+  { id: 'all', label: 'ทั้งหมด', emoji: '🎮' },
+];
 
 const gradeFilters: { id: GradeFilter; label: string; range: [number, number] }[] = [
   { id: 'all', label: 'ทั้งหมด', range: [1, 9] },
@@ -53,16 +216,12 @@ const ctFilterOptions: { id: CtFilter; label: string; emoji: string }[] = [
 
 const gameLevelRange = (level: string): [number, number] => {
   if (level.includes('ทุกระดับ')) return [1, 9];
-
   const crossLevel = level.match(/ป\.(\d)-ม\.(\d)/);
   if (crossLevel) return [Number(crossLevel[1]), 6 + Number(crossLevel[2])];
-
   const primaryLevel = level.match(/ป\.(\d)-(\d)/);
   if (primaryLevel) return [Number(primaryLevel[1]), Number(primaryLevel[2])];
-
   const secondaryLevel = level.match(/ม\.(\d)-(\d)/);
   if (secondaryLevel) return [6 + Number(secondaryLevel[1]), 6 + Number(secondaryLevel[2])];
-
   return [1, 9];
 };
 
@@ -73,15 +232,27 @@ const gameMatchesGrade = (level: string, filter: GradeFilter): boolean => {
   return gameRange[0] <= selected[1] && gameRange[1] >= selected[0];
 };
 
+/** ตัดอีโมจิซ้ำต้นชื่อและวงเล็บยาว ๆ ให้ชื่อเกมบนการ์ดอ่านปุ๊บเก็ตปั๊บ */
+const cleanArcadeTitle = (title: string): string =>
+  title
+    .replace(/^[\p{Extended_Pictographic}\uFE0F\u2600-\u27BF]+\s*/u, '')
+    .replace(/\s*\(บอร์ดเกม\)/g, '')
+    .trim();
+
 const Games: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const isTeacher = isAdminPortalUser(user);
   const [muted, setMuted] = useState<boolean>(isSfxMuted());
+  const [mood, setMood] = useState<ArcadeMood>('hot');
   const [query, setQuery] = useState('');
+  const [teacherMode, setTeacherMode] = useState(false);
+
+  // ตัวกรองละเอียด (แสดงเฉพาะตอนครูเปิดโหมดครู)
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
   const [ctFilter, setCtFilter] = useState<CtFilter>('all');
   const [playStatusFilter, setPlayStatusFilter] = useState<PlayStatusFilter>('all');
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [configVersion, setConfigVersion] = useState(0);
 
   useEffect(() => {
@@ -92,7 +263,6 @@ const Games: React.FC = () => {
     window.addEventListener('unified-game-config-updated', onConfigUpdate);
     return () => {
       window.removeEventListener('unified-game-config-updated', onConfigUpdate);
-      stopSpeech();
     };
   }, []);
 
@@ -118,443 +288,318 @@ const Games: React.FC = () => {
     return getAllUnifiedGames(classroom);
   }, [classroom, configVersion]);
 
-  const ctProfile = useMemo(() => {
-    if (!user?.id || user.accountType !== 'student') return null;
-    return calculateStudentCtProfile(user.id, user.classroom || '');
-  }, [user]);
-
-  const recommendedGame = useMemo(() => {
-    if (!ctProfile) return null;
-    return gamesCatalog.find((g) => g.id === ctProfile.recommendedGameId) || null;
-  }, [ctProfile]);
-
-  const playedCount = useMemo(
-    () => unifiedSnapshot.games.filter((g) => g.played).length,
-    [unifiedSnapshot],
-  );
   const totalEarnedStars = useMemo(
     () => unifiedSnapshot.games.reduce((sum, g) => sum + g.earnedStars, 0),
     [unifiedSnapshot],
   );
 
-  const curriculumCount = useMemo(
-    () => allUnifiedRecords.filter((rec) => getGameTrack(rec.catalog.id) === 'curriculum').length,
-    [allUnifiedRecords],
-  );
-  const arcadeCount = allUnifiedRecords.length - curriculumCount;
-
-  const featuredGame = gamesCatalog.find((game) => game.id === 'digital-city-quest') || gamesCatalog[0];
-  const filteredGames = useMemo(() => {
+  const visibleGames = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('th');
-    return allUnifiedRecords.filter((rec) => {
+    const filtered = allUnifiedRecords.filter((rec) => {
       const game = rec.catalog;
       const snapEntry = unifiedGamesMap.get(rec.id);
       const matchesQuery =
         !normalizedQuery ||
         [rec.effectiveTitle, rec.effectiveDesc, game.skill, game.level, rec.ctPillar.name]
           .some((value) => value.toLocaleLowerCase('th').includes(normalizedQuery));
-      const matchesGrade = gameMatchesGrade(game.level, gradeFilter);
-      const matchesCt = ctFilter === 'all' || rec.ctPillar.id === ctFilter;
-      const matchesTrack = trackFilter === 'all' || getGameTrack(game.id) === trackFilter;
-      const isPlayed = Boolean(snapEntry?.played);
-      const matchesPlayStatus =
-        playStatusFilter === 'all' ||
-        (playStatusFilter === 'played' && isPlayed) ||
-        (playStatusFilter === 'unplayed' && !isPlayed);
-      return matchesQuery && matchesGrade && matchesCt && matchesTrack && matchesPlayStatus;
-    });
-  }, [allUnifiedRecords, unifiedGamesMap, gradeFilter, ctFilter, trackFilter, playStatusFilter, query]);
+      if (!matchesQuery) return false;
 
-  const handleToggleSpeak = (e: React.MouseEvent, gameId: string, title: string, level: string, desc: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (speakingId === gameId) {
-      stopSpeech();
-      setSpeakingId(null);
-    } else {
-      setSpeakingId(gameId);
-      const success = speakThai(`${title} ระดับ ${level}. ${desc}`, () => {
-        setSpeakingId((curr) => (curr === gameId ? null : curr));
-      });
-      if (!success) {
-        setSpeakingId(null);
+      if (teacherMode) {
+        if (!gameMatchesGrade(game.level, gradeFilter)) return false;
+        if (ctFilter !== 'all' && rec.ctPillar.id !== ctFilter) return false;
+        if (trackFilter !== 'all' && getGameTrack(game.id) !== trackFilter) return false;
+        const isPlayed = Boolean(snapEntry?.played);
+        if (playStatusFilter === 'played' && !isPlayed) return false;
+        if (playStatusFilter === 'unplayed' && isPlayed) return false;
+        return true;
       }
+
+      if (normalizedQuery) return true;
+      if (mood === 'multiplayer') return MULTIPLAYER_IDS.has(game.id);
+      if (mood === 'action') return ACTION_IDS.has(game.id);
+      if (mood === 'puzzle') return PUZZLE_IDS.has(game.id);
+      if (mood === 'build') return BUILD_IDS.has(game.id);
+      return true;
+    });
+
+    // เรียงความมันส์ขึ้นหน้าสุดในแท็บ "ฮิตสุด" และ "ทั้งหมด"
+    if (!teacherMode && (mood === 'hot' || mood === 'all')) {
+      const rankOf = (id: string) => {
+        const idx = HOT_PRIORITY.indexOf(id);
+        return idx === -1 ? 999 : idx;
+      };
+      return [...filtered].sort((a, b) => rankOf(a.catalog.id) - rankOf(b.catalog.id));
     }
+    return filtered;
+  }, [allUnifiedRecords, unifiedGamesMap, query, mood, teacherMode, gradeFilter, ctFilter, trackFilter, playStatusFilter]);
+
+  const handleRandomGame = () => {
+    const pool = visibleGames.length > 0 ? visibleGames : allUnifiedRecords;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pick) navigate(pick.catalog.path);
   };
 
+  const useMosaicSizing = !teacherMode && !query.trim() && (mood === 'hot' || mood === 'all');
+
   return (
-    <div className="games-hub container section-padding">
-      <section className="games-hero" aria-labelledby="featured-game-title">
-        <img
-          className="games-hero-image"
-          src="/media/games/tycoon-theme/pixel-tech-campus.webp"
-          alt="ฉากมหานครเทคโนโลยีพิกเซลของเกม Digital City Quest"
-        />
-        <div className="games-hero-shade" />
-        <div className="games-hero-content">
-          <span className="games-hero-kicker"><Trophy size={16} /> เกมเด่นประจำห้องเรียน</span>
-          <h1 id="featured-game-title">Digital City Quest</h1>
-          <p>{featuredGame.desc}</p>
-          <div className="games-hero-meta">
-            <span><BookOpen size={15} /> {featuredGame.level}</span>
-            <span><Sparkles size={15} /> {featuredGame.skill}</span>
-          </div>
-          <Link to={featuredGame.path} className="games-featured-play">
-            <Play size={18} fill="currentColor" /> เริ่มภารกิจ
-          </Link>
-        </div>
-        <button
-          type="button"
-          className="games-sound-toggle"
-          onClick={() => {
-            const next = !muted;
-            setMuted(next);
-            setSfxMuted(next);
-            if (!next) playWinSound();
-          }}
-          aria-label={muted ? 'เปิดเสียงฉลองเกม' : 'ปิดเสียงฉลองเกม'}
-          title={muted ? 'เปิดเสียงฉลองเมื่อเล่นเกมจบ' : 'ปิดเสียงฉลองเมื่อเล่นเกมจบ'}
-        >
-          {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-        </button>
-      </section>
-
-      <section className="games-library" aria-labelledby="games-library-title">
-        <div className="games-section-heading">
-          <div>
-            <span className="games-section-kicker"><Gamepad2 size={15} /> เกมของครูเจมส์ (ฐานข้อมูลเชื่อมโยง 38 เกม)</span>
-            <h2 id="games-library-title">คลังเกมฝึกทักษะ</h2>
-          </div>
-          <span className="games-result-count">{filteredGames.length} / {allUnifiedRecords.length} เกม</span>
-        </div>
-
-        {/* Unified Database Student Progress Bar */}
-        <div className="unified-hub-summary" aria-label="สรุปความก้าวหน้าจากฐานข้อมูลเกมรวมศูนย์">
-          <div className="uhs-stats">
-            <div className="uhs-stat-pill">
-              <span>🎮 พิชิตแล้ว</span>
-              <strong>{playedCount} / {allUnifiedRecords.length} เกม</strong>
-            </div>
-            <div className="uhs-stat-pill">
-              <span>⭐ ดาวการเรียนรู้สะสม</span>
-              <strong>{totalEarnedStars} ดาว</strong>
-            </div>
-            <div className="uhs-stat-pill">
-              <span>💰 เหรียญรางวัล</span>
-              <strong>{unifiedSnapshot.coins.toLocaleString()} เหรียญ</strong>
-            </div>
-          </div>
-          <div className="uhs-status-filters" role="group" aria-label="กรองตามสถานะการเล่น">
-            <button
-              type="button"
-              className={`uhs-filter-btn ${playStatusFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setPlayStatusFilter('all')}
-            >
-              ทั้งหมด ({allUnifiedRecords.length})
-            </button>
-            <button
-              type="button"
-              className={`uhs-filter-btn ${playStatusFilter === 'played' ? 'active' : ''}`}
-              onClick={() => setPlayStatusFilter('played')}
-            >
-              ✅ เล่นแล้ว ({playedCount})
-            </button>
-            <button
-              type="button"
-              className={`uhs-filter-btn ${playStatusFilter === 'unplayed' ? 'active' : ''}`}
-              onClick={() => setPlayStatusFilter('unplayed')}
-            >
-              🆕 ยังไม่เคยเล่น ({allUnifiedRecords.length - playedCount})
-            </button>
-          </div>
-        </div>
-
-        {/* โซนแยกประเภทเกม: กลมกลืนกับธีมมืดของ Games Hub + ปุ่มลัดห้องเรียน 3D & ใบงาน */}
-        <div
-          role="tablist"
-          aria-label="เลือกโซนคลังเกม"
-          style={{
-            display: 'flex',
-            gap: 10,
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            margin: '12px 0 16px',
-            padding: '10px 14px',
-            borderRadius: 14,
-            background: 'rgba(13, 27, 25, 0.88)',
-            border: '1px solid rgba(250, 204, 21, 0.25)',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
-          }}
-        >
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {[
-              { id: 'all' as const, label: `🎮 ทั้งหมด (${allUnifiedRecords.length})` },
-              { id: 'curriculum' as const, label: `🎯 เกมหลักสูตรตามตัวชี้วัด (${curriculumCount})` },
-              { id: 'arcade' as const, label: `🕹️ โซนอาร์เคด / ฝึกไหวพริบ (${arcadeCount})` },
-            ].map((zone) => (
-              <button
-                key={zone.id}
-                type="button"
-                role="tab"
-                aria-selected={trackFilter === zone.id}
-                onClick={() => setTrackFilter(zone.id)}
-                style={{
-                  padding: '7px 14px',
-                  borderRadius: 999,
-                  border: trackFilter === zone.id ? '1.5px solid #fbbf24' : '1px solid rgba(148, 163, 184, 0.3)',
-                  background: trackFilter === zone.id ? '#f59e0b' : 'rgba(255, 255, 255, 0.06)',
-                  color: trackFilter === zone.id ? '#0f172a' : '#e2e8f0',
-                  fontSize: '0.84rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                {zone.label}
-              </button>
-            ))}
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Link
-              to="/world"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 12px',
-                borderRadius: 999,
-                background: 'rgba(56, 189, 248, 0.16)',
-                border: '1px solid rgba(56, 189, 248, 0.45)',
-                color: '#7dd3fc',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                textDecoration: 'none',
-              }}
-            >
-              🏫 ห้องเรียน 3D
-            </Link>
-            <Link
-              to="/homework"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 12px',
-                borderRadius: 999,
-                background: 'rgba(16, 185, 129, 0.18)',
-                border: '1px solid rgba(52, 211, 153, 0.45)',
-                color: '#6ee7b7',
-                fontSize: '0.8rem',
-                fontWeight: 800,
-                textDecoration: 'none',
-              }}
-            >
-              🧩 ทำใบงานโต้ตอบส่งครู →
-            </Link>
-          </div>
-        </div>
-
-        {/* New Games Spotlight */}
-        <div className="new-games-spotlight">
-          <div className="new-games-header">
-            <Sparkles size={16} className="text-amber-400" />
-            <span>✨ แนะนำเกมใหม่ล่าสุดที่คุณครูสร้างให้ (ปรับแต่งความเร็ว/โจทย์ได้ในเกม):</span>
-          </div>
-          <div className="new-games-grid">
-            <Link to="/games/cyber-racer" className="new-game-card racer-card">
-              <div className="ng-icon">🏎️</div>
-              <div className="ng-info">
-                <span className="ng-badge">เกมแข่งรถตอบคำถาม 60 FPS</span>
-                <strong>Cyber Racer Quiz</strong>
-                <p>ขับรถซิ่งบนทางด่วนไซเบอร์ คลิกปุ่มเลนคำตอบ A/B/C หรือขับเปลี่ยนเลนได้ลื่นไหล</p>
+    <div className="poki-hub">
+      <div className="poki-container">
+        {/* แถบอาร์เคดด้านบน 1 แถว — เข้าเกมได้ทันทีไม่มีป้ายภารกิจมาคั่น */}
+        <header className="poki-topbar">
+          <div className="poki-brand">
+            <span className="poki-brand-icon"><Gamepad2 size={22} /></span>
+            <div>
+              <h1>สนามเกมครูเจมส์</h1>
+              <div className="poki-wallet">
+                <span>💰 {unifiedSnapshot.coins.toLocaleString()}</span>
+                <span>⭐ {totalEarnedStars}</span>
               </div>
-              <span className="ng-arrow">เล่นเลย →</span>
-            </Link>
-
-            <Link to="/games/claw-platformer" className="new-game-card claw-card">
-              <div className="ng-icon">🦞</div>
-              <div className="ng-info">
-                <span className="ng-badge">2D Platformer สไตล์ Mario</span>
-                <strong>Claw Empire: กู้เซิร์ฟเวอร์</strong>
-                <p>เกมผจญภัยก้ามโต กระโดดเหยียบปราบไวรัสคอมพิวเตอร์ โหม่งกล่องคำถาม</p>
-              </div>
-              <span className="ng-arrow">เล่นเลย →</span>
-            </Link>
+            </div>
           </div>
-        </div>
 
-        {ctProfile && recommendedGame && (
-          <aside className="games-recommendation-banner" aria-label="คำแนะนำเกมเฉพาะบุคคล">
-            <div className="rec-icon" aria-hidden="true">
-              {CT_PILLARS[ctProfile.recommendedPillar].emoji}
-            </div>
-            <div className="rec-text">
-              <strong>
-                🎯 แนะนำสำหรับคุณ: เสริมทักษะ {CT_PILLARS[ctProfile.recommendedPillar].name}
-              </strong>
-              <p>
-                ลองฝึกฝนกับเกม &ldquo;{recommendedGame.title}&rdquo; เพื่อยกระดับความเข้าใจด้าน{' '}
-                {CT_PILLARS[ctProfile.recommendedPillar].nameEn}
-              </p>
-            </div>
-            <Link to={recommendedGame.path} className="rec-action-btn">
-              เล่นเกมแนะนำเลย →
-            </Link>
-          </aside>
-        )}
-
-        <div className="games-toolbar">
-          <label className="games-search">
-            <Search size={19} />
+          <label className="poki-search">
+            <Search size={17} />
             <span className="sr-only">ค้นหาเกม</span>
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="ค้นหาชื่อเกมหรือทักษะ"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ค้นหาเกม..."
             />
             {query && (
-              <button type="button" onClick={() => setQuery('')} aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา">
-                <X size={17} />
+              <button type="button" onClick={() => setQuery('')} aria-label="ล้างคำค้นหา">
+                <X size={15} />
               </button>
             )}
           </label>
-          <div className="games-grade-filter" aria-label="กรองตามระดับชั้น">
-            {gradeFilters.map((filter) => (
+
+          <div className="poki-quick-actions">
+            <Link to="/games/cyber-duel-2p" className="poki-btn-duel">
+              <Swords size={16} /> ดวล 2 คน!
+            </Link>
+            <button type="button" className="poki-btn-lucky" onClick={handleRandomGame}>
+              <Dices size={16} /> สุ่มเกม
+            </button>
+            <Link to="/world" className="poki-btn-ghost">
+              🏫 โลก 3D
+            </Link>
+            <button
+              type="button"
+              className="poki-btn-icon"
+              onClick={() => {
+                const next = !muted;
+                setMuted(next);
+                setSfxMuted(next);
+                if (!next) playWinSound();
+              }}
+              aria-label={muted ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'}
+              title={muted ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'}
+            >
+              {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+            </button>
+            {isTeacher && (
               <button
-                key={filter.id}
                 type="button"
-                aria-pressed={gradeFilter === filter.id}
-                className={gradeFilter === filter.id ? 'active' : ''}
-                onClick={() => setGradeFilter(filter.id)}
+                className={`poki-btn-teacher ${teacherMode ? 'active' : ''}`}
+                onClick={() => setTeacherMode((v) => !v)}
               >
-                {filter.label}
+                <SlidersHorizontal size={15} /> {teacherMode ? 'มุมมองเด็ก' : 'มุมมองครู'}
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* แถบหมวดอารมณ์แบบ Poki (ภาษาเด็ก 100%) */}
+        {!teacherMode && (
+          <nav className="poki-mood-bar" aria-label="หมวดเกม">
+            {MOOD_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`poki-mood-pill ${mood === tab.id ? 'active' : ''}`}
+                onClick={() => {
+                  setMood(tab.id);
+                  setQuery('');
+                }}
+              >
+                <span>{tab.emoji}</span>
+                <span>{tab.label}</span>
               </button>
             ))}
-          </div>
-        </div>
+          </nav>
+        )}
 
-        {/* CT 4 Pillars Filter */}
-        <div className="games-ct-filter" aria-label="กรองตามทักษะการคิดเชิงคำนวณ">
-          {ctFilterOptions.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              className={`ct-filter-pill ${ctFilter === opt.id ? 'active' : ''}`}
-              aria-pressed={ctFilter === opt.id}
-              onClick={() => setCtFilter(opt.id)}
-            >
-              <span>{opt.emoji}</span> {opt.label}
-            </button>
-          ))}
-        </div>
-
-        {filteredGames.length > 0 ? (
-          <div className="games-grid">
-            {filteredGames.map((rec, index) => {
-              const game = rec.catalog;
-              const pillar = rec.ctPillar;
-              const snapEntry = unifiedGamesMap.get(rec.id);
-              const isSpeaking = speakingId === game.id;
-              return (
-                <motion.div
-                  key={game.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.035, 0.35) }}
+        {/* แผงตัวกรองวิชาการ (แสดงเฉพาะครูที่กดเปิด "มุมมองครู") */}
+        {isTeacher && teacherMode && (
+          <section className="poki-teacher-filters" aria-label="ตัวกรองมุมมองครู">
+            <div className="ptf-group">
+              <span>โซน:</span>
+              {([
+                ['all', 'ทั้งหมด'],
+                ['curriculum', '🎯 หลักสูตร'],
+                ['arcade', '🕹️ อาร์เคด'],
+              ] as Array<[TrackFilter, string]>).map(([val, lbl]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={trackFilter === val ? 'active' : ''}
+                  onClick={() => setTrackFilter(val)}
                 >
-                  <Link to={game.path} className="game-card-big" style={{ '--game-accent': game.color } as React.CSSProperties}>
-                    <div className="gc-card-top">
-                      <div className="gc-emoji" style={{ background: `${game.color}1f`, color: game.color }}>
-                        {game.emoji}
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <div className="ptf-group">
+              <span>ระดับชั้น:</span>
+              {gradeFilters.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={gradeFilter === f.id ? 'active' : ''}
+                  onClick={() => setGradeFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <div className="ptf-group">
+              <span>ทักษะ CT:</span>
+              {ctFilterOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={ctFilter === opt.id ? 'active' : ''}
+                  onClick={() => setCtFilter(opt.id)}
+                >
+                  {opt.emoji} {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="ptf-group">
+              <span>สถานะ:</span>
+              {([
+                ['all', 'ทั้งหมด'],
+                ['played', '✅ เล่นแล้ว'],
+                ['unplayed', '🆕 ยังไม่เล่น'],
+              ] as Array<[PlayStatusFilter, string]>).map(([val, lbl]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={playStatusFilter === val ? 'active' : ''}
+                  onClick={() => setPlayStatusFilter(val)}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* POKI-STYLE VISUAL MOSAIC WALL (เปิดหน้ามาเห็นภาพเกมเต็มตาเลย!) */}
+        {visibleGames.length > 0 ? (
+          <section className={`poki-wall ${teacherMode ? 'is-teacher' : ''}`} aria-label="รายการเกมทั้งหมด">
+            {visibleGames.map((rec) => {
+              const game = rec.catalog;
+              const snapEntry = unifiedGamesMap.get(rec.id);
+              const blenderAsset = getGameBlenderAsset(game.id);
+              const coverSrc = blenderAsset.blenderCover
+                || (GAMES_WITH_COVER_ART.has(game.id) ? `/media/reports/games/${game.id}.webp` : null);
+              const tag = FUN_TAG[game.id];
+              const sizeClass = useMosaicSizing ? (TILE_SIZE[game.id] ? `tile-${TILE_SIZE[game.id]}` : '') : '';
+              const shortTitle = cleanArcadeTitle(rec.effectiveTitle);
+
+              return (
+                <Link
+                  key={game.id}
+                  to={game.path}
+                  className={`poki-tile ${sizeClass}`}
+                  style={{ '--tile-accent': game.color } as React.CSSProperties}
+                >
+                  <div className="poki-tile-media">
+                    {coverSrc ? (
+                      <img
+                        src={coverSrc}
+                        alt={shortTitle}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="poki-tile-fallback" aria-hidden="true">
+                        <img src={blenderAsset.emblem} alt="" className="poki-fallback-3d" />
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        {snapEntry?.played && (
-                          <span className="gc-played-pill" title={`เล่นแล้ว ${snapEntry.playCount} ครั้ง`}>
-                            {'⭐'.repeat(Math.max(1, snapEntry.earnedStars))} {snapEntry.bestScore > 0 ? `(${snapEntry.bestScore})` : 'เล่นแล้ว'}
-                          </span>
-                        )}
-                        {rec.customOverride && (
-                          <span className="gc-custom-pill" title="มีการปรับแต่งความเร็ว/โจทย์">
-                            ⚙️ ปรับแต่งแล้ว
-                          </span>
-                        )}
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            fontSize: '0.7rem',
-                            fontWeight: 800,
-                            background: getGameTrack(game.id) === 'curriculum' ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.18)',
-                            color: getGameTrack(game.id) === 'curriculum' ? '#6ee7b7' : '#fcd34d',
-                            border: `1px solid ${getGameTrack(game.id) === 'curriculum' ? 'rgba(52, 211, 153, 0.4)' : 'rgba(251, 191, 36, 0.4)'}`,
-                          }}
-                        >
-                          {getGameTrack(game.id) === 'curriculum' ? '🎯 หลักสูตร' : '🕹️ อาร์เคด'}
-                        </span>
-                        <span className="gc-level">{game.level}</span>
-                      </div>
+                    )}
+
+                    {/* เหรียญ 3D จาก Blender 5.2 มุมล่างซ้ายเหนือชื่อเกม (สำหรับทุกเกม) */}
+                    <img
+                      src={blenderAsset.emblem}
+                      alt=""
+                      className="poki-blender-orb"
+                      loading="lazy"
+                      aria-hidden="true"
+                    />
+
+                    {/* แท็กสนุกสั้น ๆ มุมบนซ้าย */}
+                    {tag && (
+                      <span className={`poki-tag tone-${tag.tone}`}>
+                        {tag.label}
+                      </span>
+                    )}
+
+                    {/* ดาวสะสม (ขึ้นเฉพาะตอนเล่นแล้ว) */}
+                    {snapEntry?.played && (
+                      <span className="poki-stars-pill" title={`เล่นแล้ว ${snapEntry.playCount} ครั้ง`}>
+                        {'⭐'.repeat(Math.max(1, snapEntry.earnedStars))}
+                      </span>
+                    )}
+
+                    {/* ปุ่ม Play เด้งขึ้นมาตอน Hover */}
+                    <span className="poki-hover-play" aria-hidden="true">
+                      <Play size={22} fill="currentColor" />
+                    </span>
+
+                    {/* ชื่อเกมสั้นคมบนแถบเงาด้านล่าง */}
+                    <div className="poki-tile-caption">
+                      <strong>{shortTitle}</strong>
+                      {sizeClass === 'big' && (
+                        <small>เล่น 2 คน 1 คีย์บอร์ด หรือปะทะบอท AI 3 โหมดในเกมเดียว!</small>
+                      )}
                     </div>
-                    <div className="gc-info">
-                      <h3>{rec.effectiveTitle}</h3>
-                      <p>{rec.effectiveDesc}</p>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <div
-                          className="gc-ct-badge"
-                          style={{
-                            color: pillar.color,
-                            backgroundColor: `${pillar.color}18`,
-                            borderColor: `${pillar.color}35`,
-                          }}
-                          title={`ทักษะหลัก: ${pillar.name} (${pillar.nameEn})`}
-                        >
-                          <span>{pillar.emoji}</span>
-                          <span>{pillar.name}</span>
-                        </div>
-                        <BloomTaxonomyBadge level={getActivityBloomLevel('fun', game.id)} size="sm" />
-                        {rec.targetUnits.length > 0 && (
-                          <span className="gc-unit-badge">
-                            📚 หน่วยที่ {Array.from(new Set(rec.targetUnits.map((u) => u.unitNo))).join(', ')}
-                          </span>
-                        )}
-                      </div>
+                  </div>
+
+                  {/* แถบข้อมูลวิชาการ (แสดงเฉพาะตอนครูเปิดโหมดครูเท่านั้น) */}
+                  {teacherMode && (
+                    <div className="poki-teacher-meta">
+                      <span>{rec.ctPillar.emoji} {rec.ctPillar.name}</span>
+                      <span>{game.level}</span>
+                      <BloomTaxonomyBadge level={getActivityBloomLevel('fun', game.id)} size="sm" />
+                      {rec.targetUnits.length > 0 && (
+                        <span>📚 หน่วย {Array.from(new Set(rec.targetUnits.map((u) => u.unitNo))).join(', ')}</span>
+                      )}
                     </div>
-                    <div className="gc-cta">
-                      <span className="gc-skill"><Sparkles size={14} /> {game.skill}</span>
-                      <button
-                        type="button"
-                        className={`gc-speak-btn ${isSpeaking ? 'speaking' : ''}`}
-                        title={isSpeaking ? 'หยุดอ่าน' : 'ฟังเสียงอ่านคำอธิบายเกม'}
-                        aria-label={isSpeaking ? 'หยุดอ่าน' : `ฟังเสียงอ่านเกม ${rec.effectiveTitle}`}
-                        onClick={(e) => handleToggleSpeak(e, game.id, rec.effectiveTitle, game.level, rec.effectiveDesc)}
-                      >
-                        <Volume2 size={15} />
-                      </button>
-                      <span className="gc-play" aria-hidden="true"><Play size={14} fill="currentColor" /></span>
-                    </div>
-                  </Link>
-                </motion.div>
+                  )}
+                </Link>
               );
             })}
-          </div>
+          </section>
         ) : (
-          <div className="games-empty-state">
-            <Search size={28} />
-            <h3>ไม่พบเกมที่ตรงกับคำค้นหา</h3>
+          <div className="poki-empty">
+            <Flame size={32} />
+            <h3>ไม่เจอเกมที่ค้นหา</h3>
             <button
               type="button"
               onClick={() => {
                 setQuery('');
+                setMood('hot');
                 setGradeFilter('all');
                 setCtFilter('all');
                 setTrackFilter('all');
                 setPlayStatusFilter('all');
               }}
             >
-              แสดงเกมทั้งหมด
+              ดูเกมฮิตทั้งหมด
             </button>
           </div>
         )}
-      </section>
+      </div>
     </div>
   );
 };

@@ -24,7 +24,7 @@
 .login-card {
   width: 100%;
   max-width: 480px;
-  padding: 4rem 3.5rem;
+  padding: 2.5rem 2.25rem;
   background: white;
   border-radius: var(--radius-lg);
   text-align: center;
@@ -33,7 +33,7 @@
 }
 
 .login-header {
-  margin-bottom: 3.5rem;
+  margin-bottom: 1.75rem;
 }
 
 .auth-icon {
@@ -298,9 +298,13 @@
   gap: 8px;
   padding: 0.65rem 1rem;
   background: #f9fafb;
-  border: 1px solid #e5e7eb;
+  border: 1.5px solid #e5e7eb;
   border-radius: 12px;
   margin-bottom: 1rem;
+}
+.search-box:focus-within {
+  border-color: var(--primary-ring, #d97706);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
 }
 .search-box svg { color: #6b7280; flex-shrink: 0; }
 .search-box input {
@@ -610,13 +614,29 @@
   margin-bottom: 1rem;
 }
 .pair-switch {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   cursor: pointer;
   user-select: none;
 }
-.pair-switch input { display: none; }
+/* Visually hidden แทน display: none เพื่อให้ผู้ใช้คีย์บอร์ดและ Screen Reader กดเปิดโหมดนั่งคู่ได้ */
+.pair-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.pair-switch input:focus-visible + .switch-slider {
+  outline: 2px solid var(--primary-ring, #d97706);
+  outline-offset: 3px;
+}
 .switch-slider {
   position: relative;
   width: 42px;
@@ -941,4 +961,171 @@ html[data-theme="dark"] .switch-text {
 html[data-theme="dark"] .class-count,
 html[data-theme="dark"] .sc-no {
   color: #94a3b8;
+}
+html[data-theme="dark"] .class-card:hover,
+html[data-theme="dark"] .student-card:hover {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: #f59e0b;
+}
+html[data-theme="dark"] .class-card.selected,
+html[data-theme="dark"] .student-card.selected-card {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.22));
+  border-color: #f59e0b;
+}
+html[data-theme="dark"] .student-card.selected-card .sc-name {
+  color: #fef3c7;
+}
+html[data-theme="dark"] .external-name-field > span,
+html[data-theme="dark"] .back-btn,
+html[data-theme="dark"] .auth-subtitle,
+html[data-theme="dark"] .auth-footer {
+  color: #cbd5e1;
+}
+html[data-theme="dark"] .back-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fde68a;
+}
+html[data-theme="dark"] .access-code-input::placeholder,
+html[data-theme="dark"] .external-name-field input::placeholder,
+html[data-theme="dark"] .search-box input::placeholder {
+  color: #94a3b8;
+}
+html[data-theme="dark"] .external-privacy-note {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.38);
+  color: #a7f3d0;
+}
+html[data-theme="dark"] .roster-protection-note {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.38);
+  color: #bfdbfe;
+}
+html[data-theme="dark"] .pair-confirm-bar.ready {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #22c55e;
+}
+html[data-theme="dark"] .pair-confirm-bar.ready .pcb-info strong {
+  color: #86efac;
+}
+html[data-theme="dark"] .pair-confirm-bar.ready .pcb-chip {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #d1fae5;
+}
+html[data-theme="dark"] .sc-class-tag {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+}
+html[data-theme="dark"] .login-card h1,
+html[data-theme="dark"] .login-card h2,
+html[data-theme="dark"] .login-header h1,
+html[data-theme="dark"] .auth-header h1 {
+  color: #f8fafc;
+}
+html[data-theme="dark"] .login-card p,
+html[data-theme="dark"] .login-header p,
+html[data-theme="dark"] .auth-header p {
+  color: #cbd5e1;
+}
+
+/* ================= Kid-Friendly Login Polish (ป.1–ป.5 1-Tap Entry) ================= */
+.login-voice-help-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #38bdf8;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 800;
+  font-size: 0.86rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.login-voice-help-btn:hover {
+  background: #bae6fd;
+}
+
+.class-group {
+  text-align: left;
+  margin-bottom: 1rem;
+}
+
+.class-group-label {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #475569;
+  margin-bottom: 0.5rem;
+}
+
+.class-group .class-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 0;
+}
+
+.class-card-primary-early {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+.class-card-primary-early:hover {
+  border-color: #2563eb;
+  background: #dbeafe;
+}
+
+.class-card-primary-upper {
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+.class-card-primary-upper:hover {
+  border-color: #d97706;
+  background: #fef3c7;
+}
+
+.class-card-secondary {
+  border-color: #c4b5fd;
+  background: #f5f3ff;
+}
+.class-card-secondary:hover {
+  border-color: #7c3aed;
+  background: #ede9fe;
+}
+
+.kid-student-grid .student-card {
+  padding: 0.95rem 0.9rem;
+  border-width: 2px;
+  border-radius: 16px;
+}
+
+.kid-student-grid .sc-emoji {
+  font-size: 2.1rem;
+}
+
+.kid-student-grid .sc-no {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #1d4ed8;
+}
+
+.kid-student-grid .sc-name {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+html[data-theme="dark"] .class-group-label {
+  color: #cbd5e1;
+}
+html[data-theme="dark"] .class-card-primary-early,
+html[data-theme="dark"] .class-card-primary-upper,
+html[data-theme="dark"] .class-card-secondary {
+  background: #1e293b;
+  border-color: #334155;
+}
+html[data-theme="dark"] .login-voice-help-btn {
+  background: #0c4a6e;
+  border-color: #38bdf8;
+  color: #e0f2fe;
 }

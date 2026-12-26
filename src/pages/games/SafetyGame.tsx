@@ -74,12 +74,20 @@ const SafetyGame: React.FC = () => {
   return (
     <div className="game-page compact-game-page" style={{ maxWidth: 620, textAlign: 'center' }}>
       <Link to="/games" className="btn-ghost" style={{ float: 'left' }}><ChevronLeft size={16} /> เกมทั้งหมด</Link>
-      <h1>🛡️ ปลอดภัยหรือไม่ปลอดภัย?</h1>
+      <h1>
+        <img src="/images/games/blender/shield_firewall.png" alt="" className="blender-inline-icon" />
+        ปลอดภัยหรือไม่ปลอดภัย?
+      </h1>
       <p style={{ color: '#6b7280' }}>อ่านสถานการณ์แล้วเลือก — ฝึกใช้เทคโนโลยีอย่างปลอดภัย (ป.4-ม.3)</p>
 
       {done || !cur ? (
         <div className="card" style={{ padding: '2rem' }}>
-          <div style={{ fontSize: '3rem' }}>{score >= Math.ceil(order.length * 0.8) ? '🏆' : score >= Math.ceil(order.length * 0.6) ? '😃' : '💪'}</div>
+          <img
+            src={score >= Math.ceil(order.length * 0.8) ? '/images/games/blender/gold_star_3d.png' : '/images/games/blender/shield_firewall.png'}
+            alt="โล่ความปลอดภัย 3D"
+            className="blender-hero-sprite"
+            style={{ width: 92, height: 92 }}
+          />
           <h2>ได้ {score}/{order.length} คะแนน!</h2>
           <p>{score >= Math.ceil(order.length * 0.8) ? 'สุดยอด! รู้เท่าทันภัยออนไลน์' : 'ทบทวนเหตุผลแต่ละข้อ แล้วลองใหม่นะ'}</p>
           <button className="btn-primary" onClick={restart}><RotateCcw size={16} /> เล่นอีกครั้ง</button>

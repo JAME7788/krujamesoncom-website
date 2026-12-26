@@ -212,7 +212,10 @@ const ResearchGenerator: React.FC = () => {
     if (!w) return;
     w.document.title = title;
     const style = w.document.createElement('style');
-    style.textContent = "body{font-family:'Sarabun','TH Sarabun New',sans-serif;line-height:1.7;padding:2.5cm;font-size:16px;white-space:pre-wrap;}";
+    style.textContent = [
+      '@page { size: A4 portrait; margin: 2cm 2cm 2cm 3cm; }',
+      "body { font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif; color: #000000; background: #ffffff; font-size: 16pt; line-height: 1.5; margin: 0; white-space: pre-wrap; }",
+    ].join('\n');
     w.document.head.appendChild(style);
     w.document.body.textContent = text;
     w.focus();

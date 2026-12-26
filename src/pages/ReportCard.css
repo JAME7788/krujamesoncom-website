@@ -174,25 +174,41 @@
 .rc-signatures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
-  margin-top: 3rem;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+  justify-items: center;
+  page-break-inside: avoid;
+  break-inside: avoid;
 }
 .rc-sig-block {
-  text-align: center;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  page-break-inside: avoid;
+  break-inside: avoid;
 }
-.rc-sig-line {
-  border-top: 1px solid #4b5563;
-  margin-bottom: 8px;
-  height: 60px;
+.rc-sig-dots {
+  white-space: nowrap;
+  margin-bottom: 4px;
 }
-.rc-sig-block p {
+.rc-sig-name {
   margin: 0;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  text-align: center;
 }
-.rc-sig-block small {
-  font-size: 0.78rem;
-  color: #6b7280;
+.rc-sig-role {
+  font-size: 0.8rem;
+  color: #4b5563;
+  text-align: center;
+}
+.rc-sig-date {
+  font-size: 0.8rem;
+  color: #4b5563;
+  margin-top: 3px;
+  text-align: left;
+  white-space: nowrap;
 }
 
 .rc-footer {
@@ -202,18 +218,110 @@
   font-size: 0.78rem;
 }
 
-/* Print */
+/* Print — เอกสารราชการขาวดำ A4 แนวตั้ง TH Sarabun New 16pt */
 @media print {
-  .rc-toolbar, nav, footer { display: none !important; }
-  body { background: white !important; }
-  .rc-paper {
-    box-shadow: none;
-    border: 0;
-    padding: 0;
+  @page {
+    size: A4 portrait;
+    margin: 2cm 2cm 2cm 3cm;
   }
-  .report-card-page { padding: 0 !important; max-width: 100% !important; }
+  .rc-toolbar,
+  .rc-school-logo,
+  .rc-footer,
+  nav,
+  footer {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .report-card-page {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+  }
+  .rc-paper {
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif !important;
+    font-size: 16pt !important;
+    line-height: 1.4 !important;
+  }
+  .rc-paper *,
+  .rc-subject {
+    color: #000000 !important;
+    font-style: normal !important;
+  }
+  .rc-header {
+    justify-content: center;
+    text-align: center;
+    border-bottom: 2pt double #000000 !important;
+    padding-bottom: 10pt;
+    margin-bottom: 12pt;
+  }
+  .rc-school-info h1 { font-size: 18pt !important; }
+  .rc-school-info p { font-size: 15pt !important; }
+  .rc-student,
+  .rc-partner,
+  .rc-engagement,
+  .rc-stat-cell {
+    background: #ffffff !important;
+    border: 1px solid #000000 !important;
+    border-radius: 0 !important;
+  }
   .rc-subject-block {
+    border-bottom: 1px solid #000000 !important;
     page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .rc-table,
+  .rc-summary-table {
+    font-size: 14pt !important;
+    border-collapse: collapse !important;
+    border-radius: 0 !important;
+  }
+  .rc-table thead { display: table-header-group !important; }
+  .rc-table tr,
+  .rc-summary-table tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  .rc-table th,
+  .rc-table td,
+  .rc-summary-table td {
+    border: 1px solid #000000 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 4pt 6pt !important;
+  }
+  .rc-table th,
+  .rc-subtotal,
+  .rc-total,
+  .rc-grade {
+    background: #f2f2f2 !important;
+  }
+  .p-ดี,
+  .p-ปานกลาง,
+  .p-พอใช้ {
+    background: transparent !important;
+    color: #000000 !important;
+    padding: 0 !important;
+  }
+  .rc-signatures {
+    margin-top: 22pt;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  .rc-sig-dots,
+  .rc-sig-name,
+  .rc-sig-role,
+  .rc-sig-date {
+    font-size: 14.5pt !important;
   }
 }
 

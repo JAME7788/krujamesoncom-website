@@ -1426,76 +1426,75 @@ export function buildPrintableIsBlogPostHtml(post: IsBlogPost): string {
   <meta charset="UTF-8" />
   <title>${post.periodLabel} - ${post.title}</title>
   <style>
-    @page { size: A4; margin: 14mm; }
+    @page { size: A4 portrait; margin: 2cm 2cm 2cm 3cm; }
     body {
-      font-family: "Sarabun", "TH Sarabun New", sans-serif;
-      color: #0f172a;
-      line-height: 1.55;
-      font-size: 13.5px;
+      font-family: "TH Sarabun New", "TH SarabunPSK", "Sarabun", sans-serif;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.45;
+      font-size: 16pt;
+      margin: 0;
     }
     .header {
-      border-bottom: 2px solid #0284c7;
-      padding-bottom: 8px;
-      margin-bottom: 12px;
+      border-bottom: 1.5pt solid #000000;
+      padding-bottom: 6pt;
+      margin-bottom: 10pt;
     }
+    .school-line { font-size: 15pt; font-weight: 700; }
     .badge {
       display: inline-block;
-      background: #e0f2fe;
-      color: #0369a1;
+      background: #f2f2f2;
+      color: #000000;
+      border: 1px solid #000000;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 99px;
-      font-size: 11.5px;
+      padding: 1pt 8pt;
+      font-size: 14pt;
     }
-    h1 { font-size: 18px; margin: 6px 0 4px; color: #0c4a6e; }
-    h2 { font-size: 15px; margin: 14px 0 6px; color: #0369a1; }
-    h3 { font-size: 14px; margin: 10px 0 4px; color: #1e293b; }
-    p, ul { margin: 4px 0 8px; }
-    .example-box, .highlight-box {
-      background: #f8fafc;
-      border: 1px solid rgba(2, 132, 199, 0.45);
-      padding: 8px 10px;
-      margin: 6px 0;
-      border-radius: 4px;
-    }
-    .agri-box {
-      background: #f0fdf4;
-      border: 1px solid #86efac;
-      padding: 8px 10px;
-      border-radius: 6px;
-      margin-top: 10px;
+    h1 { font-size: 18pt; margin: 5pt 0 3pt; color: #000000; }
+    h2 { font-size: 17pt; margin: 12pt 0 4pt; color: #000000; page-break-after: avoid; }
+    h3 { font-size: 16pt; margin: 8pt 0 3pt; color: #000000; page-break-after: avoid; }
+    p, ul { margin: 3pt 0 6pt; }
+    .example-box, .highlight-box, .agri-box {
+      background: #f2f2f2;
+      border: 1px solid #000000;
+      padding: 6pt 10pt;
+      margin: 6pt 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .worksheet-box {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 2px dashed #64748b;
+      margin-top: 14pt;
+      padding-top: 10pt;
+      border-top: 1.5pt dashed #000000;
       page-break-inside: avoid;
+      break-inside: avoid;
     }
     .student-line {
-      margin: 8px 0 12px;
-      font-weight: 600;
+      margin: 6pt 0 10pt;
+      font-weight: 700;
     }
-    .ws-question { margin-bottom: 12px; }
-    .q-text { font-weight: 700; margin-bottom: 4px; }
+    .ws-question { margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }
+    .q-text { font-weight: 700; margin-bottom: 4pt; }
     .line {
-      border-bottom: 1px dotted #94a3b8;
-      height: 22px;
+      border-bottom: 1px dotted #000000;
+      height: 22pt;
     }
   </style>
 </head>
 <body>
   <div class="header">
+    <div class="school-line">โรงเรียนบ้านคลองมดแดง • สำนักงานเขตพื้นที่การศึกษาประถมศึกษากำแพงเพชร เขต 2</div>
     <span class="badge">${post.periodLabel} • ${post.isStepBadge}</span>
     <h1>${post.title}</h1>
     <div>รายวิชา I20201 การศึกษาค้นคว้าและสร้างองค์ความรู้ / ทักษะอาชีพ (IS)</div>
   </div>
   ${sectionsHtml}
   <div class="agri-box">
-    <strong>🌱 การประยุกต์ใช้กับโครงงานนวัตกรรมการเกษตร:</strong>
+    <strong>การประยุกต์ใช้กับโครงงานนวัตกรรมการเกษตร:</strong>
     <div>${post.agriInnovationConnection}</div>
   </div>
   <div class="worksheet-box">
-    <h2>📝 ${post.worksheet.worksheetNo}: ${post.worksheet.title}</h2>
+    <h2>${post.worksheet.worksheetNo}: ${post.worksheet.title}</h2>
     <div class="student-line">ชื่อ-นามสกุล: .................................................................................... ชั้น: .............. เลขที่: ........</div>
     <p><strong>${post.worksheet.instructions}</strong></p>
     ${questionsHtml}

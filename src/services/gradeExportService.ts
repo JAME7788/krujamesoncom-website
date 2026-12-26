@@ -20,10 +20,23 @@ import { allClassrooms2569 } from '../data/students2569';
 import { loadRoster } from './rosterService';
 import { officialStudents2569 } from '../data/studentsOfficialInfo2569';
 
-export const SCHOOL_NAME = 'โรงเรียนบ้านคลองมดแดง';
-export const SCHOOL_AFFILIATION = 'สำนักงานเขตพื้นที่การศึกษาประถมศึกษากำแพงเพชร เขต 2';
-export const SCHOOL_DIRECTOR_NAME = 'นายปรัชญา ปรางค์ชัยภูมิ';
-export const ACADEMIC_HEAD_NAME = 'นางสาวนริศรา ทำจิตรเหมาะ';
+import {
+  SCHOOL_NAME,
+  SCHOOL_AFFILIATION,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  ACADEMIC_HEAD_NAME,
+  ACADEMIC_HEAD_TITLE,
+  OFFICIAL_FONT_FAMILY,
+  renderOfficialSignatureTableHtml,
+} from '../config/schoolProfile';
+
+export {
+  SCHOOL_NAME,
+  SCHOOL_AFFILIATION,
+  SCHOOL_DIRECTOR_NAME,
+  ACADEMIC_HEAD_NAME,
+};
 export { COURSE_TEACHER_NAME, ACADEMIC_YEAR } from './gradeService';
 
 export const CLASSROOM_ADVISORS: Record<string, string> = {
@@ -533,17 +546,25 @@ export const generateExcelHtml = (classroom: string, subject: Subject = 'main'):
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <style>
-  body { font-family: 'TH Sarabun New', 'Sarabun', Tahoma, sans-serif; font-size: 14pt; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { border: 1px solid #000000; padding: 6px 10px; text-align: center; }
-  th { background-color: #fef08a; font-weight: bold; }
-  .header-title { font-size: 18pt; font-weight: bold; text-align: center; border: none; padding: 4px; }
-  .header-sub { font-size: 14pt; text-align: center; border: none; padding: 2px; }
+  @page { size: A4 landscape; margin: 1.5cm 1.5cm 1.5cm 2.5cm; }
+  body { font-family: ${OFFICIAL_FONT_FAMILY}; font-size: 16pt; color: #000000; background: #ffffff; }
+  table { border-collapse: collapse; width: 100%; font-size: 14pt; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  th, td { border: 1px solid #000000; padding: 5pt 6pt; text-align: center; color: #000000; }
+  th { background-color: #f2f2f2; font-weight: bold; }
+  .header-title { font-size: 18pt; font-weight: bold; text-align: center; border: none; padding: 4pt; }
+  .header-sub { font-size: 16pt; text-align: center; border: none; padding: 2pt; }
   .text-left { text-align: left; }
   .num { mso-number-format:"\\@"; text-align: center; }
-  .grade-4 { background-color: #dcfce7; font-weight: bold; }
-  .grade-0 { background-color: #fee2e2; color: #dc2626; font-weight: bold; }
-  .stat-th { background-color: #e0e7ff; }
+  .grade-4 { background-color: #f2f2f2; font-weight: bold; }
+  .grade-0 { font-weight: bold; }
+  .stat-th { background-color: #f2f2f2; }
+  .official-sig-table { width: 100%; border-collapse: collapse; margin-top: 22pt; page-break-inside: avoid; break-inside: avoid; }
+  .official-sig-table td { border: none; padding: 6pt 8pt; vertical-align: top; text-align: center; }
+  .official-sig-inner { display: inline-block; text-align: left; min-width: 210pt; font-size: 16pt; line-height: 1.5; }
+  .official-sig-name, .official-sig-pos, .official-sig-org { text-align: center; }
+  .official-sig-date { text-align: left; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -650,25 +671,11 @@ export const generateExcelHtml = (classroom: string, subject: Subject = 'main'):
 
 <br><br>
 
-<table style="border:none; width:100%;">
-  <tr style="border:none;">
-    <td style="border:none; width:33%; text-align:center;">
-      ลงชื่อ........................................................<br>
-      (${COURSE_TEACHER_NAME})<br>
-      ครูผู้สอน
-    </td>
-    <td style="border:none; width:33%; text-align:center;">
-      ลงชื่อ........................................................<br>
-      (${ACADEMIC_HEAD_NAME})<br>
-      หัวหน้างานวัดและประเมินผล
-    </td>
-    <td style="border:none; width:33%; text-align:center;">
-      ลงชื่อ........................................................<br>
-      (${SCHOOL_DIRECTOR_NAME})<br>
-      ผู้อำนวยการโรงเรียนบ้านคลองมดแดง
-    </td>
-  </tr>
-</table>
+${renderOfficialSignatureTableHtml([
+  { name: COURSE_TEACHER_NAME, position: 'ครูผู้สอน', includeDate: true },
+  { name: ACADEMIC_HEAD_NAME, position: ACADEMIC_HEAD_TITLE, includeDate: true },
+  { name: SCHOOL_DIRECTOR_NAME, position: SCHOOL_DIRECTOR_TITLE, includeDate: true },
+], 3)}
 </body>
 </html>
   `;

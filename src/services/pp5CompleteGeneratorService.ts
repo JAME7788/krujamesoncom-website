@@ -15,6 +15,16 @@
 
 import type { ClassroomExportSummary } from './gradeExportService';
 import { downloadFile } from './gradeExportService';
+import {
+  ACADEMIC_HEAD_NAME,
+  ACADEMIC_HEAD_TITLE,
+  COURSE_TEACHER_POSITION,
+  OFFICIAL_DATE_DOTS,
+  OFFICIAL_FONT_FAMILY,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+  renderOfficialSignatureTableHtml,
+} from '../config/schoolProfile';
 
 const escapeXml = (value: string | number | undefined | null): string => {
   if (value === undefined || value === null) return '';
@@ -51,7 +61,7 @@ const formatQualLabel = (score: 3 | 2 | 1 | 0 | null, withScore = false): string
 };
 
 const qualColorHex = (score: 3 | 2 | 1 | 0 | null): string => (
-  score === null ? '#64748b' : score >= 1 ? '#15803d' : '#b91c1c'
+  score === null ? '#000000' : '#000000'
 );
 
 const qualXmlStyle = (score: 3 | 2 | 1 | 0 | null): string => (
@@ -106,127 +116,183 @@ export const generatePp5CompleteDocxHtml = (summary: ClassroomExportSummary): st
 <![endif]-->
 <style>
 @page {
-  size: 21.0cm 29.7cm; /* A4 Portrait */
-  margin: 2.2cm 1.8cm 2.2cm 2.2cm;
+  size: 21.0cm 29.7cm; /* A4 Portrait — มาตรฐานราชการ ซ้าย 3 ซม. ขวา/บน/ล่าง 2 ซม. */
+  margin: 2cm 2cm 2cm 3cm;
   mso-header-margin: 1.2cm;
   mso-footer-margin: 1.2cm;
 }
+@page SectionPortrait {
+  size: 21.0cm 29.7cm;
+  margin: 2cm 2cm 2cm 3cm;
+  mso-page-orientation: portrait;
+}
+@page SectionLandscape {
+  size: 29.7cm 21.0cm;
+  margin: 1.5cm 1.5cm 1.5cm 2.5cm;
+  mso-page-orientation: landscape;
+}
+div.SectionPortrait { page: SectionPortrait; }
+div.SectionLandscape { page: SectionLandscape; }
 body {
-  font-family: 'TH SarabunPSK', 'TH Sarabun New', 'Angsana New', serif;
+  font-family: ${OFFICIAL_FONT_FAMILY};
   font-size: 16pt;
-  line-height: 1.15;
+  line-height: 1.25;
   color: #000000;
   background: #ffffff;
 }
-p, h1, h2, h3, h4 { margin: 0; padding: 0; }
+p, h1, h2, h3, h4 { margin: 0; padding: 0; color: #000000; }
 .text-center { text-align: center; }
 .text-left { text-align: left; }
 .text-right { text-align: right; }
 .bold { font-weight: bold; }
-.page-break { page-break-before: always; }
+.page-break { page-break-before: always; break-before: page; }
 
 table {
   width: 100%;
   border-collapse: collapse;
   margin-top: 6pt;
   margin-bottom: 8pt;
-  font-size: 14pt;
+  font-size: 15pt;
 }
+thead { display: table-header-group; }
+tfoot { display: table-footer-group; }
+tr { page-break-inside: avoid; break-inside: avoid; }
 table.compact-table {
-  font-size: 12.5pt;
+  font-size: 13.5pt;
 }
 th, td {
   border: 1px solid #000000;
   padding: 4pt 5pt;
   vertical-align: middle;
+  color: #000000;
 }
 th {
-  background-color: #f1f5f9;
+  background-color: #f2f2f2;
   font-weight: bold;
   text-align: center;
 }
 .th-highlight {
-  background-color: #fef08a;
+  background-color: #f2f2f2;
 }
 .no-border td, .no-border th, table.no-border {
   border: none !important;
 }
 
-/* Cover Styling */
+/* Cover Styling (ขาวดำราชการ — จัดสัดส่วนให้ปก+ลายเซ็น 4 ฝ่ายพอดี 1 หน้า A4) */
 .cover-wrapper {
   text-align: center;
-  padding-top: 1.5cm;
+  padding-top: 0;
 }
 .school-badge {
-  font-size: 22pt;
-  font-weight: bold;
-  color: #0f172a;
-  margin-bottom: 4pt;
-}
-.doc-title {
-  font-size: 24pt;
-  font-weight: bold;
-  color: #1e3a8a;
-  margin-top: 10pt;
-  margin-bottom: 6pt;
-}
-.doc-subtitle {
   font-size: 18pt;
   font-weight: bold;
-  color: #334155;
-  margin-bottom: 12pt;
+  color: #000000;
+  margin-bottom: 1pt;
+}
+.doc-title {
+  font-size: 20pt;
+  font-weight: bold;
+  color: #000000;
+  margin-top: 3pt;
+  margin-bottom: 2pt;
+}
+.doc-subtitle {
+  font-size: 16pt;
+  font-weight: bold;
+  color: #000000;
+  margin-bottom: 4pt;
 }
 .info-box {
-  width: 90%;
-  margin: 16pt auto;
-  border: 1.5pt solid #1e3a8a;
-  padding: 12pt;
+  width: 100%;
+  margin: 4pt auto;
+  border: 1.5pt solid #000000;
+  padding: 5pt 10pt;
   text-align: left;
-  font-size: 15pt;
-  background-color: #f8fafc;
+  font-size: 14.5pt;
+  line-height: 1.2;
+  background-color: #ffffff;
 }
 .stat-summary-table {
-  width: 95%;
-  margin: 12pt auto;
-  font-size: 13pt;
+  width: 100%;
+  margin: 4pt auto;
+  font-size: 13.5pt;
+}
+.stat-summary-table th,
+.stat-summary-table td {
+  padding: 2pt 4pt;
 }
 .stat-summary-table th {
-  background-color: #e2e8f0;
+  background-color: #f2f2f2;
 }
-.signature-grid {
+.official-sig-table {
   width: 100%;
-  margin-top: 25pt;
+  border-collapse: collapse;
+  margin-top: 6pt;
+  page-break-inside: avoid;
+  break-inside: avoid;
 }
-.signature-box {
+.official-sig-table td {
+  border: none !important;
+  padding: 3pt 6pt !important;
+  vertical-align: top;
   text-align: center;
-  padding: 6pt;
-  font-size: 14.5pt;
-  line-height: 1.3;
 }
+.official-sig-inner {
+  font-size: 13.5pt !important;
+  line-height: 1.25 !important;
+}
+  padding: 6pt 8pt;
+  vertical-align: top;
+  text-align: center;
+}
+.official-sig-inner {
+  display: inline-block;
+  text-align: left;
+  min-width: 200pt;
+  font-size: 15pt;
+  line-height: 1.45;
+  color: #000000;
+}
+.official-sig-name, .official-sig-pos, .official-sig-org { text-align: center; }
+.official-sig-date { text-align: left; white-space: nowrap; }
 .section-title {
   font-size: 18pt;
   font-weight: bold;
-  color: #0f172a;
-  border-bottom: 2pt solid #1e3a8a;
+  color: #000000;
+  border-bottom: 1.5pt solid #000000;
   padding-bottom: 4pt;
-  margin-top: 10pt;
+  margin-top: 6pt;
   margin-bottom: 8pt;
 }
 .section-desc {
-  font-size: 14pt;
-  color: #475569;
+  font-size: 15pt;
+  color: #000000;
   margin-bottom: 8pt;
+}
+.approval-box-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16pt;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.approval-box-table td {
+  width: 50%;
+  vertical-align: top;
+  padding: 10pt;
+  border: 1pt solid #000000 !important;
+  font-size: 15pt;
 }
 </style>
 </head>
 <body>
 
 <!-- ========================================== -->
-<!-- 1. หน้าปก (COVER SHEET)                    -->
+<!-- 1. หน้าปก (COVER SHEET — A4 แนวตั้ง)        -->
 <!-- ========================================== -->
-<div class="cover-wrapper">
+<div class="SectionPortrait cover-wrapper">
   <p class="school-badge">${escapeHtml(summary.schoolName)}</p>
-  <p style="font-size: 15pt; color: #475569;">${escapeHtml(summary.affiliation)}</p>
+  <p style="font-size: 16pt; color: #000000;">${escapeHtml(summary.affiliation)}</p>
   
   <div style="height: 0.8cm;"></div>
   <h1 class="doc-title">แบบบันทึกผลการพัฒนาคุณภาพผู้เรียน (ปพ.5)</h1>
@@ -262,16 +328,16 @@ th {
 
   <table class="stat-summary-table" style="margin-top: 6pt;">
     <tr>
-      <th style="width: 25%;">คะแนนเฉลี่ย (X̄)</th>
+      <th style="width: 25%;">คะแนนเฉลี่ย (Mean)</th>
       <th style="width: 25%;">ส่วนเบี่ยงเบนมาตรฐาน (S.D.)</th>
       <th style="width: 25%;">ร้อยละที่ได้ระดับ 3 ขึ้นไป</th>
       <th style="width: 25%;">ร้อยละที่ผ่านเกณฑ์</th>
     </tr>
     <tr>
-      <td class="text-center bold" style="color: #1e3a8a;">${summary.stats.meanScore}</td>
+      <td class="text-center bold">${summary.stats.meanScore}</td>
       <td class="text-center bold">${summary.stats.sdScore}</td>
-      <td class="text-center bold" style="color: #15803d;">${summary.stats.qualityPercentage}%</td>
-      <td class="text-center bold" style="color: #15803d;">${summary.stats.passPercentage}%</td>
+      <td class="text-center bold">${summary.stats.qualityPercentage}%</td>
+      <td class="text-center bold">${summary.stats.passPercentage}%</td>
     </tr>
   </table>
 
@@ -303,40 +369,41 @@ th {
     </tr>
   </table>
 
-  <!-- การอนุมัติผลการเรียน & ลายมือชื่อ 4 ฝ่าย -->
-  <p class="bold" style="font-size: 15pt; margin-top: 8pt;">๓. การอนุมัติผลการเรียน &nbsp; ( เรียนเสนอเพื่อพิจารณา &nbsp; [ &nbsp; ] อนุมัติ &nbsp;&nbsp; [ &nbsp; ] ไม่อนุมัติ )</p>
-  <table class="no-border signature-grid" style="margin-top: 8pt;">
-    <tr>
-      <td class="signature-box" style="width: 50%;">
-        ลงชื่อ........................................................ครูผู้สอน<br>
-        (${escapeHtml(summary.teacherName)})<br>
-        ตำแหน่ง ครู โรงเรียนบ้านคลองมดแดง
-      </td>
-      <td class="signature-box" style="width: 50%;">
-        ลงชื่อ........................................................ครูประจำชั้น<br>
-        (${escapeHtml(summary.advisorName.split(',')[0])})<br>
-        ครูประจำชั้น ${escapeHtml(summary.classroom)}
-      </td>
-    </tr>
-    <tr>
-      <td class="signature-box" style="padding-top: 12pt;">
-        ลงชื่อ........................................................หัวหน้าวิชาการ<br>
-        (นายอนันตชัย เพ็ชรรี่)<br>
-        หัวหน้าฝ่ายวิชาการและงานวัดผลประเมินผล
-      </td>
-      <td class="signature-box" style="padding-top: 12pt;">
-        ลงชื่อ........................................................ผู้อนุมัติ<br>
-        (${escapeHtml(summary.directorName)})<br>
-        ผู้อำนวยการโรงเรียนบ้านคลองมดแดง
-      </td>
-    </tr>
-  </table>
+  <!-- การอนุมัติผลการเรียน & ลายมือชื่อ 4 ฝ่าย (บรรทัดวันที่ตรงแนวลงชื่อ) -->
+  <p class="bold" style="font-size: 16pt; margin-top: 10pt; text-align: left;">๓. การอนุมัติผลการเรียน &nbsp; ( เรียนเสนอเพื่อพิจารณา &nbsp; ☐ อนุมัติ &nbsp;&nbsp; ☐ ไม่อนุมัติ )</p>
+  ${renderOfficialSignatureTableHtml([
+    {
+      signSuffix: 'ครูผู้สอน',
+      name: summary.teacherName,
+      position: COURSE_TEACHER_POSITION,
+      organization: summary.schoolName,
+      includeDate: true,
+    },
+    {
+      signSuffix: 'ครูประจำชั้น',
+      name: summary.advisorName.split(',')[0]?.trim(),
+      position: `ครูประจำชั้น ${summary.classroom}`,
+      includeDate: true,
+    },
+    {
+      signSuffix: 'หัวหน้าวิชาการ',
+      name: ACADEMIC_HEAD_NAME,
+      position: ACADEMIC_HEAD_TITLE,
+      includeDate: true,
+    },
+    {
+      signSuffix: 'ผู้อนุมัติ',
+      name: summary.directorName,
+      position: SCHOOL_DIRECTOR_TITLE,
+      includeDate: true,
+    },
+  ], 2)}
 </div>
 
 <!-- ========================================== -->
-<!-- 2. ตัวชี้วัดและสาระการเรียนรู้แกนกลาง         -->
+<!-- 2. ตัวชี้วัดและสาระการเรียนรู้แกนกลาง (แนวตั้ง) -->
 <!-- ========================================== -->
-<div class="page-break"></div>
+<div class="SectionPortrait page-break">
 <h2 class="section-title">หมวดที่ ๑: โครงสร้างหลักสูตรและตัวชี้วัดการเรียนรู้</h2>
 <p class="section-desc">รายวิชา ${escapeHtml(summary.subjectTitle)} รหัสวิชา ${escapeHtml(summary.subjectCode)} ชั้น ${escapeHtml(summary.classroom)} ภาคเรียนที่ ${escapeHtml(summary.term)} ปีการศึกษา ${escapeHtml(summary.academicYear)}</p>
 
@@ -358,11 +425,12 @@ th {
     `).join('')}
   </tbody>
 </table>
+</div>
 
 <!-- ========================================== -->
-<!-- 3. ข้อมูลนักเรียนและเวลาเรียน                 -->
+<!-- 3. ข้อมูลนักเรียนและเวลาเรียน (แนวนอนเฉพาะตารางกว้าง) -->
 <!-- ========================================== -->
-<div class="page-break"></div>
+<div class="SectionLandscape page-break">
 <h2 class="section-title">หมวดที่ ๒: ข้อมูลประวัตินักเรียนและบันทึกเวลาเรียน</h2>
 <p class="section-desc">เวลาเรียนเต็มตามหลักสูตร ${summary.totalHours} ชั่วโมง/ภาค (เกณฑ์ผ่านไม่น้อยกว่าร้อยละ ๘๐ คือต้องมีเวลาเรียนไม่น้อยกว่า ${Math.ceil(summary.totalHours * 0.8)} ชั่วโมง)</p>
 
@@ -390,7 +458,7 @@ th {
       <tr>
         <td class="text-center">${r.studentNo}</td>
         <td class="text-center">${escapeHtml(r.studentCode)}</td>
-        <td class="text-center" style="font-family: monospace;">${escapeHtml(r.citizenId || '-')}</td>
+        <td class="text-center">${escapeHtml(r.citizenId || '-')}</td>
         <td class="text-left">${escapeHtml(r.fullName)}</td>
         <td class="text-center">${escapeHtml(r.birthDate || '-')}</td>
         <td class="text-center">${r.attendancePresent}</td>
@@ -398,14 +466,14 @@ th {
         <td class="text-center">${r.attendanceSick}</td>
         <td class="text-center bold">${r.attendanceTotalHours}</td>
         <td class="text-center bold">${r.attendancePercentage}%</td>
-        <td class="text-center bold" style="color: ${r.attendanceStatus === 'ผ่าน' ? '#15803d' : '#b91c1c'};">${r.attendanceStatus}</td>
+        <td class="text-center bold">${r.attendanceStatus}</td>
       </tr>
     `).join('')}
   </tbody>
 </table>
 
 <!-- ========================================== -->
-<!-- 4. สรุปคะแนนผลการเรียนรู้และตัดเกรด         -->
+<!-- 4. สรุปคะแนนผลการเรียนรู้และตัดเกรด (แนวนอนเฉพาะตารางกว้าง) -->
 <!-- ========================================== -->
 <div class="page-break"></div>
 <h2 class="section-title">หมวดที่ ๓: สรุปคะแนนผลการเรียนรู้และตัดสินผลการเรียน</h2>
@@ -443,18 +511,19 @@ th {
         <td class="text-center bold">${r.totalCollected}</td>
         ${!isPrimary ? `<td class="text-center">${r.midtermExam === '' ? '-' : r.midtermExam}</td>` : ''}
         <td class="text-center">${r.finalExam === '' ? '-' : r.finalExam}</td>
-        <td class="text-center bold" style="font-size: 13.5pt;">${r.totalScore}</td>
-        <td class="text-center bold th-highlight" style="font-size: 14pt; color: ${r.grade === '0' ? '#b91c1c' : '#0f172a'};">${r.grade}</td>
-        <td class="text-center bold" style="color: ${r.isPassed ? '#15803d' : '#b91c1c'};">${r.evaluationText}</td>
+        <td class="text-center bold">${r.totalScore}</td>
+        <td class="text-center bold th-highlight">${r.grade}</td>
+        <td class="text-center bold">${r.evaluationText}</td>
       </tr>
     `).join('')}
   </tbody>
 </table>
+</div>
 
 <!-- ========================================== -->
-<!-- 5. คุณลักษณะอันพึงประสงค์ & อ่านคิดวิเคราะห์   -->
+<!-- 5. คุณลักษณะอันพึงประสงค์ & อ่านคิดวิเคราะห์ (แนวตั้ง) -->
 <!-- ========================================== -->
-<div class="page-break"></div>
+<div class="SectionPortrait page-break">
 <h2 class="section-title">หมวดที่ ๔: การประเมินคุณลักษณะอันพึงประสงค์และการอ่าน คิดวิเคราะห์ เขียน</h2>
 <p class="section-desc">เกณฑ์การตัดสิน: ๓ = ดีเยี่ยม, ๒ = ดี, ๑ = ผ่าน, ๐ = ไม่ผ่าน (ต้องได้ระดับ ๑ ขึ้นไปจึงจะผ่านเกณฑ์)</p>
 
@@ -496,25 +565,37 @@ th {
   </tbody>
 </table>
 
-<div style="height: 0.8cm;"></div>
-<table class="no-border" style="width: 100%;">
+<table class="approval-box-table">
   <tr>
-    <td style="width: 50%; vertical-align: top; padding: 10pt; border: 1pt solid #cbd5e1 !important;">
+    <td>
       <p class="bold">ความเห็นของหัวหน้าฝ่ายวิชาการและงานวัดผลประเมินผล:</p>
-      <p style="margin-top: 6pt;">[ &nbsp; ] ตรวจสอบแล้ว ถูกต้องตามระเบียบการวัดและประเมินผล</p>
-      <p>[ &nbsp; ] เห็นควรอนุมัติผลการเรียน</p>
-      <br><br>
-      <p class="text-center">ลงชื่อ........................................................<br>(นายอนันตชัย เพ็ชรรี่)<br>วันที่......./......./.......</p>
+      <p style="margin-top: 6pt;">☐ ตรวจสอบแล้ว ถูกต้องตามระเบียบการวัดและประเมินผล</p>
+      <p>☐ เห็นควรอนุมัติผลการเรียน</p>
+      <div style="text-align: center; margin-top: 18pt;">
+        <div class="official-sig-inner">
+          <div>ลงชื่อ........................................................</div>
+          <div class="official-sig-name">(${escapeHtml(ACADEMIC_HEAD_NAME)})</div>
+          <div class="official-sig-pos">${escapeHtml(ACADEMIC_HEAD_TITLE)}</div>
+          <div class="official-sig-date">${OFFICIAL_DATE_DOTS}</div>
+        </div>
+      </div>
     </td>
-    <td style="width: 50%; vertical-align: top; padding: 10pt; border: 1pt solid #cbd5e1 !important;">
+    <td>
       <p class="bold">คำสั่ง / ความเห็นของผู้อำนวยการสถานศึกษา:</p>
-      <p style="margin-top: 6pt;">[ &nbsp; ] อนุมัติผลการเรียนตามที่เสนอ</p>
-      <p>[ &nbsp; ] อื่นๆ............................................................</p>
-      <br><br>
-      <p class="text-center">ลงชื่อ........................................................<br>(${escapeHtml(summary.directorName)})<br>ผู้อำนวยการโรงเรียนบ้านคลองมดแดง<br>วันที่......./......./.......</p>
+      <p style="margin-top: 6pt;">☐ อนุมัติผลการเรียนตามที่เสนอ</p>
+      <p>☐ อื่นๆ............................................................</p>
+      <div style="text-align: center; margin-top: 18pt;">
+        <div class="official-sig-inner">
+          <div>ลงชื่อ........................................................</div>
+          <div class="official-sig-name">(${escapeHtml(summary.directorName)})</div>
+          <div class="official-sig-pos">${escapeHtml(SCHOOL_DIRECTOR_TITLE)}</div>
+          <div class="official-sig-date">${OFFICIAL_DATE_DOTS}</div>
+        </div>
+      </div>
     </td>
   </tr>
 </table>
+</div>
 
 </body>
 </html>
@@ -546,18 +627,18 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
   <Style ss:ID="Default" ss:Name="Normal">
    <Alignment ss:Vertical="Center"/>
    <Borders/>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="14"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="16" ss:Color="#000000"/>
    <Interior/>
    <NumberFormat/>
    <Protection/>
   </Style>
   <Style ss:ID="HeaderTitle">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="18" ss:Bold="1" ss:Color="#0F172A"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="18" ss:Bold="1" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="HeaderSub">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="14" ss:Color="#334155"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="16" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="ThYellow">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
@@ -567,8 +648,8 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1"/>
-   <Interior ss:Color="#FEF08A" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
+   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="ThBlue">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
@@ -578,8 +659,8 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1"/>
-   <Interior ss:Color="#E0E7FF" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
+   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="ThGray">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
@@ -589,8 +670,8 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1"/>
-   <Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
+   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="CellBorder">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -600,7 +681,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellBold">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -610,7 +691,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellLeft">
    <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
@@ -620,7 +701,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellText">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -630,7 +711,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Color="#000000"/>
    <NumberFormat ss:Format="@"/>
   </Style>
   <Style ss:ID="CellGradePass">
@@ -641,8 +722,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1" ss:Color="#15803D"/>
-   <Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellGradeFail">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -652,8 +732,8 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1" ss:Color="#B91C1C"/>
-   <Interior ss:Color="#FEE2E2" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Underline="Single" ss:Color="#000000"/>
+   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>
   </Style>
  </Styles>
 
@@ -720,7 +800,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Cell ss:MergeAcross="4" ss:StyleID="CellLeft"><Data ss:Type="String">ครูประจำชั้น: ${escapeXml(summary.advisorName)}</Data></Cell>
    </Row>
    <Row ss:Height="24">
-    <Cell ss:MergeAcross="3" ss:StyleID="CellLeft"><Data ss:Type="String">หัวหน้าวิชาการ: นายอนันตชัย เพ็ชรรี่</Data></Cell>
+    <Cell ss:MergeAcross="3" ss:StyleID="CellLeft"><Data ss:Type="String">หัวหน้าวิชาการ: ${escapeXml(ACADEMIC_HEAD_NAME)}</Data></Cell>
     <Cell ss:MergeAcross="4" ss:StyleID="CellLeft"><Data ss:Type="String">ผู้อำนวยการ: ${escapeXml(summary.directorName)}</Data></Cell>
    </Row>
   </Table>
@@ -743,7 +823,7 @@ export const generatePp5CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Cell ss:MergeAcross="6" ss:StyleID="HeaderTitle"><Data ss:Type="String">ข้อมูลเกี่ยวกับนักเรียน ชั้น ${escapeXml(summary.classroom)}</Data></Cell>
    </Row>
    <Row ss:Height="22">
-    <Cell ss:MergeAcross="6" ss:StyleID="HeaderSub"><Data ss:Type="String">โรงเรียนบ้านคลองมดแดง ปีการศึกษา ${escapeXml(summary.academicYear)}</Data></Cell>
+    <Cell ss:MergeAcross="6" ss:StyleID="HeaderSub"><Data ss:Type="String">${escapeXml(SCHOOL_NAME)} ปีการศึกษา ${escapeXml(summary.academicYear)}</Data></Cell>
    </Row>
    <Row ss:Height="12"><Cell ss:MergeAcross="6"><Data ss:Type="String"></Data></Cell></Row>
 
@@ -1158,15 +1238,15 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
  <Styles>
   <Style ss:ID="Default" ss:Name="Normal">
    <Alignment ss:Vertical="Center"/>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="14"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="16" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="HeaderTitle">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="18" ss:Bold="1" ss:Color="#0F172A"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="18" ss:Bold="1" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="HeaderSub">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="14" ss:Color="#334155"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="16" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="ThYellow">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
@@ -1176,8 +1256,8 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1"/>
-   <Interior ss:Color="#FEF08A" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
+   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="ThBlue">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
@@ -1187,8 +1267,8 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1"/>
-   <Interior ss:Color="#E0E7FF" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
+   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>
   </Style>
   <Style ss:ID="CellBorder">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -1198,7 +1278,7 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellBold">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -1208,7 +1288,7 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellLeft">
    <Alignment ss:Horizontal="Left" ss:Vertical="Center"/>
@@ -1218,7 +1298,7 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellText">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -1228,7 +1308,7 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Color="#000000"/>
    <NumberFormat ss:Format="@"/>
   </Style>
   <Style ss:ID="CellGradePass">
@@ -1239,8 +1319,7 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1" ss:Color="#15803D"/>
-   <Interior ss:Color="#DCFCE7" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Color="#000000"/>
   </Style>
   <Style ss:ID="CellGradeFail">
    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
@@ -1250,8 +1329,8 @@ export const generatePp6CompleteSpreadsheetXml = (summary: ClassroomExportSummar
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
     <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
    </Borders>
-   <Font ss:FontName="TH SarabunPSK" ss:Size="13" ss:Bold="1" ss:Color="#B91C1C"/>
-   <Interior ss:Color="#FEE2E2" ss:Pattern="Solid"/>
+   <Font ss:FontName="TH Sarabun New" ss:Size="14" ss:Bold="1" ss:Underline="Single" ss:Color="#000000"/>
+   <Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/>
   </Style>
  </Styles>
 
@@ -1450,35 +1529,48 @@ export const generatePp6CompleteDocxHtml = (
 <style>
 @page {
   size: 21.0cm 29.7cm;
-  margin: 1.8cm 1.8cm 1.8cm 1.8cm;
+  margin: 2cm 2cm 2cm 3cm;
 }
 body {
-  font-family: 'TH SarabunPSK', 'TH Sarabun New', serif;
+  font-family: ${OFFICIAL_FONT_FAMILY};
   font-size: 15pt;
+  line-height: 1.2;
   color: #000000;
+  background: #ffffff;
+  margin: 0;
+  padding: 0;
 }
+p { margin: 1.5pt 0; }
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 6pt;
-  margin-bottom: 6pt;
-  font-size: 14pt;
+  margin-top: 3pt;
+  margin-bottom: 3pt;
+  font-size: 13pt;
 }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; break-inside: avoid; }
 th, td {
   border: 1px solid #000000;
-  padding: 4pt 6pt;
+  padding: 2pt 4pt;
   vertical-align: middle;
+  color: #000000;
 }
 th {
-  background-color: #f1f5f9;
+  background-color: #f2f2f2;
   font-weight: bold;
   text-align: center;
 }
 .text-center { text-align: center; }
 .text-left { text-align: left; }
 .bold { font-weight: bold; }
-.page-break { page-break-before: always; }
+.page-break { page-break-before: always; break-before: page; }
 .no-border td, table.no-border { border: none !important; }
+.official-sig-table { width: 100%; border-collapse: collapse; margin-top: 5pt; page-break-inside: avoid; break-inside: avoid; }
+.official-sig-table td { border: none !important; padding: 2pt 6pt !important; vertical-align: top; text-align: center; }
+.official-sig-inner { display: inline-block; text-align: left; min-width: 175pt; font-size: 13pt !important; line-height: 1.22 !important; color: #000000; }
+.official-sig-name, .official-sig-pos, .official-sig-org { text-align: center; }
+.official-sig-date { text-align: left; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1488,13 +1580,13 @@ ${rows.map((r, idx) => {
   const compLabel = formatQualLabel(r.competencyScore, true);
   return `
   ${idx > 0 ? '<div class="page-break"></div>' : ''}
-  <div style="border: 1.5pt solid #0f172a; padding: 14pt;">
-    <p class="text-center bold" style="font-size: 20pt;">แบบรายงานผลการพัฒนาคุณภาพผู้เรียนรายบุคคล (ปพ.6)</p>
-    <p class="text-center bold" style="font-size: 16pt;">${escapeHtml(summary.schoolName)}</p>
-    <p class="text-center" style="font-size: 14pt;">${escapeHtml(summary.affiliation)}</p>
-    <p class="text-center bold" style="font-size: 15pt; margin-top: 4pt;">ระดับชั้น ${escapeHtml(summary.classroom)} • ภาคเรียนที่ ${escapeHtml(summary.term)} ปีการศึกษา ${escapeHtml(summary.academicYear)}</p>
+  <div style="border: 1.5pt solid #000000; padding: 7pt 9pt;">
+    <p class="text-center bold" style="font-size: 17pt;">แบบรายงานผลการพัฒนาคุณภาพผู้เรียนรายบุคคล (ปพ.6)</p>
+    <p class="text-center bold" style="font-size: 15pt;">${escapeHtml(summary.schoolName)}</p>
+    <p class="text-center" style="font-size: 13.5pt;">${escapeHtml(summary.affiliation)}</p>
+    <p class="text-center bold" style="font-size: 14pt; margin-top: 2pt;">ระดับชั้น ${escapeHtml(summary.classroom)} • ภาคเรียนที่ ${escapeHtml(summary.term)} ปีการศึกษา ${escapeHtml(summary.academicYear)}</p>
 
-    <table style="margin-top: 8pt;">
+    <table style="margin-top: 4pt;">
       <tr>
         <td style="width: 18%;"><strong>เลขที่:</strong> ${r.studentNo}</td>
         <td style="width: 24%;"><strong>เลขประจำตัว:</strong> ${escapeHtml(r.studentCode)}</td>
@@ -1571,37 +1663,19 @@ ${rows.map((r, idx) => {
       </tr>
       <tr>
         <td><strong>สมรรถนะสำคัญของผู้เรียน:</strong> ${compLabel}</td>
-        <td><strong>กิจกรรมพัฒนาผู้เรียน:</strong> ผ่าน</td>
+        <td><strong>กิจกรรมพัฒนาผู้เรียน:</strong> ☐ ผ่าน &nbsp; ☐ ไม่ผ่าน</td>
       </tr>
       <tr>
         <td colspan="2"><strong>สรุปเวลาเรียน:</strong> เวลาเรียนเต็ม ${r.attendanceTotalHours} ชั่วโมง • มาเรียน ${r.attendancePresent} ชั่วโมง • ลาป่วย ${r.attendanceSick} ชั่วโมง • ขาด ${r.attendanceAbsent} ชั่วโมง (คิดเป็นร้อยละ ${r.attendancePercentage}% — <strong>${r.attendanceStatus}</strong>)</td>
       </tr>
     </table>
 
-    <table class="no-border" style="margin-top: 18pt;">
-      <tr>
-        <td class="text-center" style="width: 33%;">
-          ลงชื่อ..................................................<br>
-          (${escapeHtml(summary.teacherName)})<br>
-          ครูผู้สอน
-        </td>
-        <td class="text-center" style="width: 33%;">
-          ลงชื่อ..................................................<br>
-          (${escapeHtml(summary.advisorName.split(',')[0])})<br>
-          ครูประจำชั้น ${escapeHtml(summary.classroom)}
-        </td>
-        <td class="text-center" style="width: 34%;">
-          ลงชื่อ..................................................<br>
-          (${escapeHtml(summary.directorName)})<br>
-          ผู้อำนวยการโรงเรียนบ้านคลองมดแดง
-        </td>
-      </tr>
-      <tr>
-        <td colspan="3" class="text-center" style="padding-top: 14pt;">
-          <strong>ส่วนรับทราบผลการเรียนของผู้ปกครอง:</strong> ข้าพเจ้ารับทราบผลการเรียนของ ${escapeHtml(r.fullName)} &nbsp;&nbsp; ลงชื่อ..................................................ผู้ปกครอง (..................................................)
-        </td>
-      </tr>
-    </table>
+    ${renderOfficialSignatureTableHtml([
+      { name: summary.teacherName, position: 'ครูผู้สอน', includeDate: true },
+      { name: summary.advisorName.split(',')[0]?.trim(), position: `ครูประจำชั้น ${summary.classroom}`, includeDate: true },
+      { name: summary.directorName, position: SCHOOL_DIRECTOR_TITLE, includeDate: true },
+      { name: '', position: 'ผู้ปกครองผู้รับทราบ', includeDate: true },
+    ], 2)}
   </div>
   `;
 }).join('')}

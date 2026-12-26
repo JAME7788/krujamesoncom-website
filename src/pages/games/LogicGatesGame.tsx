@@ -143,7 +143,10 @@ const LogicGatesGame: React.FC = () => {
     <div className="game-page">
       <div className="game-topbar">
         <Link to="/games" className="game-back"><ChevronLeft size={18} /> เกมทั้งหมด</Link>
-        <h2>🔌 ประตูตรรกะ (Logic Gates)</h2>
+        <h2>
+          <img src="/images/games/blender/prop_logic_gate.png" alt="" className="blender-inline-icon" />
+          ประตูตรรกะ 3D (Logic Gates)
+        </h2>
       </div>
 
       <div className="game-stats">
@@ -159,20 +162,16 @@ const LogicGatesGame: React.FC = () => {
 
       {/* Difficulty switcher */}
       <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', margin: '0.75rem 0' }}>
-        <span style={{ fontSize: '0.88rem', fontWeight: 'bold', color: '#475569' }}>ระดับความยาก:</span>
+        <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#e2e8f0' }}>ระดับความยาก:</span>
         {(['all', 'basic', 'intermediate', 'advanced'] as const).map((m) => (
           <button
             key={m}
             type="button"
+            className={`mode-btn ${mode === m ? 'active' : ''}`}
             style={{
               padding: '6px 12px',
-              borderRadius: '8px',
-              border: mode === m ? '2px solid #6366f1' : '1px solid #cbd5e1',
-              background: mode === m ? '#6366f1' : '#fff',
-              color: mode === m ? '#fff' : '#1e293b',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              fontSize: '0.82rem',
+              minHeight: 38,
+              fontSize: '0.84rem',
             }}
             onClick={() => changeMode(m)}
           >
@@ -185,6 +184,12 @@ const LogicGatesGame: React.FC = () => {
       </div>
 
       <div className="binary-card logic-card">
+        <img
+          src="/images/games/blender/prop_logic_gate.png"
+          alt="ประตูตรรกะ 3D"
+          className="blender-hero-sprite"
+          style={{ width: 68, height: 68, marginBottom: 6 }}
+        />
         <div className="logic-goal">
           เป้าหมาย: ตั้งสวิตช์ให้หลอดไฟ
           <span className={`logic-goal-bulb ${round.target === 1 ? 'on' : 'off'}`}>

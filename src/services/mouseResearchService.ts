@@ -9,9 +9,19 @@
 import { loadRoster } from './rosterService';
 import {
   buildDocx,
+  buildOfficialSignatureDocxTable,
   downloadBlob,
-  type DocxParagraph,
+  type DocxBlock,
+  type DocxTable,
 } from '../utils/docxWriter';
+import {
+  COURSE_TEACHER_NAME,
+  COURSE_TEACHER_POSITION,
+  SCHOOL_AFFILIATION_THAI_NUM,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
 
 export interface StudentMouseRecord {
   no: number;
@@ -288,10 +298,10 @@ export const buildP1MouseResearchReport = (
 เรื่อง
 ${MOUSE_RESEARCH_TITLE}
 
-ผู้วิจัย: นายอนันตชัย เพ็ชรรี่
-ตำแหน่ง: ครูผู้ช่วย
-สถานศึกษา: โรงเรียนบ้านคลองมดแดง
-สังกัด: สำนักงานเขตพื้นที่การศึกษาประถมศึกษากำแพงเพชร เขต ๒
+ผู้วิจัย: ${COURSE_TEACHER_NAME}
+ตำแหน่ง: ${COURSE_TEACHER_POSITION}
+สถานศึกษา: ${SCHOOL_NAME}
+สังกัด: ${SCHOOL_AFFILIATION_THAI_NUM}
 ปีการศึกษา: ๒๕๖๙
 
 ──────────────────────────────────────────
@@ -443,17 +453,63 @@ ${studentTable}
 `;
 };
 
-/** แปลงรายงานวิจัย ๕ บท เป็น Paragraphs สำหรับ docxWriter */
+/** แปลงรายงานวิจัย ๕ บท เป็น Blocks มาตรฐานราชการ (A4, TH Sarabun New 16pt, ตารางจริง, ช่องลงชื่อ 2 ฝ่าย) */
 export const generateMouseResearchDocxParagraphs = (
   statsInput?: ResearchStatistics,
   recordsInput?: StudentMouseRecord[],
-): Array<DocxParagraph | '__PAGEBREAK__'> => {
+): DocxBlock[] => {
   const records = recordsInput || loadP1MouseRecords();
   const stats = statsInput || calculateResearchStatistics(records);
 
   const report = buildP1MouseResearchReport(stats, records);
   const lines = report.split('\n');
-  const paragraphs: Array<DocxParagraph | '__PAGEBREAK__'> = [];
+  const blocks: DocxBlock[] = [];
+  let insertedStudentTable = false;
+
+  const studentScoreTable: DocxTable = {
+    kind: 'table',
+    fontSize: 14,
+    spaceAfter: 100,
+    colWidthsTwips: [700, 3100, 1450, 1450, 1150, 1220],
+    rows: [
+      {
+        isHeader: true,
+        cells: [
+          { text: 'เลขที่', align: 'center' },
+          { text: 'ชื่อ - นามสกุล', align: 'center' },
+          { text: 'ก่อนเรียน (%)', align: 'center' },
+          { text: 'หลังเรียน (%)', align: 'center' },
+          { text: 'ผลต่าง', align: 'center' },
+          { text: 'ผลการประเมิน', align: 'center' },
+        ],
+      },
+      ...records.map((r) => {
+        const diff = r.postTestScore - r.preTestScore;
+        const pass = r.postTestScore >= 70 ? 'ผ่านเกณฑ์' : 'ไม่ผ่าน';
+        return {
+          cells: [
+            { text: String(r.no), align: 'center' as const },
+            { text: r.name, align: 'left' as const },
+            { text: `${r.preTestScore} (${r.preTestAccuracy}%)`, align: 'center' as const },
+            { text: `${r.postTestScore} (${r.postTestAccuracy}%)`, align: 'center' as const },
+            { text: `+${diff}`, align: 'center' as const, bold: true },
+            { text: pass, align: 'center' as const },
+          ],
+        };
+      }),
+      {
+        shaded: true,
+        cells: [
+          { text: 'สรุป', align: 'center', bold: true },
+          { text: `เฉลี่ย (N = ${stats.count} คน) | t = ${stats.tValue.toFixed(3)} (p < .01)`, bold: true },
+          { text: `${stats.preMean.toFixed(2)} (SD ${stats.preSD.toFixed(2)})`, align: 'center', bold: true },
+          { text: `${stats.postMean.toFixed(2)} (SD ${stats.postSD.toFixed(2)})`, align: 'center', bold: true },
+          { text: `+${stats.meanDiff.toFixed(2)}`, align: 'center', bold: true },
+          { text: `ผ่าน ${stats.passedCount}/${stats.count}`, align: 'center', bold: true },
+        ],
+      },
+    ],
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -464,48 +520,67 @@ export const generateMouseResearchDocxParagraphs = (
     }
 
     if (trimmed.startsWith('─────')) {
-      paragraphs.push('__PAGEBREAK__');
+      blocks.push('__PAGEBREAK__');
       continue;
     }
 
     if (trimmed.startsWith('รายงานการวิจัยปฏิบัติการในชั้นเรียน') || trimmed.startsWith('บทคัดย่อ') || trimmed.startsWith('บทที่')) {
-      paragraphs.push({
+      blocks.push({
         runs: [{ text: trimmed, bold: true }],
         align: 'center',
         fontSize: 18,
         spaceAfter: 120,
+        keepNext: true,
       });
     } else if (trimmed.startsWith('เรื่อง') || trimmed.startsWith('ผู้วิจัย:') || trimmed.startsWith('ตำแหน่ง:') || trimmed.startsWith('สถานศึกษา:') || trimmed.startsWith('สังกัด:') || trimmed.startsWith('ปีการศึกษา:')) {
-      paragraphs.push({
+      blocks.push({
         runs: [{ text: trimmed, bold: trimmed.startsWith('เรื่อง') }],
         align: 'center',
         fontSize: 16,
         spaceAfter: 60,
       });
     } else if (/^\d+\.\d+/.test(trimmed) || trimmed.startsWith('ตารางที่')) {
-      paragraphs.push({
+      blocks.push({
         runs: [{ text: trimmed, bold: true }],
         fontSize: 16,
         spaceAfter: 80,
+        keepNext: true,
       });
     } else if (trimmed.startsWith('เลขที่')) {
-      paragraphs.push({
-        runs: [{ text: trimmed }],
-        indentLeft: 300,
-        fontSize: 13,
-        spaceAfter: 30,
-      });
+      // แทนที่ข้อความดิบรายแถวด้วยตาราง Word มาตรฐาน (<w:tbl>) ครั้งเดียว
+      if (!insertedStudentTable) {
+        blocks.push(studentScoreTable);
+        insertedStudentTable = true;
+      }
     } else {
-      paragraphs.push({
+      blocks.push({
         runs: [{ text: trimmed }],
         indentFirstLine: 400,
-        fontSize: 15,
+        fontSize: 16,
         spaceAfter: 60,
       });
     }
   }
 
-  return paragraphs;
+  // ช่องลงชื่อรับรองรายงานการวิจัย 2 ฝ่าย (บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ" และไม่ฉีกข้ามหน้า)
+  blocks.push(
+    buildOfficialSignatureDocxTable([
+      {
+        signSuffix: 'ผู้วิจัย',
+        name: COURSE_TEACHER_NAME,
+        position: `${COURSE_TEACHER_POSITION} ${SCHOOL_NAME}`,
+        includeDate: true,
+      },
+      {
+        signSuffix: 'ผู้รับรอง',
+        name: SCHOOL_DIRECTOR_NAME,
+        position: SCHOOL_DIRECTOR_TITLE,
+        includeDate: true,
+      },
+    ]),
+  );
+
+  return blocks;
 };
 
 /** ดาวน์โหลดเล่มรายงานวิจัยในชั้นเรียน ๕ บท เป็นไฟล์ Word (.docx) */

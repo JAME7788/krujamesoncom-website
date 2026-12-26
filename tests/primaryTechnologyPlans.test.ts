@@ -45,7 +45,8 @@ describe('primary technology course descriptions and official plans', () => {
       expect(html).toContain('13. แบบสังเกตพฤติกรรมของนักเรียน');
       expect(html).toContain('14. แบบประเมินใบงานและชิ้นงาน');
       expect(html).toContain('15. บันทึกหลังสอน');
-      expect(html).toContain('font-family:"TH SarabunPSK"');
+      expect(html).toContain('TH Sarabun New');
+      expect(html).toContain('TH SarabunPSK');
     });
   });
 });

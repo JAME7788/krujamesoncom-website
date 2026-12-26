@@ -151,6 +151,8 @@ const IsKnowledgeBlog: React.FC<IsKnowledgeBlogProps> = ({ embedded = false }) =
     win.document.open();
     win.document.write(html);
     win.document.close();
+    win.focus();
+    window.setTimeout(() => win.print(), 300);
   };
 
   const quizScore = useMemo(() => {

@@ -7,6 +7,15 @@ import {
 import type { P1LessonPlan } from '../data/p1TechnologyPlan';
 import type { LessonRecord } from '../services/lessonRecordService';
 import {
+  COURSE_TEACHER_POSITION,
+  OFFICIAL_FONT_FAMILY,
+  SCHOOL_AFFILIATION,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+  renderOfficialSignatureTableHtml,
+} from '../config/schoolProfile';
+import {
   buildP1PostTeachingDraft,
   isLegacyPostTeachingText,
 } from './p1PostTeachingDraft';
@@ -175,7 +184,22 @@ ${listHtml(indicatorTexts)}
 <h2>13. แบบสังเกตพฤติกรรมของนักเรียน</h2><p><b>คำชี้แจง:</b> ครูพิจารณาให้คะแนนนักเรียนรายบุคคล โดยใช้เกณฑ์ 3 = มาก  2 = ปานกลาง  1 = น้อย</p>${behaviorTable()}
 <h2>14. แบบประเมินใบงานและชิ้นงาน</h2>${productTable(plan)}
 ${postTeachingHtml(record)}
-<div class="signature"><p>ลงชื่อ ........................................................ ครูผู้สอน</p><p>(${escapeHtml(p1TechnologyCourse.teacher)})</p></div>
+${renderOfficialSignatureTableHtml([
+  {
+    signSuffix: 'ครูผู้สอน',
+    name: p1TechnologyCourse.teacher,
+    position: COURSE_TEACHER_POSITION,
+    organization: SCHOOL_NAME,
+    includeDate: true,
+  },
+  {
+    signSuffix: 'ผู้อนุมัติ',
+    name: SCHOOL_DIRECTOR_NAME,
+    position: SCHOOL_DIRECTOR_TITLE,
+    organization: SCHOOL_AFFILIATION,
+    includeDate: true,
+  },
+], 2)}
 </article>`;
 };
 
@@ -201,8 +225,8 @@ export const buildP1TechnologyPlanDocumentHtml = (
     : p1LessonPlans;
   return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>แผนพร้อมบันทึกหลังสอน เทคโนโลยี ป.1 ปีการศึกษา ${p1TechnologyCourse.academicYear}</title>
 <style>
-@page { size: A4 portrait; margin: 2.54cm; }
-body { color:#000; font-family:"TH SarabunPSK","TH Sarabun New",serif; font-size:16pt; line-height:1.15; }
+@page { size: A4 portrait; margin: 2cm 2cm 2cm 3cm; }
+body { color:#000; background:#fff; font-family:${OFFICIAL_FONT_FAMILY}; font-size:16pt; line-height:1.18; }
 h1 { margin:0 0 5pt; font-size:18pt; text-align:center; font-weight:bold; }
 h2 { margin:14pt 0 3pt; font-size:16pt; font-weight:bold; page-break-after:avoid; }
 h3 { margin:5pt 0 2pt 36pt; font-size:16pt; font-weight:bold; page-break-after:avoid; }
@@ -226,7 +250,12 @@ thead { display:table-header-group; } tr { page-break-inside:avoid; }
 .quality-table { font-size:15pt; }
 .quality-table th,.quality-table td { padding:0.5pt 3pt; mso-padding-alt:0.5pt 3pt 0.5pt 3pt; line-height:1; text-align:center; vertical-align:middle; }
 .record-table td { text-align:center; vertical-align:middle !important; } .center { text-align:center; }
-.write-line { margin:2pt 0 8pt; } .signature { width:48%; margin:22pt 0 0 auto; text-align:center; }
+.write-line { margin:2pt 0 8pt; }
+.official-sig-table { width:100%; border-collapse:collapse; margin-top:20pt; page-break-inside:avoid; break-inside:avoid; }
+.official-sig-table td { border:0 !important; padding:6pt 8pt; vertical-align:top; text-align:center; background:transparent !important; }
+.official-sig-inner { display:inline-block; text-align:left; min-width:205pt; font-size:15pt; line-height:1.45; color:#000; }
+.official-sig-name, .official-sig-pos, .official-sig-org { text-align:center; }
+.official-sig-date { text-align:left; white-space:nowrap; }
 .plan { page-break-after:always; } .plan:last-child { page-break-after:auto; }
 </style></head><body>${plans.map((plan) => planHtml(plan, recordsByPlan.get(plan.no))).join('')}</body></html>`;
 };

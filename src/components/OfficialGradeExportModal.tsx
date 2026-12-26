@@ -273,7 +273,7 @@ export const OfficialGradeExportModal: React.FC<OfficialGradeExportModalProps> =
           </div>
           <div className="banner-actions">
             <button type="button" className="btn-banner-action btn-banner-word" onClick={handleDownloadCompleteDocx}>
-              <FileText size={18} /> ดาวน์โหลดเล่ม Word (.doc/.docx)
+              <FileText size={18} /> ดาวน์โหลดเล่ม Word (.doc มาตรฐานราชการ)
             </button>
             <button type="button" className="btn-banner-action btn-banner-excel" onClick={handleDownloadCompleteExcel}>
               <FileSpreadsheet size={18} /> ดาวน์โหลดเล่ม Excel (9 ชีต สพฐ.)

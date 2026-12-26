@@ -13,9 +13,18 @@ import {
 } from './mouseResearchService';
 import {
   buildDocx,
+  buildOfficialSignatureDocxTable,
   downloadBlob,
-  type DocxParagraph,
+  type DocxBlock,
+  type DocxTable,
 } from '../utils/docxWriter';
+import {
+  COURSE_TEACHER_NAME,
+  SCHOOL_AFFILIATION_THAI_NUM,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
 
 export interface PaAgreementMeta {
   teacherName: string;
@@ -33,11 +42,11 @@ export interface PaAgreementMeta {
 }
 
 export const DEFAULT_PA_META: PaAgreementMeta = {
-  teacherName: 'นายอนันตชัย เพ็ชรรี่',
+  teacherName: COURSE_TEACHER_NAME,
   position: 'ครู (ยังไม่มีวิทยฐานะ) อันดับ คศ.๑ (ครูผู้ช่วย)',
-  schoolName: 'โรงเรียนบ้านคลองมดแดง',
+  schoolName: SCHOOL_NAME,
   department: 'กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี',
-  district: 'สำนักงานเขตพื้นที่การศึกษาประถมศึกษากำแพงเพชร เขต ๒',
+  district: SCHOOL_AFFILIATION_THAI_NUM,
   academicYear: '๒๕๖๙',
   budgetYear: '๒๕๖๙',
   subjectName: 'วิทยาการคำนวณและเทคโนโลยี',
@@ -200,35 +209,35 @@ ${studentTableLines}
 `;
 };
 
-/** แปลงเอกสาร ว.PA เป็น Paragraphs สำหรับ docxWriter */
+/** แปลงเอกสาร ว.PA เป็นบล็อก .docx (A4 ขอบ 3/2 ซม. TH Sarabun New 16pt + ตารางจริง + ช่องลงชื่อมาตรฐาน) */
 export const generatePaAgreementDocxParagraphs = (
   statsInput?: ResearchStatistics,
   recordsInput?: StudentMouseRecord[],
   meta: PaAgreementMeta = DEFAULT_PA_META,
-): Array<DocxParagraph | '__PAGEBREAK__'> => {
+): DocxBlock[] => {
   const records = recordsInput || loadP1MouseRecords();
   const stats = statsInput || calculateResearchStatistics(records);
 
-  const paragraphs: Array<DocxParagraph | '__PAGEBREAK__'> = [];
+  const paragraphs: DocxBlock[] = [];
 
   // หัวเรื่อง
   paragraphs.push({
     runs: [{ text: 'แบบข้อตกลงในการพัฒนางาน (PA) สำหรับข้าราชการครูและบุคลากรทางการศึกษา', bold: true }],
     align: 'center',
     fontSize: 18,
-    spaceAfter: 80,
+    spaceAfter: 30,
   });
   paragraphs.push({
     runs: [{ text: `ตำแหน่ง ครู (ยังไม่มีวิทยฐานะ) อันดับ คศ.๑ ประจำปีงบประมาณ พ.ศ. ${meta.budgetYear}`, bold: true }],
     align: 'center',
     fontSize: 16,
-    spaceAfter: 60,
+    spaceAfter: 20,
   });
   paragraphs.push({
     runs: [{ text: 'ระหว่างวันที่ ๑ ตุลาคม พ.ศ. ๒๕๖๘ ถึงวันที่ ๓๐ กันยายน พ.ศ. ๒๕๖๙' }],
     align: 'center',
-    fontSize: 15,
-    spaceAfter: 180,
+    fontSize: 16,
+    spaceAfter: 60,
   });
 
   // ข้อมูลครู
@@ -240,8 +249,8 @@ export const generatePaAgreementDocxParagraphs = (
       { text: 'ครู (ยังไม่มีวิทยฐานะ) อันดับ คศ.๑' },
     ],
     indentLeft: 200,
-    fontSize: 15,
-    spaceAfter: 60,
+    fontSize: 16,
+    spaceAfter: 20,
   });
   paragraphs.push({
     runs: [
@@ -251,8 +260,8 @@ export const generatePaAgreementDocxParagraphs = (
       { text: `${meta.district}` },
     ],
     indentLeft: 200,
-    fontSize: 15,
-    spaceAfter: 60,
+    fontSize: 16,
+    spaceAfter: 20,
   });
   paragraphs.push({
     runs: [
@@ -262,8 +271,8 @@ export const generatePaAgreementDocxParagraphs = (
       { text: `${meta.subjectName} (${meta.subjectCode})` },
     ],
     indentLeft: 200,
-    fontSize: 15,
-    spaceAfter: 140,
+    fontSize: 16,
+    spaceAfter: 60,
   });
 
   // ส่วนที่ ๑
@@ -271,54 +280,57 @@ export const generatePaAgreementDocxParagraphs = (
     runs: [{ text: 'ส่วนที่ ๑: ข้อตกลงในการพัฒนางานตามมาตรฐานตำแหน่ง', bold: true }],
     align: 'center',
     fontSize: 16,
-    spaceAfter: 100,
+    spaceAfter: 40,
+    keepNext: true,
   });
 
   paragraphs.push({
     runs: [{ text: '๑. ภาระงานสอนตามที่ ก.ค.ศ. กำหนด (รวม ๓๑ ชั่วโมง/สัปดาห์)', bold: true }],
-    fontSize: 15,
-    spaceAfter: 60,
+    fontSize: 16,
+    spaceAfter: 20,
+    keepNext: true,
   });
   paragraphs.push({
     runs: [{ text: '   ๑.๑ ชั่วโมงสอนตามตารางสอน รวม ๒๓ ชั่วโมง/สัปดาห์ (วิชาวิทยาการคำนวณ วิทยาศาสตร์ การออกแบบและเทคโนโลยี ทักษะอาชีพ ซ่อมเสริม และกิจกรรมพัฒนาผู้เรียน)' }],
-    fontSize: 14,
-    spaceAfter: 40,
+    fontSize: 16,
+    spaceAfter: 15,
   });
   paragraphs.push({
     runs: [{ text: '   ๑.๒ งานส่งเสริมและสนับสนุนการจัดการเรียนรู้ รวม ๓ ชั่วโมง/สัปดาห์ (จัดทำแผนการสอน, ผลิตสื่อนวัตกรรม, ปพ.๕/ปพ.๖ ดิจิทัล, ระบบดูแลช่วยเหลือนักเรียน, PLC)' }],
-    fontSize: 14,
-    spaceAfter: 40,
+    fontSize: 16,
+    spaceAfter: 15,
   });
   paragraphs.push({
     runs: [{ text: '   ๑.๓ งานพัฒนาคุณภาพการจัดการศึกษาของสถานศึกษา รวม ๓ ชั่วโมง/สัปดาห์ (หัวหน้างาน ICT และเครือข่ายอินเทอร์เน็ต, งานสินทรัพย์ OBEC Asset, โสตทัศนูปกรณ์, ประชาสัมพันธ์)' }],
-    fontSize: 14,
-    spaceAfter: 40,
+    fontSize: 16,
+    spaceAfter: 15,
   });
   paragraphs.push({
     runs: [{ text: '   ๑.๔ งานตอบสนองนโยบายและจุดเน้น รวม ๒ ชั่วโมง/สัปดาห์ (Active Learning & Block-based Coding)' }],
-    fontSize: 14,
-    spaceAfter: 80,
+    fontSize: 16,
+    spaceAfter: 40,
   });
 
   paragraphs.push({
     runs: [{ text: '๒. การปฏิบัติงานและผลการปฏิบัติงานตามมาตรฐานตำแหน่งครู (๓ ด้าน ๑๕ ตัวชี้วัด)', bold: true }],
-    fontSize: 15,
-    spaceAfter: 60,
+    fontSize: 16,
+    spaceAfter: 20,
+    keepNext: true,
   });
   paragraphs.push({
     runs: [{ text: '   • ด้านที่ ๑ ด้านการจัดการเรียนรู้ (๘ ตัวชี้วัด): ', bold: true }, { text: 'ปรับประยุกต์หลักสูตรรายวิชา ว ๔.๒, ออกแบบแผน Active Learning, จัดกิจกรรมปฏิบัติจริง, พัฒนาสื่อนวัตกรรมห้องเรียนออนไลน์ครูเจมส์ (Block-based Coding & Mouse Practice Pro), วัดและประเมินผลตามสภาพจริง, วิจัยแก้ปัญหาผู้เรียน, จัดบรรยากาศที่ส่งเสริมการเรียนรู้, และอบรมคุณธรรมจริยธรรม' }],
-    fontSize: 14,
-    spaceAfter: 50,
+    fontSize: 16,
+    spaceAfter: 20,
   });
   paragraphs.push({
     runs: [{ text: '   • ด้านที่ ๒ ด้านการส่งเสริมและสนับสนุนการจัดการเรียนรู้ (๔ ตัวชี้วัด): ', bold: true }, { text: 'จัดทำสารสนเทศผู้เรียนและออกเอกสาร ปพ.๕ ดิจิทัล, ดำเนินการระบบดูแลช่วยเหลือคัดกรองและเยี่ยมบ้านนักเรียน, ปฏิบัติงานวิชาการ/ICT/OBEC Asset, ประสานความร่วมมือกับผู้ปกครองและชุมชน' }],
-    fontSize: 14,
-    spaceAfter: 50,
+    fontSize: 16,
+    spaceAfter: 20,
   });
   paragraphs.push({
     runs: [{ text: '   • ด้านที่ ๓ ด้านการพัฒนาตนเองและวิชาชีพ (๓ ตัวชี้วัด): ', bold: true }, { text: 'พัฒนาตนเองด้านดิจิทัลและ AI อย่างเป็นระบบและต่อเนื่อง, มีส่วนร่วมในชุมชนแห่งการเรียนรู้ทางวิชาชีพ (PLC), นำความรู้และทักษะมาปรับประยุกต์สร้างสื่อนวัตกรรมยกระดับผลลัพธ์ผู้เรียน' }],
-    fontSize: 14,
-    spaceAfter: 120,
+    fontSize: 16,
+    spaceAfter: 40,
   });
 
   paragraphs.push('__PAGEBREAK__');
@@ -329,6 +341,7 @@ export const generatePaAgreementDocxParagraphs = (
     align: 'center',
     fontSize: 16,
     spaceAfter: 120,
+    keepNext: true,
   });
 
   // ชื่อประเด็นท้าทาย
@@ -347,21 +360,22 @@ export const generatePaAgreementDocxParagraphs = (
     runs: [{ text: '๑. สภาพปัญหาการจัดการเรียนรู้และคุณภาพการเรียนรู้ของผู้เรียน', bold: true }],
     fontSize: 16,
     spaceAfter: 80,
+    keepNext: true,
   });
   paragraphs.push({
     runs: [{
-      text: `   ในการจัดการเรียนรู้รายวิชาวิทยาการคำนวณและเทคโนโลยี (${meta.subjectCode}) ของนักเรียนชั้นประถมศึกษาปีที่ ๑ โรงเรียนบ้านคลองมดแดง จำนวน ๑๑ คน ในภาคเรียนที่ ๑ ปีการศึกษา ๒๕๖๙ พบว่า นักเรียนส่วนใหญ่ที่เพิ่งเลื่อนชั้นมาจากระดับปฐมวัย ยังขาดทักษะพื้นฐานและประสบการณ์ในการควบคุมอุปกรณ์คอมพิวเตอร์ โดยเฉพาะอย่างยิ่ง "การใช้เมาส์ (Mouse)" ซึ่งเป็นอุปกรณ์นำเข้าข้อมูลหลักที่จำเป็นอย่างยิ่งต่อการเรียนรู้วิทยาการคำนวณในระดับประถมศึกษา`,
+      text: `ในการจัดการเรียนรู้รายวิชาวิทยาการคำนวณและเทคโนโลยี (${meta.subjectCode}) ของนักเรียนชั้นประถมศึกษาปีที่ ๑ โรงเรียนบ้านคลองมดแดง จำนวน ๑๑ คน ในภาคเรียนที่ ๑ ปีการศึกษา ๒๕๖๙ พบว่า นักเรียนส่วนใหญ่ที่เพิ่งเลื่อนชั้นมาจากระดับปฐมวัย ยังขาดทักษะพื้นฐานและประสบการณ์ในการควบคุมอุปกรณ์คอมพิวเตอร์ โดยเฉพาะอย่างยิ่ง "การใช้เมาส์ (Mouse)" ซึ่งเป็นอุปกรณ์นำเข้าข้อมูลหลักที่จำเป็นอย่างยิ่งต่อการเรียนรู้วิทยาการคำนวณในระดับประถมศึกษา`,
     }],
     indentFirstLine: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 60,
   });
   paragraphs.push({
     runs: [{
-      text: `   จากการทดสอบก่อนเรียน (Pre-test) พบว่านักเรียนจับเมาส์ไม่ถูกต้อง ขาดความคล่องแคล่วในการกดปุ่มคลิกซ้าย มักกดแช่หรือกดซ้ำ การดับเบิลคลิกทำได้ช้าเกินไปจนระบบไม่ทำงาน การคลิกขวากดสลับนิ้วผิด และการลากวาง (Drag and Drop) ปล่อยนิ้วก่อนถึงเป้าหมาย ส่งผลให้นักเรียนเกิดความกังวล ช้ากว่าบทเรียน และส่งผลกระทบต่อการเรียนการเขียนโปรแกรมแบบบล็อกคำสั่ง ครูผู้สอนจึงได้นำ "แนวคิดเกมมิฟิเคชัน (Gamification)" บูรณาการร่วมกับการจัดการเรียนรู้เชิงรุก "Active Learning" ผ่านระบบเกมฝึกทักษะเมาส์ Mouse Practice Pro บนเว็บไซต์ของโรงเรียน เพื่อให้นักเรียนได้ลงมือฝึกฝนจริงอย่างสนุกสนานและมีแรงจูงใจ`,
+      text: `จากการทดสอบก่อนเรียน (Pre-test) พบว่านักเรียนจับเมาส์ไม่ถูกต้อง ขาดความคล่องแคล่วในการกดปุ่มคลิกซ้าย มักกดแช่หรือกดซ้ำ การดับเบิลคลิกทำได้ช้าเกินไปจนระบบไม่ทำงาน การคลิกขวากดสลับนิ้วผิด และการลากวาง (Drag and Drop) ปล่อยนิ้วก่อนถึงเป้าหมาย ส่งผลให้นักเรียนเกิดความกังวล ช้ากว่าบทเรียน และส่งผลกระทบต่อการเรียนการเขียนโปรแกรมแบบบล็อกคำสั่ง ครูผู้สอนจึงได้นำ "แนวคิดเกมมิฟิเคชัน (Gamification)" บูรณาการร่วมกับการจัดการเรียนรู้เชิงรุก "Active Learning" ผ่านระบบเกมฝึกทักษะเมาส์ Mouse Practice Pro บนเว็บไซต์ของโรงเรียน เพื่อให้นักเรียนได้ลงมือฝึกฝนจริงอย่างสนุกสนานและมีแรงจูงใจ`,
     }],
     indentFirstLine: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 120,
   });
 
@@ -370,23 +384,24 @@ export const generatePaAgreementDocxParagraphs = (
     runs: [{ text: '๒. วิธีการดำเนินการให้บรรลุผล (กระบวนการพัฒนา)', bold: true }],
     fontSize: 16,
     spaceAfter: 80,
+    keepNext: true,
   });
   paragraphs.push({
     runs: [{ text: '๒.๑ การวิเคราะห์และออกแบบ: ', bold: true }, { text: 'วิเคราะห์หลักสูตร มาตรฐาน ว ๔.๒ ป.๑ ออกแบบแผนการจัดการเรียนรู้ Active Learning ๔ สัปดาห์ และออกแบบเกมฝึกเมาส์ ๔ โหมด ได้แก่ คลิกเดี่ยว, ดับเบิลคลิก, คลิกขวา, และลากวาง' }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 60,
   });
   paragraphs.push({
     runs: [{ text: '๒.๒ การพัฒนานวัตกรรมและจัดกิจกรรม: ', bold: true }, { text: 'สร้างระบบเกมมิฟิเคชันบนเว็บ krujames.com มีคะแนน XP, เลเวล, เหรียญตราความสำเร็จ และเสียงเอฟเฟกต์ตอบรับสด ให้นักเรียนได้ฝึกปฏิบัติจริงในคาบเรียนพร้อมการจับคู่เพื่อนช่วยเรียน' }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 60,
   });
   paragraphs.push({
     runs: [{ text: '๒.๓ การประเมินผลและการสรุป: ', bold: true }, { text: 'ทดสอบวัดผลสัมฤทธิ์ก่อนเรียน (Pre-test) และหลังเรียน (Post-test) วิเคราะห์สถิติ เปรียบเทียบคะแนนรายบุคคล และนำข้อค้นพบไปแลกเปลี่ยนในชุมชนการเรียนรู้ทางวิชาชีพ (PLC)' }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 120,
   });
 
@@ -395,130 +410,136 @@ export const generatePaAgreementDocxParagraphs = (
     runs: [{ text: '๓. ผลลัพธ์การพัฒนาที่คาดหวัง', bold: true }],
     fontSize: 16,
     spaceAfter: 80,
+    keepNext: true,
   });
   paragraphs.push({
     runs: [{ text: '๓.๑ ผลลัพธ์เชิงปริมาณ: ', bold: true }],
     indentLeft: 200,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 40,
+    keepNext: true,
   });
   paragraphs.push({
     runs: [{ text: `(๑) นักเรียนชั้นประถมศึกษาปีที่ ๑ ทุกคน (จำนวน ๑๑ คน) ได้รับการพัฒนาทักษะการใช้เมาส์และผ่านเกณฑ์ตามที่สถานศึกษากำหนด` }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 40,
   });
   paragraphs.push({
     runs: [{ text: `(๒) นักเรียนมีคะแนนทดสอบหลังเรียนเฉลี่ย ${stats.postMean.toFixed(2)} คะแนน สูงกว่าก่อนเรียนซึ่งมีค่าเฉลี่ย ${stats.preMean.toFixed(2)} คะแนน อย่างมีนัยสำคัญทางสถิติที่ระดับ .๐๑ (t = ${stats.tValue.toFixed(3)})` }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 40,
   });
   paragraphs.push({
     runs: [{ text: `(๓) นักเรียนทุกคนผ่านเกณฑ์การประเมินตามที่สถานศึกษากำหนด (ผ่านครบ ${stats.passedCount} จาก ๑๑ คน)` }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 40,
   });
   paragraphs.push({
     runs: [{ text: `(๔) นักเรียนมีความก้าวหน้าในการเรียนรู้ (% Gain) เฉลี่ยร้อยละ ${stats.gainPercentage.toFixed(2)}%` }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 80,
   });
 
   paragraphs.push({
     runs: [{ text: '๓.๒ ผลลัพธ์เชิงคุณภาพ: ', bold: true }],
     indentLeft: 200,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 40,
+    keepNext: true,
   });
   paragraphs.push({
     runs: [{ text: `(๑) นักเรียน ป.๑ มีทักษะและความคล่องแคล่วในการจับและควบคุมเมาส์อย่างถูกวิธี สามารถคลิกซ้าย ดับเบิลคลิก คลิกขวา และลากวางได้อย่างถูกต้องแม่นยำ` }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 40,
   });
   paragraphs.push({
     runs: [{ text: `(๒) นักเรียนมีความมั่นใจ ไม่กลัวอุปกรณ์คอมพิวเตอร์ และนำทักษะการใช้เมาส์ไปต่อยอดการเรียนเขียนโปรแกรมแบบบล็อก (Block-based Coding) ได้อย่างราบรื่น` }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 40,
   });
   paragraphs.push({
     runs: [{ text: `(๓) นักเรียนมีความสุข กระตือรือร้น และมีเจตคติที่ดีต่อการเรียนรู้วิชาวิทยาการคำนวณ` }],
     indentLeft: 400,
-    fontSize: 15,
+    fontSize: 16,
     spaceAfter: 120,
   });
 
-  // 4. ตารางคะแนน 11 คน
+  // 4. ตารางคะแนน 11 คน (ใช้ <w:tbl> จริง พร้อมหัวตารางซ้ำและแถวสรุปเทาอ่อน)
   paragraphs.push({
     runs: [{ text: '๔. สรุปข้อมูลคะแนนก่อนเรียน-หลังเรียน รายบุคคล (นักเรียน ป.๑ ทั้ง ๑๑ คน)', bold: true }],
     fontSize: 16,
     spaceAfter: 80,
+    keepNext: true,
   });
 
-  records.forEach((r) => {
-    const diff = r.postTestScore - r.preTestScore;
-    paragraphs.push({
-      runs: [
-        { text: `เลขที่ ${r.no}  ${r.name}: `, bold: true },
-        { text: `ก่อนเรียน ${r.preTestScore} คะแนน (${r.preTestAccuracy}%)  |  หลังเรียน ${r.postTestScore} คะแนน (${r.postTestAccuracy}%)  |  ผลต่าง +${diff} คะแนน (ผ่านเกณฑ์)` },
-      ],
-      indentLeft: 400,
-      fontSize: 14,
-      spaceAfter: 30,
-    });
-  });
-
-  paragraphs.push({
-    runs: [
-      { text: `สรุปสถิติภาพรวม: N = ${stats.count} คน, ก่อนเรียน x̄ = ${stats.preMean.toFixed(2)} (S.D. = ${stats.preSD.toFixed(2)}), หลังเรียน x̄ = ${stats.postMean.toFixed(2)} (S.D. = ${stats.postSD.toFixed(2)}), ความก้าวหน้าเฉลี่ย +${stats.meanDiff.toFixed(2)} คะแนน, t = ${stats.tValue.toFixed(3)} (p < .01), นักเรียนทุกคนผ่านเกณฑ์การประเมิน`, bold: true },
-    ],
-    indentLeft: 200,
+  const scoreTable: DocxTable = {
+    kind: 'table',
     fontSize: 14,
-    spaceAfter: 140,
-  });
+    spaceAfter: 100,
+    colWidthsTwips: [700, 3100, 1450, 1450, 1150, 1220],
+    rows: [
+      {
+        isHeader: true,
+        cells: [
+          { text: 'เลขที่', align: 'center' },
+          { text: 'ชื่อ - นามสกุล', align: 'center' },
+          { text: 'ก่อนเรียน (%)', align: 'center' },
+          { text: 'หลังเรียน (%)', align: 'center' },
+          { text: 'ผลต่าง', align: 'center' },
+          { text: 'ผลการประเมิน', align: 'center' },
+        ],
+      },
+      ...records.map((r) => {
+        const diff = r.postTestScore - r.preTestScore;
+        return {
+          cells: [
+            { text: String(r.no), align: 'center' as const },
+            { text: r.name, align: 'left' as const },
+            { text: `${r.preTestScore} (${r.preTestAccuracy}%)`, align: 'center' as const },
+            { text: `${r.postTestScore} (${r.postTestAccuracy}%)`, align: 'center' as const },
+            { text: `+${diff}`, align: 'center' as const, bold: true },
+            { text: r.postTestScore >= 70 ? 'ผ่านเกณฑ์' : 'ไม่ผ่าน', align: 'center' as const },
+          ],
+        };
+      }),
+      {
+        shaded: true,
+        cells: [
+          { text: 'สรุป', align: 'center', bold: true },
+          { text: `เฉลี่ย (N = ${stats.count} คน) | t = ${stats.tValue.toFixed(3)} (p < .01)`, bold: true },
+          { text: `${stats.preMean.toFixed(2)} (SD ${stats.preSD.toFixed(2)})`, align: 'center', bold: true },
+          { text: `${stats.postMean.toFixed(2)} (SD ${stats.postSD.toFixed(2)})`, align: 'center', bold: true },
+          { text: `+${stats.meanDiff.toFixed(2)}`, align: 'center', bold: true },
+          { text: `ผ่าน ${stats.passedCount}/${stats.count}`, align: 'center', bold: true },
+        ],
+      },
+    ],
+  };
+  paragraphs.push(scoreTable);
 
-  // ลายเซ็น
-  paragraphs.push({
-    runs: [{ text: '(ลงชื่อ)........................................................... ผู้จัดทำข้อตกลง' }],
-    align: 'center',
-    fontSize: 15,
-    spaceAfter: 30,
-  });
-  paragraphs.push({
-    runs: [{ text: `( ${meta.teacherName} )` }],
-    align: 'center',
-    fontSize: 15,
-    spaceAfter: 30,
-  });
-  paragraphs.push({
-    runs: [{ text: `ตำแหน่ง ครู (ยังไม่มีวิทยฐานะ) ${meta.schoolName}` }],
-    align: 'center',
-    fontSize: 15,
-    spaceAfter: 120,
-  });
-
-  paragraphs.push({
-    runs: [{ text: '(ลงชื่อ)........................................................... ผู้รับรองข้อตกลง' }],
-    align: 'center',
-    fontSize: 15,
-    spaceAfter: 30,
-  });
-  paragraphs.push({
-    runs: [{ text: '( นายปรัชญา ปรางค์ชัยภูมิ )' }],
-    align: 'center',
-    fontSize: 15,
-    spaceAfter: 30,
-  });
-  paragraphs.push({
-    runs: [{ text: `ผู้อำนวยการโรงเรียนบ้านคลองมดแดง` }],
-    align: 'center',
-    fontSize: 15,
-    spaceAfter: 40,
-  });
+  // ช่องลงชื่อมาตรฐาน 2 ฝ่าย (บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ" และไม่ฉีกข้ามหน้า)
+  paragraphs.push(
+    buildOfficialSignatureDocxTable([
+      {
+        signSuffix: 'ผู้จัดทำข้อตกลง',
+        name: meta.teacherName,
+        position: `ครู (ยังไม่มีวิทยฐานะ) ${meta.schoolName}`,
+        includeDate: true,
+      },
+      {
+        signSuffix: 'ผู้รับรองข้อตกลง',
+        name: SCHOOL_DIRECTOR_NAME,
+        position: SCHOOL_DIRECTOR_TITLE,
+        includeDate: true,
+      },
+    ]),
+  );
 
   return paragraphs;
 };

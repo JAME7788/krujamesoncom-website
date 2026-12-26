@@ -23,6 +23,13 @@ import {
 import type { StudentInfo } from '../data/students2569';
 import type { TechnologyGradeId } from '../data/technologyTeachingSchedule';
 import { COURSE_TEACHER_NAME, applyPostLessonAssessmentToGrades } from '../services/gradeService';
+import {
+  COURSE_TEACHER_POSITION,
+  OFFICIAL_DATE_DOTS,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
 import { fetchRostersFromFirebase, loadAllRosters } from '../services/rosterService';
 import {
   fetchTeachingSessions,
@@ -886,6 +893,22 @@ const StudentAssessmentHub: React.FC = () => {
           </div>
         </section>
       )}
+
+      <div className="official-sig-grid cols-2 sah-print-signatures">
+        <div className="official-sig-item">
+          <div>ลงชื่อ..................................................ผู้ประเมิน</div>
+          <div className="sig-center">({COURSE_TEACHER_NAME})</div>
+          <div className="sig-center">ตำแหน่ง {COURSE_TEACHER_POSITION}</div>
+          <div className="sig-center">{SCHOOL_NAME}</div>
+          <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+        </div>
+        <div className="official-sig-item">
+          <div>ลงชื่อ..................................................ผู้รับรอง</div>
+          <div className="sig-center">({SCHOOL_DIRECTOR_NAME})</div>
+          <div className="sig-center">{SCHOOL_DIRECTOR_TITLE}</div>
+          <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+        </div>
+      </div>
 
       <footer className="sah-footer">
         <span>ผู้ประเมิน: {COURSE_TEACHER_NAME}</span>

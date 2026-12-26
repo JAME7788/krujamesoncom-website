@@ -51,11 +51,11 @@
 
 .tab-btn:hover {
   color: var(--text-main);
-  background: white;
+  background: var(--card);
 }
 
 .tab-btn.active {
-  background: white;
+  background: var(--card);
   color: var(--text-main);
   box-shadow: var(--shadow-sm);
 }

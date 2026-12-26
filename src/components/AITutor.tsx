@@ -17,12 +17,26 @@ const AITutor: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [lastFailedPrompt, setLastFailedPrompt] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [settings, setSettings] = useState<AISettings>(loadSettings());
   const [isVerifiedTeacher, setIsVerifiedTeacher] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const userId = user?.id || 'guest';
+  const isJuniorPrimary = Boolean(user?.classroom && /^ป\.[1-3]$/.test(user.classroom));
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showSettings) setShowSettings(false);
+      else setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, showSettings]);
 
   useEffect(() => {
     if (!open) return;
@@ -48,13 +62,16 @@ const AITutor: React.FC = () => {
   }, [messages]);
 
   const trackedRef = useRef(false);
-  const send = async () => {
-    if (!input.trim() || loading) return;
-    const msg = input.trim();
-    setInput('');
+  const send = async (overrideMsg?: string) => {
+    const raw = typeof overrideMsg === 'string' ? overrideMsg : input;
+    if (!raw.trim() || loading) return;
+    const msg = raw.trim();
+    if (typeof overrideMsg !== 'string') setInput('');
+    setErrorMsg('');
+    setLastFailedPrompt('');
     setLoading(true);
     // optimistic update
-    setMessages((current) => [...current, { id: 't', role: 'user', content: msg, timestamp: Date.now() }]);
+    setMessages((current) => [...current, { id: `tmp_${Date.now()}`, role: 'user', content: msg, timestamp: Date.now() }]);
     try {
       await askAI(userId, msg);
       setMessages(loadHistory(userId));
@@ -76,6 +93,9 @@ const AITutor: React.FC = () => {
       }
     } catch (e) {
       console.warn('AI failed', e);
+      setMessages(loadHistory(userId));
+      setLastFailedPrompt(msg);
+      setErrorMsg('เชื่อมต่อครู AI ไม่สำเร็จ ลองกดส่งใหม่อีกครั้งนะครับ');
     }
     setLoading(false);
   };
@@ -99,47 +119,66 @@ const AITutor: React.FC = () => {
     appAlert('บันทึกการตั้งค่าแล้ว ✓');
   };
 
-  const examples = [
-    'อัลกอริทึมคืออะไร?',
-    'อธิบาย Loop ใน Scratch',
-    'AI ทำงานยังไง?',
-    'ช่วยแก้ปัญหาเรื่อง...',
-  ];
+  const examples = isJuniorPrimary
+    ? [
+        'คอมพิวเตอร์มีส่วนประกอบอะไรบ้าง?',
+        'วิธีใช้อินเทอร์เน็ตอย่างปลอดภัยทำยังไง?',
+        'ช่วยอธิบายการเรียงลำดับขั้นตอนง่ายๆ หน่อย',
+        'ช่วยใบ้โจทย์ใบงานข้อนี้หน่อยครับ',
+      ]
+    : [
+        'อัลกอริทึมคืออะไร?',
+        'อธิบาย Loop ใน Scratch',
+        'AI ทำงานยังไง?',
+        'ช่วยแก้ปัญหาเรื่อง...',
+      ];
 
   return (
     <>
-      <button className="ai-tutor-trigger" onClick={() => setOpen(true)} title="ครู AI">
-        <Bot size={20} />
+      <button
+        type="button"
+        className="ai-tutor-trigger"
+        onClick={() => setOpen(true)}
+        title="ถามครู AI"
+        aria-label="เปิดหน้าต่างครู AI"
+      >
+        <Bot size={22} />
       </button>
 
       {open && createPortal(
         <div className="ai-overlay" onClick={() => setOpen(false)}>
-          <div className="ai-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="ai-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="ครู AI ผู้ช่วยการเรียน"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="ai-head">
               <div className="ai-head-info">
                 <Bot size={20} />
                 <strong>ครู AI</strong>
-                <span className="ai-status">●</span>
-                <small>Server Proxy</small>
+                <span className="ai-status" aria-hidden="true">●</span>
+                <small>พร้อมช่วยตอบ</small>
               </div>
               <div className="ai-head-actions">
-                <button onClick={handleClear} title="ล้างประวัติ"><Trash2 size={16} /></button>
+                <button type="button" onClick={handleClear} title="ล้างประวัติแชท" aria-label="ล้างประวัติแชท"><Trash2 size={16} /></button>
                 {isVerifiedTeacher && (
-                  <button onClick={() => setShowSettings(true)} title="ตั้งค่า (ครูเท่านั้น)"><Settings size={16} /></button>
+                  <button type="button" onClick={() => setShowSettings(true)} title="ตั้งค่า (ครูเท่านั้น)" aria-label="ตั้งค่าครู AI"><Settings size={16} /></button>
                 )}
-                <button onClick={() => setOpen(false)}><X size={18} /></button>
+                <button type="button" onClick={() => setOpen(false)} title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่างครู AI"><X size={18} /></button>
               </div>
             </div>
 
             <div className="ai-messages" ref={scrollRef}>
               {messages.length === 0 && (
                 <div className="ai-welcome">
-                  <Sparkles size={32} color="#B45309" />
+                  <Sparkles size={32} color="#f59e0b" />
                   <h3>สวัสดี! ฉันคือครู AI 🤖</h3>
-                  <p>ถามอะไรเกี่ยวกับวิทยาการคำนวณ เทคโนโลยี หรือ AI ได้เลย</p>
+                  <p>ถามอะไรเกี่ยวกับวิทยาการคำนวณ เทคโนโลยี หรือ AI ได้เลยครับ</p>
                   <div className="ai-examples">
                     {examples.map((ex, i) => (
-                      <button key={i} onClick={() => setInput(ex)}>{ex}</button>
+                      <button type="button" key={i} onClick={() => setInput(ex)}>{ex}</button>
                     ))}
                   </div>
                 </div>
@@ -160,6 +199,16 @@ const AITutor: React.FC = () => {
                   </div>
                 </div>
               )}
+              {errorMsg && (
+                <div className="ai-error-box" role="alert">
+                  <span>{errorMsg}</span>
+                  {lastFailedPrompt && (
+                    <button type="button" className="ai-retry-btn" onClick={() => void send(lastFailedPrompt)}>
+                      ลองส่งใหม่
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="ai-input-row">
@@ -168,10 +217,18 @@ const AITutor: React.FC = () => {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKey}
                 placeholder="พิมพ์คำถาม..."
+                aria-label="พิมพ์คำถามถึงครู AI"
                 rows={2}
                 disabled={loading}
               />
-              <button onClick={send} disabled={loading || !input.trim()} className="ai-send">
+              <button
+                type="button"
+                onClick={() => void send()}
+                disabled={loading || !input.trim()}
+                className="ai-send"
+                aria-label="ส่งคำถามถึงครู AI"
+                title="ส่งคำถาม"
+              >
                 <Send size={18} />
               </button>
             </div>

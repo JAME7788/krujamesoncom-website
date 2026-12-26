@@ -60,6 +60,12 @@ import {
   type StudentGrade,
 } from '../services/gradeService';
 import {
+  COURSE_TEACHER_POSITION,
+  DEPUTY_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
+import {
   fetchLessonRecords,
   saveLessonRecord,
   type LessonRecord,
@@ -564,10 +570,10 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
       problems: recordForm.problems,
       improvements: recordForm.improvements,
       teacherName: COURSE_TEACHER_NAME,
-      teacherPosition: 'ครูผู้ช่วย',
-      deputyName: 'นางสาวเจนจีรา บุญเกตุ',
-      directorName: 'นายปรัชญา ปรางค์ชัยภูมิ',
-      schoolName: 'โรงเรียนบ้านคลองมดแดง',
+      teacherPosition: COURSE_TEACHER_POSITION,
+      deputyName: DEPUTY_DIRECTOR_NAME,
+      directorName: SCHOOL_DIRECTOR_NAME,
+      schoolName: SCHOOL_NAME,
     }], `บันทึกหลังสอน_${classroom}_คาบ${selectedPeriod}_${teachingDate}.docx`);
   };
 
@@ -659,10 +665,10 @@ const TeacherClassroomHub: React.FC<Props> = ({ onNavigate }) => {
         problems: postData.problems,
         improvements: postData.improvements,
         teacherName: COURSE_TEACHER_NAME,
-        teacherPosition: 'ครูผู้ช่วย',
-        deputyName: 'นางสาวเจนจีรา บุญเกตุ',
-        directorName: 'นายปรัชญา ปรางค์ชัยภูมิ',
-        schoolName: 'โรงเรียนบ้านคลองมดแดง',
+        teacherPosition: COURSE_TEACHER_POSITION,
+        deputyName: DEPUTY_DIRECTOR_NAME,
+        directorName: SCHOOL_DIRECTOR_NAME,
+        schoolName: SCHOOL_NAME,
       }], `บันทึกหลังสอน_${classroom}_คาบ${selectedPeriod}_${teachingDate}.docx`);
 
       // อัปเดตแบบฟอร์มหน้าเว็บให้ตรงกัน

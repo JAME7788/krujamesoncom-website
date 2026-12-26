@@ -22,6 +22,7 @@ import {
 import { useToast } from './Toast';
 import './QuestionBankManager.css';
 import { appConfirm } from '../services/appDialogService';
+import { SCHOOL_AFFILIATION, SCHOOL_NAME } from '../config/schoolProfile';
 
 const blankQuestion = {
   question: '',
@@ -39,6 +40,7 @@ const QuestionBankManager: React.FC = () => {
   const [officialGrade, setOfficialGrade] = useState('ป.1');
   const officialSets = useMemo(() => getExamSetsByGrade(officialGrade), [officialGrade]);
   const [selectedSetId, setSelectedSetId] = useState<string>('');
+  const [printWithAnswerKey, setPrintWithAnswerKey] = useState(false);
 
   const activeOfficialSet = useMemo(() => {
     return officialSets.find((s) => s.id === selectedSetId) || officialSets[0];
@@ -219,6 +221,14 @@ const QuestionBankManager: React.FC = () => {
                 ))}
               </select>
             </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexDirection: 'row', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={printWithAnswerKey}
+                onChange={(e) => setPrintWithAnswerKey(e.target.checked)}
+              />
+              แสดงเฉลยตอนพิมพ์
+            </label>
             <button
               type="button"
               className="draw-questions"
@@ -230,8 +240,20 @@ const QuestionBankManager: React.FC = () => {
           </section>
 
           {activeOfficialSet && (
-            <div style={{ background: '#fff', border: '1px solid #dce3ee', borderRadius: '8px', padding: '20px' }}>
-              <div style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '18px' }}>
+            <div className={`qbm-print-sheet ${printWithAnswerKey ? 'with-answer-key' : ''}`}>
+              <div className="qbm-print-official-head">
+                <h2>{SCHOOL_NAME}</h2>
+                <p>{SCHOOL_AFFILIATION}</p>
+                <h3>แบบทดสอบวัดผลสัมฤทธิ์ทางการเรียน • {activeOfficialSet.title}</h3>
+                <p>
+                  ระดับชั้น {activeOfficialSet.grade} • ชุดที่ {activeOfficialSet.setNumber} • สาระที่ ๔ เทคโนโลยี ({activeOfficialSet.subject}) • จำนวน {activeOfficialSet.totalQuestions} ข้อ • เวลา {activeOfficialSet.timeLimitMinutes} นาที
+                </p>
+                <div className="qbm-student-line">
+                  ชื่อ-นามสกุล........................................................................... ชั้น.............. เลขที่........ คะแนนที่ได้........ / {activeOfficialSet.totalQuestions}
+                </div>
+              </div>
+
+              <div className="qbm-screen-head">
                 <span style={{ background: '#FEF3C7', color: '#78350F', padding: '3px 8px', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
                   ระดับชั้น {activeOfficialSet.grade} • ชุดที่ {activeOfficialSet.setNumber}
                 </span>
@@ -243,46 +265,30 @@ const QuestionBankManager: React.FC = () => {
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gap: '14px' }}>
+              <div className="qbm-questions-list">
                 {activeOfficialSet.questions.map((q, qIndex) => {
                   const labels = ['ก', 'ข', 'ค', 'ง'];
                   return (
-                    <div
-                      key={q.id}
-                      style={{
-                        background: '#f8fafc',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        padding: '14px',
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b', marginBottom: '8px' }}>
+                    <div key={q.id} className="qbm-question-item">
+                      <div className="qbm-question-text">
                         ข้อ {qIndex + 1}. {q.text}
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '6px', marginBottom: '8px' }}>
+                      <div className="qbm-options-grid">
                         {q.options.map((opt, optIndex) => {
                           const isKey = optIndex === q.answerIndex;
                           return (
                             <div
                               key={optIndex}
-                              style={{
-                                padding: '6px 10px',
-                                borderRadius: '6px',
-                                fontSize: '0.85rem',
-                                background: isKey ? '#dcfce7' : '#fff',
-                                border: isKey ? '1px solid #86efac' : '1px solid #e2e8f0',
-                                color: isKey ? '#166534' : '#334155',
-                                fontWeight: isKey ? 700 : 400,
-                              }}
+                              className={`qbm-option-item ${isKey ? 'is-key' : ''}`}
                             >
                               <strong>{labels[optIndex] || optIndex + 1}.</strong> {opt}
-                              {isKey && ' ✓ (เฉลย)'}
+                              {isKey && <span className="qbm-key-mark"> ✓ (เฉลย)</span>}
                             </div>
                           );
                         })}
                       </div>
                       {q.explanation && (
-                        <div style={{ fontSize: '0.8rem', color: '#64748b', fontStyle: 'italic', background: '#f1f5f9', padding: '4px 8px', borderRadius: '4px' }}>
+                        <div className="qbm-explanation">
                           คำอธิบาย: {q.explanation}
                         </div>
                       )}

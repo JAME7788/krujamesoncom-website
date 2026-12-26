@@ -25,6 +25,7 @@ import {
 import './Curriculum.css';
 import { isExternalVisitor } from '../services/userAccessService';
 import { getCourseCover } from '../data/courseCovers';
+import { getUnitSlideImages } from '../data/slideImages';
 import { getNextDriveImageFallbackUrl } from '../utils/googleDriveImage';
 
 const handleCoverImageError = (originalUrl: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
@@ -40,6 +41,7 @@ const Curriculum: React.FC = () => {
   const isAdmin = isAdminAuthed();
   const externalVisitor = isExternalVisitor(user);
   const [selectedCourse, setSelectedCourse] = useState<Grade | null>(null);
+  const [kidCourseId, setKidCourseId] = useState<string>('');
   const [unlockedMap, setUnlockedMap] = useState<UnitUnlockMap>(() => getUnlockedUnits());
   const [courseAccessSettings, setCourseAccessSettings] = useState<CourseAccessSettings>(() => getCourseAccessSettings());
   const toast = useToast();
@@ -220,6 +222,84 @@ const Curriculum: React.FC = () => {
           <ChevronRight className="is-course-arrow" size={22} aria-hidden />
         </Link>
       )}
+
+      {/* แผนที่ด่านบทเรียน 1 คลิก สำหรับนักเรียน ป.1–ป.5 (ไม่ต้องกดคอร์สเปิดป๊อปอัปหลายชั้น) */}
+      {!isAdmin && !externalVisitor && /^ป\.[1-5]/.test(user?.classroom || '') && visibleGrades.length > 0 ? (() => {
+        const activeKidGrade = visibleGrades.find((g) => g.id === kidCourseId) || visibleGrades[0];
+        const stageColors = ['#2563eb', '#ea580c', '#16a34a', '#7c3aed', '#0891b2', '#db2777'];
+        const stageEmojis = ['🖥️', '🧩', '🤖', '🛡️', '🌟', '🚀'];
+        return (
+          <div className="kid-unit-map">
+            {visibleGrades.length > 1 && (
+              <div className="kid-course-tabs" role="tablist" aria-label="เลือกวิชา">
+                {visibleGrades.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeKidGrade.id === g.id}
+                    className={`kid-course-tab ${activeKidGrade.id === g.id ? 'active' : ''}`}
+                    onClick={() => setKidCourseId(g.id)}
+                  >
+                    <span>{g.emoji}</span>
+                    <span>{g.title}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="kid-unit-map-head">
+              <h2>🗺️ แผนที่บทเรียน {activeKidGrade.title}</h2>
+              <p>กดที่ด่านด้านล่างเพื่อเข้าดูภาพและเล่นเกมได้เลย!</p>
+            </div>
+
+            <div className="kid-unit-grid">
+              {activeKidGrade.units?.map((u, idx) => {
+                const locked = isUnitLocked(activeKidGrade.id, u.no, unlockedMap);
+                const thumb = getUnitSlideImages(activeKidGrade.id, u.no)[0];
+                const accent = stageColors[idx % stageColors.length];
+                return (
+                  <Link
+                    key={u.no}
+                    to={locked ? '#' : `/curriculum/${activeKidGrade.id}/unit/${u.no}`}
+                    className={`kid-unit-card ${locked ? 'locked' : ''}`}
+                    style={{ '--stage-accent': accent } as React.CSSProperties}
+                    onClick={(e) => {
+                      if (locked) {
+                        e.preventDefault();
+                        toast.show(`🔒 ด่านที่ ${u.no} ยังไม่เปิดเรียน รอคุณครูเปิดให้เรียนพร้อมกันนะ!`, 'info');
+                      }
+                    }}
+                  >
+                    <div className="kid-unit-thumb">
+                      {thumb ? (
+                        <img
+                          src={thumb}
+                          alt={`ด่านที่ ${u.no} ${u.title}`}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={handleCoverImageError(thumb)}
+                        />
+                      ) : (
+                        <div className="kid-unit-thumb-fallback">{stageEmojis[idx % stageEmojis.length]}</div>
+                      )}
+                      <span className="kid-unit-stage-pill">
+                        {locked ? `🔒 ด่านที่ ${u.no}` : `⭐ ด่านที่ ${u.no}`}
+                      </span>
+                    </div>
+                    <div className="kid-unit-body">
+                      <h3>{u.title}</h3>
+                      <span className={`kid-unit-cta ${locked ? 'locked' : ''}`}>
+                        {locked ? 'รอคุณครูเปิดด่าน' : '▶ เข้าเรียนเลย!'}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })() : (
       <div className="course-cards-grid">
         {visibleGrades.map((g, i) => {
           const cover = getCourseCover(g.id);
@@ -287,6 +367,7 @@ const Curriculum: React.FC = () => {
           );
         })}
       </div>
+      )}
 
       {/* Course Details Modal */}
       <AnimatePresence>

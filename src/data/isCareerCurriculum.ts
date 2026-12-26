@@ -3,6 +3,12 @@
 // จัดการเรียนรู้แบบ IS (Independent Study: การศึกษาค้นคว้าด้วยตนเอง บันได 5 ขั้นตอน ตามแนวทาง สพฐ.)
 // เชื่อมโยง IS1 (การค้นคว้าและสร้างองค์ความรู้), IS2 (การสื่อสารและการนำเสนอ) และ IS3 (การนำความรู้ไปใช้บริการสังคม / ตลาดนัดอาชีพ)
 
+import {
+  OFFICIAL_FONT_FAMILY,
+  SCHOOL_AFFILIATION,
+  SCHOOL_NAME,
+} from '../config/schoolProfile';
+
 export interface IsWorksheetItem {
   partNo: number;
   title: string;
@@ -1148,12 +1154,13 @@ export const buildPrintableIsWorksheetHtml = (
         )
         .join('');
 
+      const cleanThemeTitle = course.themeTitle.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim();
       return `
       <section class="page-section">
         <div class="header-banner">
           <div>
-            <div class="school-line">โรงเรียนบ้านคลองมดแดง | รายวิชา ${escapeHtml(course.courseTitle)} รหัสวิชา ${escapeHtml(course.courseCode)}</div>
-            <div class="theme-line">${escapeHtml(course.themeTitle)}</div>
+            <div class="school-line">${escapeHtml(SCHOOL_NAME)} (${escapeHtml(SCHOOL_AFFILIATION)})</div>
+            <div class="theme-line">รายวิชา ${escapeHtml(course.courseTitle)} รหัสวิชา ${escapeHtml(course.courseCode)} | ${escapeHtml(cleanThemeTitle)}</div>
             <h1 class="ws-title">${escapeHtml(step.worksheetTitle)}</h1>
             <div class="ws-meta">
               <span>รหัสตัวชี้วัด: <strong>${escapeHtml(step.indicatorCode)} (${step.isStage})</strong></span>
@@ -1168,7 +1175,7 @@ export const buildPrintableIsWorksheetHtml = (
         </div>
 
         <div class="concept-box">
-          <strong>📚 สรุปสาระสำคัญ (${escapeHtml(step.title)}):</strong>
+          <strong>สรุปสาระสำคัญ (${escapeHtml(step.title)}):</strong>
           <ul>
             ${step.coreConcepts.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
           </ul>
@@ -1195,79 +1202,82 @@ export const buildPrintableIsWorksheetHtml = (
   <meta charset="utf-8" />
   <title>ใบงาน ${escapeHtml(course.courseTitle)}</title>
   <style>
-    @page { size: A4 portrait; margin: 12mm 14mm; }
+    @page { size: A4 portrait; margin: 2cm 2cm 2cm 3cm; }
+    * { box-sizing: border-box; }
     body {
-      font-family: "TH SarabunPSK", "Sarabun", Tahoma, sans-serif;
-      font-size: 15pt;
-      line-height: 1.35;
-      color: #111827;
+      font-family: ${OFFICIAL_FONT_FAMILY};
+      font-size: 16pt;
+      line-height: 1.28;
+      color: #000000;
+      background: #ffffff;
       margin: 0;
       padding: 0;
     }
     .header-banner {
-      border: 1.5px solid #15803d;
-      border-radius: 8px;
-      padding: 8px 12px;
-      background: #f0fdf4;
-      margin-bottom: 8px;
+      border: 1.5px solid #000000;
+      padding: 6px 10px;
+      background: #f2f2f2;
+      margin-bottom: 6px;
+      text-align: center;
     }
-    .school-line { font-size: 13.5pt; color: #166534; font-weight: bold; }
-    .theme-line { font-size: 14pt; color: #15803d; font-weight: bold; margin-top: 1px; }
-    .ws-title { font-size: 18pt; margin: 2px 0 4px; color: #0f172a; }
-    .ws-meta { display: flex; gap: 16px; font-size: 13.5pt; color: #334155; }
+    .school-line { font-size: 15.5pt; color: #000000; font-weight: bold; }
+    .theme-line { font-size: 14.5pt; color: #000000; font-weight: normal; margin-top: 1px; }
+    .ws-title { font-size: 17.5pt; margin: 2px 0; color: #000000; font-weight: bold; }
+    .ws-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; font-size: 14.5pt; color: #000000; }
     .student-line {
-      margin: 6px 0 8px;
-      padding: 5px 8px;
-      border-bottom: 1px dashed #64748b;
+      margin: 5px 0 6px;
+      padding: 3px 4px;
+      border-bottom: 1px solid #000000;
       font-weight: bold;
+      font-size: 15pt;
     }
     .concept-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 6px 10px;
-      margin-bottom: 8px;
-      font-size: 14pt;
+      background: #f2f2f2;
+      border: 1px solid #000000;
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      font-size: 14.5pt;
+      break-inside: avoid;
     }
-    .concept-box ul { margin: 3px 0 0 18px; padding: 0; }
+    .concept-box ul { margin: 2px 0 0 18px; padding: 0; }
     .ws-box {
-      border: 1px solid #94a3b8;
-      border-radius: 6px;
-      padding: 7px 10px;
-      margin-bottom: 8px;
+      border: 1px solid #000000;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      break-inside: avoid;
     }
     .ws-box-title {
       font-weight: bold;
       font-size: 15.5pt;
-      color: #0f172a;
-      border-bottom: 1px solid #e2e8f0;
+      color: #000000;
+      border-bottom: 1px solid #000000;
       padding-bottom: 2px;
       margin-bottom: 4px;
     }
-    .ws-instruction { font-size: 14pt; color: #334155; margin-bottom: 4px; }
-    .ws-prompts { margin: 4px 0 0 18px; padding: 0; }
-    .ws-prompts li { margin-bottom: 6px; }
-    .quiz-item { margin-bottom: 5px; font-size: 14pt; }
-    .quiz-opts { margin-left: 14px; color: #1f2937; }
+    .ws-instruction { font-size: 14.5pt; color: #000000; margin-bottom: 3px; }
+    .ws-prompts { margin: 3px 0 0 18px; padding: 0; }
+    .ws-prompts li { margin-bottom: 5px; }
+    .quiz-item { margin-bottom: 4px; font-size: 14.5pt; break-inside: avoid; }
+    .quiz-opts { margin-left: 14px; color: #000000; }
     .ws-answer {
-      margin-top: 4px;
-      padding: 4px 8px;
-      background: #ecfdf5;
-      border-left: 3px solid #10b981;
-      color: #065f46;
-      font-size: 13.5pt;
+      margin-top: 3px;
+      padding: 3px 6px;
+      background: #f2f2f2;
+      border-left: 3px solid #000000;
+      color: #000000;
+      font-size: 14pt;
     }
     .rubric-line {
-      font-size: 13pt;
-      color: #475569;
-      border-top: 1px solid #cbd5e1;
+      font-size: 13.5pt;
+      color: #000000;
+      border-top: 1px solid #000000;
       padding-top: 4px;
-      margin-top: 6px;
+      margin-top: 5px;
     }
-    .page-break { page-break-after: always; }
+    .page-break { page-break-after: always; break-after: page; }
     @media screen {
-      body { max-width: 210mm; margin: 16px auto; padding: 12px; background: #f1f5f9; }
-      .page-section { background: #fff; padding: 14mm; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px; }
+      body { max-width: 210mm; margin: 16px auto; padding: 12px; background: #e5e7eb; }
+      .page-section { background: #ffffff; padding: 20mm 20mm 20mm 30mm; box-shadow: 0 2px 10px rgba(0,0,0,0.12); margin-bottom: 20px; }
     }
   </style>
 </head>

@@ -16,6 +16,16 @@ import {
 } from '../data/technologyTeachingSchedule';
 import { ACADEMIC_YEAR, COURSE_TEACHER_NAME } from '../services/gradeService';
 import {
+  COURSE_TEACHER_POSITION,
+  OFFICIAL_DATE_DOTS,
+  OFFICIAL_FONT_FAMILY,
+  SCHOOL_AFFILIATION,
+  SCHOOL_DIRECTOR_NAME,
+  SCHOOL_DIRECTOR_TITLE,
+  SCHOOL_NAME,
+  renderOfficialSignatureTableHtml,
+} from '../config/schoolProfile';
+import {
   fetchTeachingSessions,
   saveTeachingSession,
   type TeachingSession,
@@ -25,6 +35,14 @@ import { getAdminSession } from '../services/authAdmin';
 import './CoursePlan5.css';
 
 type SemesterFilter = 'all' | 1 | 2;
+
+const statusText: Record<TeachingSessionStatus, string> = {
+  planned: 'ยังไม่สอน',
+  in_progress: 'กำลังสอน',
+  completed: 'สอนแล้ว',
+  postponed: 'เลื่อน',
+  makeup: 'สอนชดเชย',
+};
 
 const escapeHtml = (value: string | number) =>
   String(value)
@@ -68,55 +86,75 @@ const buildTeachingScheduleDocumentHtml = (
   <meta charset="utf-8">
   <title>กำหนดการสอน ${escapeHtml(schedule.courseName)} ${escapeHtml(schedule.gradeLabel)}</title>
   <style>
-    @page { size: A4 landscape; margin: 1.2cm; }
-    body { font-family: "TH Sarabun New", "Sarabun", Arial, sans-serif; color: #111827; font-size: 14pt; line-height: 1.35; }
-    h1, h2, p { margin: 0; }
-    h1 { font-size: 22pt; text-align: center; }
-    h2 { font-size: 17pt; margin: 16pt 0 7pt; }
+    @page { size: A4 portrait; margin: 2cm 2cm 2cm 3cm; }
+    @page SectionPortrait { size: 21.0cm 29.7cm; margin: 2cm 2cm 2cm 3cm; mso-page-orientation: portrait; }
+    @page SectionLandscape { size: 29.7cm 21.0cm; margin: 1.5cm 1.5cm 1.5cm 2.5cm; mso-page-orientation: landscape; }
+    div.SectionPortrait { page: SectionPortrait; }
+    div.SectionLandscape { page: SectionLandscape; }
+    body { font-family: ${OFFICIAL_FONT_FAMILY}; color: #000000; background: #ffffff; font-size: 16pt; line-height: 1.35; }
+    h1, h2, p { margin: 0; color: #000000; }
+    h1 { font-size: 20pt; text-align: center; font-weight: 700; }
+    h2 { font-size: 17pt; margin: 14pt 0 6pt; font-weight: 700; page-break-after: avoid; }
     .center { text-align: center; }
-    .meta { margin: 7pt auto 12pt; text-align: center; }
-    .description { margin: 8pt 0; text-align: justify; }
-    table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 6pt; }
-    th, td { border: 1px solid #374151; padding: 5pt; vertical-align: top; overflow-wrap: anywhere; }
-    th { background: #e0f2fe; text-align: center; font-weight: 700; }
-    small { color: #374151; }
-    .unit-table td:nth-child(1), .unit-table td:nth-child(5) { width: 7%; }
-    .schedule-table { font-size: 11pt; }
-    .schedule-table th:nth-child(1) { width: 4%; }
-    .schedule-table th:nth-child(2) { width: 4%; }
-    .schedule-table th:nth-child(3) { width: 9%; }
+    .meta { margin: 6pt auto 12pt; text-align: center; }
+    .description { margin: 8pt 0; text-align: justify; text-indent: 36pt; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 6pt; font-size: 15pt; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    th, td { border: 1px solid #000000; padding: 4pt 5pt; vertical-align: top; overflow-wrap: anywhere; color: #000000; }
+    th { background: #f2f2f2; text-align: center; font-weight: 700; }
+    small { color: #000000; }
+    .unit-table td:nth-child(1), .unit-table td:nth-child(5) { width: 8%; text-align: center; }
+    .schedule-table { font-size: 13pt; }
+    .schedule-table th:nth-child(1) { width: 5%; }
+    .schedule-table th:nth-child(2) { width: 5%; }
+    .schedule-table th:nth-child(3) { width: 10%; }
     .schedule-table th:nth-child(4) { width: 13%; }
     .schedule-table th:nth-child(5) { width: 25%; }
-    .schedule-table th:nth-child(6) { width: 12%; }
-    .schedule-table th:nth-child(7) { width: 27%; }
+    .schedule-table th:nth-child(6) { width: 11%; }
+    .schedule-table th:nth-child(7) { width: 25%; }
     .schedule-table th:nth-child(8) { width: 6%; }
-    .score-note { margin-top: 10pt; padding: 8pt; border: 1px solid #9ca3af; background: #f9fafb; }
-    .page-break { page-break-before: always; }
+    .score-note { margin-top: 10pt; padding: 8pt; border: 1px solid #000000; background: #f2f2f2; page-break-inside: avoid; break-inside: avoid; }
+    .page-break { page-break-before: always; break-before: page; }
+    .official-sig-table { width: 100%; border-collapse: collapse; margin-top: 20pt; page-break-inside: avoid; break-inside: avoid; }
+    .official-sig-table td { border: none !important; padding: 6pt 8pt; vertical-align: top; text-align: center; background: transparent !important; }
+    .official-sig-inner { display: inline-block; text-align: left; min-width: 205pt; font-size: 15pt; line-height: 1.45; color: #000000; }
+    .official-sig-name, .official-sig-pos, .official-sig-org { text-align: center; }
+    .official-sig-date { text-align: left; white-space: nowrap; }
   </style>
 </head>
 <body>
-  <h1>กำหนดการสอน</h1>
-  <div class="meta">
-    <p>กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี</p>
-    <p><strong>รายวิชา ${escapeHtml(schedule.courseName)}</strong> รหัสวิชา ${escapeHtml(schedule.courseCode)}</p>
-    <p>${escapeHtml(schedule.fullGradeLabel)} ปีการศึกษา ${ACADEMIC_YEAR} เวลา 40 ชั่วโมง</p>
-    <p>ครูผู้สอน ${escapeHtml(COURSE_TEACHER_NAME)} โรงเรียนบ้านคลองมดแดง</p>
+  <div class="SectionPortrait">
+    <h1>กำหนดการสอน</h1>
+    <div class="meta">
+      <p>กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี</p>
+      <p><strong>รายวิชา ${escapeHtml(schedule.courseName)}</strong> รหัสวิชา ${escapeHtml(schedule.courseCode)}</p>
+      <p>${escapeHtml(schedule.fullGradeLabel)} ปีการศึกษา ${ACADEMIC_YEAR} เวลา 40 ชั่วโมง</p>
+      <p>ครูผู้สอน ${escapeHtml(COURSE_TEACHER_NAME)} • ${escapeHtml(SCHOOL_NAME)}</p>
+      <p>${escapeHtml(SCHOOL_AFFILIATION)}</p>
+    </div>
+    <h2>คำอธิบายรายวิชา</h2>
+    <p class="description">${escapeHtml(schedule.description)}</p>
+    <h2>โครงสร้างรายวิชา</h2>
+    <table class="unit-table">
+      <thead><tr><th>หน่วยที่</th><th>ชื่อหน่วย</th><th>ตัวชี้วัด</th><th>ภาระงาน/หลักฐานสำคัญ</th><th>ชั่วโมง</th></tr></thead>
+      <tbody>${unitRows}</tbody>
+    </table>
   </div>
-  <h2>คำอธิบายรายวิชา</h2>
-  <p class="description">${escapeHtml(schedule.description)}</p>
-  <h2>โครงสร้างรายวิชา</h2>
-  <table class="unit-table">
-    <thead><tr><th>หน่วยที่</th><th>ชื่อหน่วย</th><th>ตัวชี้วัด</th><th>ภาระงาน/หลักฐานสำคัญ</th><th>ชั่วโมง</th></tr></thead>
-    <tbody>${unitRows}</tbody>
-  </table>
-  <h2 class="page-break">กำหนดการสอนรายชั่วโมง</h2>
-  <table class="schedule-table">
-    <thead>
-      <tr><th>คาบ</th><th>ภาค</th><th>สัปดาห์/วันที่</th><th>หน่วย</th><th>เรื่องและกิจกรรม</th><th>ตัวชี้วัด</th><th>หลักฐานและการประเมิน K/P/A</th><th>ชม.</th></tr>
-    </thead>
-    <tbody>${lessonRows}</tbody>
-  </table>
-  <div class="score-note"><strong>โครงสร้างคะแนนประถมศึกษา:</strong> คะแนนเก็บตามตัวชี้วัด 35 คะแนน + สอบปลายภาค 15 คะแนน = 50 คะแนนต่อภาคเรียน (รวม 2 ภาคเรียน = 100 คะแนนตลอดปี ประถมไม่มีช่องสอบกลางภาคในสมุดคะแนน)</div>
+  <div class="SectionLandscape page-break">
+    <h2>กำหนดการสอนรายชั่วโมง</h2>
+    <table class="schedule-table">
+      <thead>
+        <tr><th>คาบ</th><th>ภาค</th><th>สัปดาห์/วันที่</th><th>หน่วย</th><th>เรื่องและกิจกรรม</th><th>ตัวชี้วัด</th><th>หลักฐานและการประเมิน K/P/A</th><th>ชม.</th></tr>
+      </thead>
+      <tbody>${lessonRows}</tbody>
+    </table>
+    <div class="score-note"><strong>โครงสร้างคะแนนประถมศึกษา:</strong> คะแนนเก็บตามตัวชี้วัด 35 คะแนน + สอบปลายภาค 15 คะแนน = 50 คะแนนต่อภาคเรียน (รวม 2 ภาคเรียน = 100 คะแนนตลอดปี ประถมไม่มีช่องสอบกลางภาคในสมุดคะแนน)</div>
+    ${renderOfficialSignatureTableHtml([
+      { signSuffix: 'ครูผู้สอน', name: COURSE_TEACHER_NAME, position: COURSE_TEACHER_POSITION, organization: SCHOOL_NAME, includeDate: true },
+      { signSuffix: 'ผู้อนุมัติ', name: SCHOOL_DIRECTOR_NAME, position: SCHOOL_DIRECTOR_TITLE, includeDate: true },
+    ], 2)}
+  </div>
 </body>
 </html>`;
 };
@@ -288,7 +326,7 @@ const CoursePlan5: React.FC = () => {
           รหัสวิชา {schedule.courseCode} · {schedule.fullGradeLabel} ·
           เวลา {schedule.totalHours} ชั่วโมง · {schedule.weeklySlot}
         </p>
-        <p>ครูผู้สอน {COURSE_TEACHER_NAME} · โรงเรียนบ้านคลองมดแดง</p>
+        <p>ครูผู้สอน {COURSE_TEACHER_NAME} · {SCHOOL_NAME} · {SCHOOL_AFFILIATION}</p>
       </section>
 
       <div className="techschedule-metrics">
@@ -335,7 +373,7 @@ const CoursePlan5: React.FC = () => {
         </div>
       </section>
 
-      <section className="techschedule-section">
+      <section className="techschedule-section techschedule-landscape-section">
         <div className="techschedule-section-title">
           <div>
             <h3>กำหนดการสอนรายชั่วโมง</h3>
@@ -364,8 +402,12 @@ const CoursePlan5: React.FC = () => {
                   <td>
                     สัปดาห์ที่ {row.week}
                     <small>ตามแผน {sessions.find((item) => item.period === row.period)?.plannedDate || '-'}</small>
+                    <small className="techschedule-print-only">
+                      สอนจริง {sessions.find((item) => item.period === row.period)?.teachingDate || '......./......./.......'}
+                    </small>
                     <input
                       type="date"
+                      className="no-print"
                       value={sessions.find((item) => item.period === row.period)?.teachingDate || ''}
                       onChange={(event) => void updateSession(row.period, { teachingDate: event.target.value })}
                       aria-label={`วันที่สอนจริงคาบ ${row.period}`}
@@ -376,7 +418,11 @@ const CoursePlan5: React.FC = () => {
                   <td>{row.indicators.join(', ')}</td>
                   <td>{row.evidence}<small>{row.assessment}</small></td>
                   <td>
+                    <span className="techschedule-print-only">
+                      {statusText[sessions.find((item) => item.period === row.period)?.status || 'planned']}
+                    </span>
                     <select
+                      className="no-print"
                       value={sessions.find((item) => item.period === row.period)?.status || 'planned'}
                       onChange={(event) => void updateSession(row.period, {
                         status: event.target.value as TeachingSessionStatus,
@@ -406,6 +452,21 @@ const CoursePlan5: React.FC = () => {
         <span>สอบปลายภาคของเทอม 15 คะแนน/ภาค</span>
         <p>ประถมศึกษาไม่มีช่องสอบกลางภาคในสมุดคะแนน (รวม 2 ภาคเรียน 70 + 30 = 100 คะแนนตลอดปี) โดยหลักฐานรายคาบส่งต่อการเก็บคะแนน K/P/A ตามตัวชี้วัดในสมุดคะแนนของเว็บ</p>
       </section>
+
+      <div className="official-sig-grid cols-2 techschedule-print-signatures">
+        <div className="official-sig-item">
+          <div>ลงชื่อ..................................................ครูผู้สอน</div>
+          <div className="sig-center">({COURSE_TEACHER_NAME})</div>
+          <div className="sig-center">ตำแหน่ง {COURSE_TEACHER_POSITION}</div>
+          <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+        </div>
+        <div className="official-sig-item">
+          <div>ลงชื่อ..................................................ผู้อนุมัติ</div>
+          <div className="sig-center">({SCHOOL_DIRECTOR_NAME})</div>
+          <div className="sig-center">{SCHOOL_DIRECTOR_TITLE}</div>
+          <div className="sig-date">{OFFICIAL_DATE_DOTS}</div>
+        </div>
+      </div>
     </div>
   );
 };

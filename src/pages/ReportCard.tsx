@@ -13,6 +13,7 @@ import { fetchStudentProgress, getSummary } from '../services/progressService';
 import { syncStudentGradesFromProgress } from '../services/gameProgressService';
 import './ReportCard.css';
 import { isScoreEligibleUser } from '../services/userAccessService';
+import { OFFICIAL_DATE_DOTS, SCHOOL_AFFILIATION, SCHOOL_NAME } from '../config/schoolProfile';
 
 const ReportCard: React.FC = () => {
   const { user, partner } = useAuth();
@@ -132,9 +133,10 @@ const ReportCard: React.FC = () => {
       <div className="rc-paper">
         {/* Header */}
         <div className="rc-header">
-          <div className="rc-school-logo">🎓</div>
+          <div className="rc-school-logo no-print">🎓</div>
           <div className="rc-school-info">
-            <h1>โรงเรียนบ้านคลองมดแดง</h1>
+            <h1>{SCHOOL_NAME}</h1>
+            <p className="rc-affiliation">{SCHOOL_AFFILIATION}</p>
             <p>สมุดรายงานผลการเรียน • {getGradingPeriodLabel(user.classroom)}</p>
             <p className="rc-subject">วิชาเทคโนโลยี • {getExamPolicyLabel(user.classroom)}</p>
           </div>
@@ -282,27 +284,30 @@ const ReportCard: React.FC = () => {
           </div>
         )}
 
-        {/* Signatures */}
-        <div className="rc-signatures">
+        {/* Signatures — มาตรฐานราชการ บรรทัดวันที่ตรงแนวคำว่า "ลงชื่อ" */}
+        <div className="rc-signatures official-sig-block">
           <div className="rc-sig-block">
-            <div className="rc-sig-line"></div>
-            <p>นักเรียน</p>
-            <small>{user.name}</small>
+            <div className="rc-sig-dots">ลงชื่อ........................................</div>
+            <p className="rc-sig-name">({user.name})</p>
+            <small className="rc-sig-role">นักเรียน</small>
+            <div className="rc-sig-date">{OFFICIAL_DATE_DOTS}</div>
           </div>
           <div className="rc-sig-block">
-            <div className="rc-sig-line"></div>
-            <p>ครูประจำวิชา</p>
-            <small>{COURSE_TEACHER_NAME}</small>
+            <div className="rc-sig-dots">ลงชื่อ........................................</div>
+            <p className="rc-sig-name">({COURSE_TEACHER_NAME})</p>
+            <small className="rc-sig-role">ครูประจำวิชา</small>
+            <div className="rc-sig-date">{OFFICIAL_DATE_DOTS}</div>
           </div>
           <div className="rc-sig-block">
-            <div className="rc-sig-line"></div>
-            <p>ผู้ปกครอง</p>
-            <small>(ลงนามรับทราบ)</small>
+            <div className="rc-sig-dots">ลงชื่อ........................................</div>
+            <p className="rc-sig-name">(........................................)</p>
+            <small className="rc-sig-role">ผู้ปกครองผู้รับทราบ</small>
+            <div className="rc-sig-date">{OFFICIAL_DATE_DOTS}</div>
           </div>
         </div>
 
-        <div className="rc-footer">
-          <small>📅 พิมพ์เมื่อ: {new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</small>
+        <div className="rc-footer no-print">
+          <small>อัปเดตหน้าจอ: {new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</small>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
@@ -74,6 +75,10 @@ const PourSortGame = React.lazy(() => import('./pages/games/PourSortGame'));
 const SpotDiffGame = React.lazy(() => import('./pages/games/SpotDiffGame'));
 const CyberRacerGame = React.lazy(() => import('./pages/games/CyberRacerGame'));
 const ClawPlatformerGame = React.lazy(() => import('./pages/games/ClawPlatformerGame'));
+const CyberDuel2PGame = React.lazy(() => import('./pages/games/CyberDuel2PGame'));
+const TunnelRush3DGame = React.lazy(() => import('./pages/games/TunnelRush3DGame'));
+const Cyber2048Game = React.lazy(() => import('./pages/games/Cyber2048Game'));
+const HookSwingGame = React.lazy(() => import('./pages/games/HookSwingGame'));
 const Electronics101Game = React.lazy(() => import('./pages/games/Electronics101Game'));
 const GameLearningJourney = React.lazy(() => import('./components/GameLearningJourney'));
 
@@ -103,6 +108,7 @@ const PageBoundary: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
 function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <ErrorBoundary>
       <AuthProvider>
         <ToastProvider>
@@ -173,6 +179,10 @@ function App() {
                   <Route path="/games/spot-diff" element={<LearningGameRoute gameId="spot-diff"><SpotDiffGame /></LearningGameRoute>} />
                   <Route path="/games/cyber-racer" element={<LearningGameRoute gameId="cyber-racer"><CyberRacerGame /></LearningGameRoute>} />
                   <Route path="/games/claw-platformer" element={<LearningGameRoute gameId="claw-platformer"><ClawPlatformerGame /></LearningGameRoute>} />
+                  <Route path="/games/cyber-duel-2p" element={<LearningGameRoute gameId="cyber-duel-2p"><CyberDuel2PGame /></LearningGameRoute>} />
+                  <Route path="/games/tunnel-rush-3d" element={<LearningGameRoute gameId="tunnel-rush-3d"><TunnelRush3DGame /></LearningGameRoute>} />
+                  <Route path="/games/cyber-2048" element={<LearningGameRoute gameId="cyber-2048"><Cyber2048Game /></LearningGameRoute>} />
+                  <Route path="/games/hook-swing" element={<LearningGameRoute gameId="hook-swing"><HookSwingGame /></LearningGameRoute>} />
                   <Route path="/games/electronics-101" element={<LearningGameRoute gameId="electronics-101"><Electronics101Game /></LearningGameRoute>} />
                   <Route path="/tools" element={<Tools />} />
                   <Route path="/parent/:studentId" element={<ParentPortal />} />
@@ -189,6 +199,7 @@ function App() {
         </ToastProvider>
       </AuthProvider>
     </ErrorBoundary>
+    </MotionConfig>
   );
 }
 
